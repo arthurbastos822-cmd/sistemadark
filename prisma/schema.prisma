@@ -1,0 +1,76 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Channel {
+  id          String   @id @default(cuid())
+  name        String
+  youtubeUrl  String?
+  youtubeId   String?
+  niche       String?
+  description String?
+  language    String   @default("pt-BR")
+  status      String   @default("planejamento")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  ideas       Idea[]
+  narrations  Narration[]
+}
+
+model Idea {
+  id           String   @id @default(cuid())
+  title        String
+  description  String?
+  status       String   @default("ideas")
+  priority     String   @default("media")
+  channelId    String?
+  channel      Channel? @relation(fields: [channelId], references: [id], onDelete: SetNull)
+  script       String?
+  notes        String?
+  referenceUrl String?
+  dueDate      DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  narrations   Narration[]
+}
+
+model Narration {
+  id           String   @id @default(cuid())
+  title        String
+  text         String
+  voice        String
+  model        String
+  settings     String?
+  status       String   @default("draft")
+  audioPath    String?
+  durationMs   Int?
+  channelId    String?
+  channel      Channel? @relation(fields: [channelId], references: [id], onDelete: SetNull)
+  ideaId       String?
+  idea         Idea?    @relation(fields: [ideaId], references: [id], onDelete: SetNull)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model SearchHistory {
+  id         String   @id @default(cuid())
+  query      String
+  language    String   @default("pt-BR")
+  region      String   @default("US")
+  resultCount Int      @default(0)
+  cacheKey    String
+  searchedAt  DateTime @default(now())
+}
+
+model ApiCache {
+  id        String   @id @default(cuid())
+  endpoint  String
+  params    String
+  payload   String
+  fetchedAt DateTime @default(now())
+}

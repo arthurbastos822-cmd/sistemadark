@@ -1,0 +1,1 @@
+{"version":"0.0.1","configurations":[{"name":"voice-studio","runtimeExecutable":"npm","runtimeArgs":["run","dev"],"port":3000},{"name":"crouton-dashboard","runtimeExecutable":"npm","runtimeArgs":["run","dev","--","-p","3001"],"port":3001},{"name":"eiffel-3d","runtimeExecutable":"node","runtimeArgs":["eiffel_3d/server.cjs"],"port":4178}]}

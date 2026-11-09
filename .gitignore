@@ -1,0 +1,73 @@
+# Dependencies and build output
+node_modules/
+.next/
+.next-backup*/
+out/
+build/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+!.env.local.example
+
+# Local databases and generated Prisma files
+prisma/*.db
+prisma/*.db-*
+*.sqlite
+*.sqlite3
+
+# Logs, diagnostics, caches and temporary files
+*.log
+*.tmp
+*.temp
+.tmp/
+tmp/
+.cache/
+coverage/
+.turbo/
+*.trace
+
+# Local backups and generated artifacts
+*.backup
+*.backup-*
+*.catalog-backup
+*.bak
+
+# Local diagnostic scripts that read environment credentials
+scripts/mini-diag.mjs
+
+# Local media and generated artifacts
+media/
+renders/
+output/
+
+# Local runtime/config backups
+*.local.backup
+**/*-backup-*
+*.orig
+*.rej
+build.txt
+build_out.txt
+buildlog.txt
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Large local media/renders not needed for source versioning
+*.mp4
+*.mov
+*.avi
+*.webm
+*.png
+*.jpg
+*.jpeg
+*.webp
+
+# Claude local logs and runtime state
+.claude/logs/
+.claude/*.local.*
+.claude/settings.local.json

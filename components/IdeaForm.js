@@ -41,9 +41,9 @@ export function IdeaForm({form,channels,editingId,onChange,onClose,onSubmit}){
       <div><div className="form-section-label"><span className="pill-dot" style={{background:PRIORITY.find(x=>x.v===form.priority)?.c||'#FBBF24'}}/>Prioridade</div>
         <PillSelect headerLabel="Qualquer prioridade" items={PRIORITY} selectedLabel={form.priority} onChange={v=>set('priority',v)} ariaLabel="Selecionar prioridade"/></div>
       <div>
-        <div className="form-section-label"><Cal/>Dates</div>
+        <div className="form-section-label"><Cal/>Datas</div>
         <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10}}>
-          <div style={{position:'relative'}}><input disabled className="pill-input" aria-label="Data de início" placeholder="Start date" title="Sem suporte no banco"/><span style={{position:'absolute',right:14,top:'50%',transform:'translateY(-50%)',color:'#A1A1AA'}}><Cal/></span></div>
+          <div style={{position:'relative'}}><input disabled className="pill-input" aria-label="Data de início" placeholder="Data de início" title="Sem suporte no banco"/><span style={{position:'absolute',right:14,top:'50%',transform:'translateY(-50%)',color:'#A1A1AA'}}><Cal/></span></div>
           <div style={{position:'relative'}}><input className="pill-input" type="date" aria-label="Prazo final" value={form.dueDate?String(form.dueDate).slice(0,10):''} onChange={e=>set('dueDate',e.target.value||null)}/><span style={{position:'absolute',right:14,top:'50%',transform:'translateY(-50%)',color:'#A1A1AA',pointerEvents:'none'}}><Cal/></span></div>
         </div>
       </div>
@@ -68,7 +68,7 @@ export function IdeaForm({form,channels,editingId,onChange,onClose,onSubmit}){
         </div>
         <PillSelect headerLabel="Nenhum canal" items={[{v:'',l:'Nenhum canal'},...channels.map(c=>({v:c.id,l:c.name}))]} selectedLabel={form.channelId||''} onChange={v=>{ set('channelId',v||null); set('channel',channels.find(c=>c.id===v)||null) }} ariaLabel="Selecionar canal"/>
       </div>
-      <div><label className="form-section-label" htmlFor="idea-title">Título</label><input id="idea-title" className="pill-input" value={form.title} onChange={e=>set('title',e.target.value)} placeholder="Concept, hook, or full script…" required/></div>
+      <div><label className="form-section-label" htmlFor="idea-title">Título</label><input id="idea-title" className="pill-input" value={form.title} onChange={e=>set('title',e.target.value)} placeholder="Conceito, gancho ou roteiro completo…" required/></div>
       <div><label className="form-section-label" htmlFor="idea-desc">Sinopse</label><textarea id="idea-desc" className="pill-input" style={{height:'auto',minHeight:76,padding:'12px 14px',borderRadius:16}} rows="3" value={form.description} onChange={e=>set('description',e.target.value)} placeholder="Resumo breve da ideia…"/></div>
       <div><label className="form-section-label" htmlFor="idea-script">Roteiro / Notas adicionais</label><textarea id="idea-script" className="pill-input" style={{height:'auto',minHeight:76,padding:'12px 14px',borderRadius:16}} rows="3" value={form.script} onChange={e=>set('script',e.target.value)} placeholder="Roteiro, diálogo ou notas…"/></div>
       <div style={{display:'flex',gap:10,justifyContent:'flex-end'}}>

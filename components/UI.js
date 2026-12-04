@@ -2,17 +2,28 @@
 import { useEffect, useRef, useState } from 'react'
 
 export function ToastHost({ toasts }){
-  return <div className="toast-wrap">{toasts.map(t=>(
-    <div key={t.id} className={`toast ${t.kind==='warn'?'warn':''}`}><b>{t.title}</b>{t.msg&&<span>{t.msg}</span>}</div>
-  ))}</div>
+  return (
+    <div className="toast-wrap" role="region" aria-live="polite" aria-label="Notificações">
+      {toasts.map(t=>(
+        <div key={t.id} className={`toast ${t.kind==='warn'?'warn':''}`} role="status" aria-live="polite">
+          <b>{t.title}</b>{t.msg&&<span>{t.msg}</span>}
+        </div>
+      ))}
+    </div>
+  )
 }
 
-export function Chart({ data, labels }){
+export function Chart({ data, labels, title = 'Gráfico' }){
   if(!data || !data.length) return null
   const max = Math.max(...data, 1)
+  const chartId = useRef(`chart-${Math.random().toString(36).slice(2)}`).current
   return (
-    <div className="chart">
-      <svg viewBox="0 0 60 130" preserveAspectRatio="none" style={{ position:'absolute', inset:0, width:'100%', height:'100%' }}>
+    <div className="chart" role="img" aria-labelledby={`${chartId}-title`} aria-describedby={`${chartId}-desc`}>
+      <div id={`${chartId}-title`} className="sr-only">{title}</div>
+      <div id={`${chartId}-desc`} className="sr-only">
+        {`Gráfico de barras com ${data.length} pontos de dados. Valores: ${data.map((v,i)=> `${labels?.[i] || `Ponto ${i+1}`}: ${v}`).join(', ')}`}
+      </div>
+      <svg viewBox="0 0 60 130" preserveAspectRatio="none" style={{ position:'absolute', inset:0, width:'100%', height:'100%' }} aria-hidden="true">
         <line x1="4" y1="20" x2="56" y2="20" stroke="#242424" strokeWidth=".6" />
         <line x1="4" y1="40" x2="56" y2="40" stroke="#242424" strokeWidth=".6" />
         <line x1="4" y1="60" x2="56" y2="60" stroke="#242424" strokeWidth=".6" />
@@ -47,12 +58,71 @@ export function CountUp({ val, suffix='' }){
 }
 
 export function Modal({ open, onClose, title, children }){
-  if(!open) return null
+  const ref = useRef(null)
+  const previousActiveElement = useRef(null)
+
+  useEffect(() => {
+    if (!open) return
+
+    previousActiveElement.current = document.activeElement
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        onClose?.()
+        return
+      }
+      if (event.key === 'Tab') {
+        const focusableElements = ref.current?.querySelectorAll(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+        )
+        if (!focusableElements?.length) return
+
+        const firstElement = focusableElements[0]
+        const lastElement = focusableElements[focusableElements.length - 1]
+
+        if (event.shiftKey && document.activeElement === firstElement) {
+          event.preventDefault()
+          lastElement.focus()
+        } else if (!event.shiftKey && document.activeElement === lastElement) {
+          event.preventDefault()
+          firstElement.focus()
+        }
+      }
+    }
+
+    document.body.style.overflow = 'hidden'
+    document.body.setAttribute('data-modal-open', 'true')
+
+    window.addEventListener('keydown', handleKeyDown)
+
+    setTimeout(() => {
+      ref.current?.focus()
+    }, 0)
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown)
+      document.body.style.overflow = ''
+      document.body.removeAttribute('data-modal-open')
+      if (previousActiveElement.current?.focus) {
+        previousActiveElement.current.focus()
+      }
+    }
+  }, [open, onClose])
+
+  if (!open) return null
   return (
-    <div className="modal-bg" onClick={onClose}>
-      <div className="modal" onClick={e=>e.stopPropagation()}>
+    <div className="modal-bg" onClick={onClose} role="presentation">
+      <div
+        className="modal"
+        onClick={e=>e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={title ? 'modal-title' : undefined}
+        tabIndex={-1}
+        ref={ref}
+      >
         <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:18 }}>
-          <h3>{title}</h3>
+          <h3 id="modal-title">{title}</h3>
           <button className="icon-btn" onClick={onClose} aria-label="Fechar">✕</button>
         </div>
         {children}

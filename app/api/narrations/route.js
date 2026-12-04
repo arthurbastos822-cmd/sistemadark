@@ -1,32 +1,74 @@
 import { prisma } from '@/lib/prisma'
 import { requireAuth } from '@/lib/auth-route'
-import { fetchVoices, generateNarration, validateConfig, DEFAULT_MODEL } from '@/lib/elevenlabs'
+import { fetchVoices, generateNarration, validateConfig, DEFAULT_MODEL } from '@/lib/voicestudio'
+import { requiredString, optionalString, maxLength } from '@/lib/validators'
+
+const MAX_LIMIT = 100
+const DEFAULT_LIMIT = 20
 
 export async function GET(req) {
   const user = requireAuth(req)
   const { searchParams } = new URL(req.url)
+
+  // Special case: voices catalog
+  if (searchParams.get('voices')) {
+    return Response.json(await fetchVoices())
+  }
+
   try {
-    if (searchParams.get('voices')) {
-      return Response.json(await fetchVoices())
-    }
     const ids = { userId: user.id }
     if (searchParams.get('channelId')) ids.channelId = searchParams.get('channelId')
     if (searchParams.get('ideaId')) ids.ideaId = searchParams.get('ideaId')
+
+    // Pagination parameters
+    const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1)
+    const rawLimit = parseInt(searchParams.get('limit') || String(DEFAULT_LIMIT), 10)
+    const limit = Math.min(MAX_LIMIT, Math.max(1, rawLimit > 0 ? rawLimit : DEFAULT_LIMIT))
+    const cursor = searchParams.get('cursor') || undefined
+
+    const take = limit + 1 // Fetch one extra to know if there's a next page
+
+    const where = ids
+    const orderBy = [{ createdAt: 'desc' }]
+
     const list = await prisma.narration.findMany({
-      where: ids,
-      orderBy: [{ createdAt: 'desc' }],
+      where,
+      orderBy,
+      take,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : { skip: (page - 1) * limit }),
       include: { channel: true, idea: true },
     })
-    return Response.json(list)
-  } catch (e) { return Response.json({ error: e.status ? e.message : 'Erro ao buscar narrações.' }, { status: e.status || 500 }) }
+
+    const hasNextPage = list.length > limit
+    const items = hasNextPage ? list.slice(0, limit) : list
+    const nextCursor = hasNextPage ? items[items.length - 1].id : null
+
+    return Response.json({
+      items,
+      pagination: {
+        page,
+        limit,
+        hasNextPage,
+        nextCursor,
+        total: null, // Optional: can add count query if needed
+      },
+    })
+  } catch (e) {
+    return Response.json({ error: e.status ? e.message : 'Erro ao buscar narrações.' }, { status: e.status || 500 })
+  }
 }
 
 export async function POST(req) {
   const user = requireAuth(req)
   const body = await req.json().catch(() => ({}))
 
-  if (!body.title || !String(body.title).trim()) return Response.json({ error: 'Título é obrigatório.' }, { status: 400 })
-  if (!body.text || !String(body.text).trim()) return Response.json({ error: 'Texto é obrigatório.' }, { status: 400 })
+  // Validation using validators
+  const titleErr = requiredString(body.title, 'title')
+  if (titleErr) return Response.json({ error: titleErr }, { status: 400 })
+  const textErr = requiredString(body.text, 'text')
+  if (textErr) return Response.json({ error: textErr }, { status: 400 })
+  if (body.text.length > 50000) return Response.json({ error: 'Texto excede o limite de 50000 caracteres.' }, { status: 400 })
+
   const config = {
     voice: body.voice,
     model: body.model || DEFAULT_MODEL,

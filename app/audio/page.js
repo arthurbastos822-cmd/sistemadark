@@ -4,11 +4,9 @@ import { Shell } from '@/components/Shell'
 import { ToastHost, useToast } from '@/components/UI'
 import { I } from '@/components/Icons'
 
-const providers = ['ElevenLabs','MiniMax','Play.ht']
+const providers = ['VoiceStudio']
 const voices = {
-  ElevenLabs:['Rachel','Adam','Antoni','Elli','Josh','Aria','Nova'],
-  MiniMax:['Aria','Jony','Nova','Aria · F','Jony · M','Nova · F'],
-  'Play.ht':['Aria','Jony','Nova'],
+  VoiceStudio:['Demo Voice','The Librarian','The Documentarian'],
 }
 const tones = ['Sombras','Sussurro','Tenso','Neutro']
 
@@ -18,8 +16,8 @@ export default function Audio(){
   const [titulo, setTitulo] = useState('')
   const [canal, setCanal] = useState('')
   const [roteiro, setRoteiro] = useState('')
-  const [provider, setProvider] = useState('ElevenLabs')
-  const [voz, setVoz] = useState(voices.ElevenLabs[0])
+  const [provider, setProvider] = useState('VoiceStudio')
+  const [voz, setVoz] = useState(voices.VoiceStudio[0])
   const [velocidade, setVelocidade] = useState(1)
   const [tomSelecionado, setTomSelecionado] = useState('Sombras')
   const [gerando, setGerando] = useState(false)

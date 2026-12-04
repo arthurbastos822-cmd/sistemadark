@@ -8,7 +8,7 @@ import { PillSelect } from '@/components/IdeaForm'
 // =========================================================
 // Favoritos persistidos via localStorage (cross-reload)
 // =========================================================
-const FAV_KEY = 'tts-favorites-elevenlabs'
+const FAV_KEY = 'tts-favorites-voicestudio'
 const LANGUAGE_LABELS = { English:'Inglês', Portuguese:'Português (BR)', 'Chinese (Mandarin)':'Mandarim', Japanese:'Japonês', Cantonese:'Cantonês', Korean:'Coreano', Spanish:'Espanhol', French:'Francês', Indonesian:'Indonésio', German:'Alemão', Russian:'Russo', Italian:'Italiano', Dutch:'Holandês', Vietnamese:'Vietnamita', Arabic:'Árabe', Turkish:'Turco', Ukrainian:'Ucraniano', Thai:'Tailandês', Polish:'Polonês', Romanian:'Romeno', Greek:'Grego', greek:'Grego', czech:'Tcheco', finnish:'Finlandês', hindi:'Hindi' }
 function classifyGender(raw) {
   const text = [raw?.gender, raw?.sex, ...(Array.isArray(raw?.description) ? raw.description : [raw?.description])].filter(Boolean).join(' ').toLowerCase()
@@ -87,7 +87,7 @@ export default function TextToSpeech() {
   const [voices, setVoices] = useState([])
   const [favorites, setFavorites] = useState(() => loadFavs())
   const [activeVoiceFilter, setActiveVoiceFilter] = useState('todos')
-  const [model, setModel] = useState('eleven_multilingual_v2')
+  const [model, setModel] = useState('tts-1')
   const [narrations, setNarrations] = useState([])
   const [historyStatus, setHistoryStatus] = useState('loading')
   const [channels, setChannels] = useState([])
@@ -117,9 +117,9 @@ export default function TextToSpeech() {
 
   useEffect(() => {
     fetch('/api/narrations?voices=1').then(async r=>{ const d=await r.json(); if (!r.ok) throw new Error(d.error); setCatalog({ configured:!!d.configured, voices:d.voices||[], error:'' }) }).catch(e=>setCatalog({ configured:false, voices:[], error:e.message || 'Erro ao carregar vozes.' }))
-    fetch('/api/narrations').then(async r=>{ if (!r.ok) throw new Error('Erro ao carregar histórico'); const d=await r.json(); if (!Array.isArray(d)) throw new Error('Resposta inválida'); setNarrations(d); setHistoryStatus('ready') }).catch(()=>setHistoryStatus('error'))
+    fetch('/api/narrations?limit=100').then(async r=>{ if (!r.ok) throw new Error('Erro ao carregar histórico'); const d=await r.json(); setNarrations(d?.items || []); setHistoryStatus('ready') }).catch(()=>setHistoryStatus('error'))
     fetch('/api/channels?status=ativo').then(r=>r.json()).then(d=>setChannels(Array.isArray(d)?d:[])).catch(()=>{})
-    fetch('/api/ideas').then(r=>r.json()).then(d=>setIdeas(Array.isArray(d)?d:[])).catch(()=>{})
+    fetch('/api/ideas?limit=100').then(r=>r.json()).then(d=>setIdeas(d?.items || [])).catch(()=>{})
   }, [])
 
   const charCount = texto.length
@@ -177,7 +177,7 @@ export default function TextToSpeech() {
           <PillSelect headerLabel="Idioma" items={[{v:'all',l:'Todos os idiomas'}, ...languageOptions.map(key=>({v:key,l:LANGUAGE_LABELS[key] || key}))]} selectedLabel={lang} onChange={setLang} ariaLabel="Idioma"/>
           <div className="tts-results-summary">{activeVoiceFilter === 'minhas' && !normalizedVoices.some(v=>v.custom) && <small>Catálogo não informa vozes personalizadas.</small>}{!genderFilterAvailable && <small>Gênero não informado pelo catálogo.</small>}</div>
           <div className="tts-voice-list" aria-live="polite">
-            {catalog.loading ? <div className="tts-empty" role="status"><strong>Carregando vozes…</strong><span>Consultando biblioteca ElevenLabs.</span></div> : !catalog.configured && <div className="tts-empty" role="alert"><strong>Biblioteca indisponível</strong><span>{catalog.error || 'Configure ELEVENLABS_API_KEY no servidor para carregar vozes.'}</span></div>}
+            {catalog.loading ? <div className="tts-empty" role="status"><strong>Carregando vozes…</strong><span>Consultando VoiceStudio local.</span></div> : !catalog.configured && <div className="tts-empty" role="alert"><strong>Biblioteca indisponível</strong><span>{catalog.error || 'Abra o VoiceStudio local (porta 3900) para carregar vozes.'}</span></div>}
             { filteredVoices.map(v=>{
               const { id, label, description, language, gender } = v
               const initials = label.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase()
@@ -291,7 +291,7 @@ export default function TextToSpeech() {
           </div>
           <div className="tts-editor-submit">
           <button type="button" className="btn btn-primary tts-generate" disabled={!canGenerate} onClick={async ()=>{
-            if (!window.confirm('Gerar áudio pode consumir créditos ElevenLabs. Deseja continuar?')) return
+            if (!window.confirm('Gerar áudio roda no VoiceStudio local (localhost:3900). Deseja continuar?')) return
             const r = await fetch('/api/narrations', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ title:nomeAudio, text:texto, voice:savedVoice, model, speed, volume, channelId:channelId||null, ideaId:ideaId||null, generate:true }) }).catch(()=>null)
             if(r && r.ok){ const saved=await r.json(); setNarrations(x=>[saved,...x]); notify('Áudio gerado','Narração salva com áudio.','success') } else { const d = r ? await r.json().catch(()=>({})) : {}; notify('Erro', d.error || 'Não foi possível gerar o áudio.', 'warn') }
           }}><I.wave style={{width:16,height:16}} /> Gerar Áudio</button>
@@ -364,8 +364,8 @@ export default function TextToSpeech() {
             </div>
           )}
           <div className="tts-field tts-active-model">
-            <label>Modelo ElevenLabs · aplicado à geração</label>
-            <PillSelect headerLabel="Modelo" items={[{v:'eleven_multilingual_v2',l:'eleven_multilingual_v2'}]} selectedLabel={model} onChange={setModel} ariaLabel="Modelo ElevenLabs"/>
+            <label>Modelo VoiceStudio · aplicado à geração</label>
+            <PillSelect headerLabel="Modelo" items={[{v:'tts-1',l:'tts-1'}]} selectedLabel={model} onChange={setModel} ariaLabel="Modelo VoiceStudio"/>
           </div>
         </aside>
       </div>

@@ -40,11 +40,12 @@ export default function Ideias() {
         status: overrides.status ?? statusFilter,
         priority: overrides.priority ?? priorityFilter,
         channelId: overrides.channelId ?? channelFilter,
+        limit: '100',
       })
       const res = await fetch('/api/ideas?' + params.toString())
       if (!res.ok) throw new Error('Erro ao carregar ideias')
       const list = await res.json()
-      setIdeias(list || [])
+      setIdeias(list?.items || [])
       try { const cr = await fetch('/api/channels?status=ativo'); setChannels((await cr.json()) || []) } catch {}
     } finally { setLoading(false) }
   }

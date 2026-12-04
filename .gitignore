@@ -41,6 +41,8 @@ scripts/mini-diag.mjs
 media/
 renders/
 output/
+public/audio/*
+!public/audio/.gitkeep
 
 # Local runtime/config backups
 *.local.backup

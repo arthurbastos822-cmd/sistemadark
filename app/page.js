@@ -26,19 +26,20 @@ function greeting() {
 }
 
 function useCollection(url) {
-  const [state, setState] = useState({ status: 'loading', data: [] })
+  const [state, setState] = useState({ status: 'loading', data: [], pagination: null })
   const [reloadKey, setReloadKey] = useState(0)
   useEffect(() => {
     const controller = new AbortController()
-    setState({ status: 'loading', data: [] })
+    setState({ status: 'loading', data: [], pagination: null })
     fetch(url, { signal: controller.signal })
       .then(response => { if (!response.ok) throw new Error('Falha na consulta'); return response.json() })
       .then(data => {
-        if (!Array.isArray(data)) throw new Error('Resposta inválida')
-        setState({ status: 'ready', data })
+        const paginated = !Array.isArray(data) && Array.isArray(data?.items)
+        const items = paginated ? data.items : Array.isArray(data) ? data : []
+        setState({ status: 'ready', data: items, pagination: paginated ? data.pagination || null : null })
       })
       .catch(error => {
-        if (error.name !== 'AbortError') setState({ status: 'error', data: [] })
+        if (error.name !== 'AbortError') setState({ status: 'error', data: [], pagination: null })
       })
     return () => controller.abort()
   }, [url, reloadKey])
@@ -63,11 +64,11 @@ export default function Dashboard(){
   const [toasts, setToasts] = useState([])
   const notify = useToast(toasts, setToasts)
   const channels = useCollection('/api/channels')
-  const ideas = useCollection('/api/ideas')
-  const agents = useCollection('/api/agents')
-  const videos = useCollection('/api/videos')
-  const publications = useCollection('/api/publications')
-  const projects = useCollection('/api/video-projects')
+  const ideas = useCollection('/api/ideas?limit=100')
+  const agents = useCollection('/api/agents?limit=100')
+  const videos = useCollection('/api/videos?limit=100')
+  const publications = useCollection('/api/publications?limit=100')
+  const projects = useCollection('/api/video-projects?limit=100')
   const [greetingText, setGreetingText] = useState('Olá')
   useEffect(() => { setGreetingText(greeting()) }, [])
 

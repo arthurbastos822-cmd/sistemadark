@@ -64,7 +64,7 @@ async function assertChannelExists(channelId, userId) {
   if (!exists) throw Object.assign(new Error('Canal não encontrado.'), { code: 'NOT_FOUND' })
 }
 
-// GET /api/ideas?status=&priority=&channelId=
+// GET /api/ideas?status=&priority=&channelId=&page=&limit=&cursor=
 export async function GET(req) {
   const user = requireAuth(req)
   const { searchParams } = new URL(req.url)
@@ -83,8 +83,32 @@ export async function GET(req) {
     where.priority = pr
   }
   if (channelId) where.channelId = channelId
-  const ideas = await prisma.idea.findMany({ where, orderBy: [{ createdAt: 'desc' }], include: { channel: true } })
-  return Response.json(ideas)
+
+  // Pagination
+  const MAX_LIMIT = 100
+  const DEFAULT_LIMIT = 20
+  const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1)
+  const rawLimit = parseInt(searchParams.get('limit') || String(DEFAULT_LIMIT), 10)
+  const limit = Math.min(MAX_LIMIT, Math.max(1, rawLimit > 0 ? rawLimit : DEFAULT_LIMIT))
+  const cursor = searchParams.get('cursor') || undefined
+  const take = limit + 1
+
+  const ideas = await prisma.idea.findMany({
+    where,
+    orderBy: [{ createdAt: 'desc' }],
+    take,
+    ...(cursor ? { cursor: { id: cursor }, skip: 1 } : { skip: (page - 1) * limit }),
+    include: { channel: true },
+  })
+
+  const hasNextPage = ideas.length > limit
+  const items = hasNextPage ? ideas.slice(0, limit) : ideas
+  const nextCursor = hasNextPage ? items[items.length - 1].id : null
+
+  return Response.json({
+    items,
+    pagination: { page, limit, hasNextPage, nextCursor, total: null },
+  })
 }
 
 // POST /api/ideas

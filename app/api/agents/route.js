@@ -43,6 +43,9 @@ function connectedFor(data) {
   return data.apiProvider !== 'mock' && data.model !== 'mock-local' && hasAiKey()
 }
 
+const MAX_LIMIT = 100
+const DEFAULT_LIMIT = 20
+
 export const GET = safeHandler(async req => {
   const user = requireAuth(req)
   const { searchParams } = new URL(req.url)
@@ -51,6 +54,13 @@ export const GET = safeHandler(async req => {
   const status = text(searchParams.get('status'), '')
   const sort = SORTS.includes(searchParams.get('sort')) ? searchParams.get('sort') : 'createdAt'
   const order = searchParams.get('order') === 'asc' ? 'asc' : 'desc'
+
+  // Pagination
+  const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1)
+  const rawLimit = parseInt(searchParams.get('limit') || String(DEFAULT_LIMIT), 10)
+  const limit = Math.min(MAX_LIMIT, Math.max(1, rawLimit > 0 ? rawLimit : DEFAULT_LIMIT))
+  const cursor = searchParams.get('cursor') || undefined
+  const take = limit + 1
 
   const where = { userId: user.id }
   if (search) {
@@ -68,8 +78,18 @@ export const GET = safeHandler(async req => {
     where,
     include: { channel: true, _count: { select: { conversations: true } } },
     orderBy: sort === 'name' ? { name: order } : { [sort]: order },
+    take,
+    ...(cursor ? { cursor: { id: cursor }, skip: 1 } : { skip: (page - 1) * limit }),
   })
-  return ok(agents)
+
+  const hasNextPage = agents.length > limit
+  const items = hasNextPage ? agents.slice(0, limit) : agents
+  const nextCursor = hasNextPage ? items[items.length - 1].id : null
+
+  return ok({
+    items,
+    pagination: { page, limit, hasNextPage, nextCursor, total: null },
+  })
 })
 
 export const POST = safeHandler(async req => {

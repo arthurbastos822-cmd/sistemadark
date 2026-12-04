@@ -2,8 +2,13 @@ import { prisma } from '@/lib/prisma'
 import { requireAuth } from '@/lib/auth-route'
 import { ok, fail, readJson, text, bool, dateOrNull, safeHandler } from '@/lib/api'
 import { publishPublication, channelPublishReadiness } from '@/lib/publications'
+import { requiredString, optionalString, positiveInt, paginationParams, validUrl, enumValue, maxLength } from '@/lib/validators'
 
 const STATUSES = ['scheduled', 'publishing', 'published', 'failed', 'cancelled']
+const FREQUENCIES = ['once', 'daily', 'weekly', 'monthly']
+
+const MAX_LIMIT = 100
+const DEFAULT_LIMIT = 20
 
 export const GET = safeHandler(async req => {
   const user = requireAuth(req)
@@ -18,25 +23,51 @@ export const GET = safeHandler(async req => {
   if (channelId) where.channelId = channelId
   if (videoId) where.videoId = videoId
   if (from || to) where.scheduledAt = { ...(from ? { gte: from } : {}), ...(to ? { lte: to } : {}) }
+
+  // Pagination
+  const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1)
+  const rawLimit = parseInt(searchParams.get('limit') || String(DEFAULT_LIMIT), 10)
+  const limit = Math.min(MAX_LIMIT, Math.max(1, rawLimit > 0 ? rawLimit : DEFAULT_LIMIT))
+  const cursor = searchParams.get('cursor') || undefined
+  const take = limit + 1
+
   const publications = await prisma.publication.findMany({
     where,
     orderBy: [{ scheduledAt: 'asc' }, { createdAt: 'desc' }],
+    take,
+    ...(cursor ? { cursor: { id: cursor }, skip: 1 } : { skip: (page - 1) * limit }),
     include: { video: true, channel: true },
   })
-  return ok(publications)
+
+  const hasNextPage = publications.length > limit
+  const items = hasNextPage ? publications.slice(0, limit) : publications
+  const nextCursor = hasNextPage ? items[items.length - 1].id : null
+
+  return ok({
+    items,
+    pagination: { page, limit, hasNextPage, nextCursor, total: null },
+  })
 })
 
 export const POST = safeHandler(async req => {
   const user = requireAuth(req)
   const body = await readJson(req)
+
+  // Validation using validators
+  const errVideoId = requiredString(body.videoId, 'videoId')
+  if (errVideoId) return fail(errVideoId, 400)
+
   const videoId = text(body.videoId, '')
-  if (!videoId) return fail('Selecione um vídeo.', 400)
   const video = await prisma.video.findUnique({ where: { id: videoId, userId: user.id }, include: { channel: true } })
   if (!video) return fail('Vídeo não encontrado.', 404)
+
   const channelId = text(body.channelId, video.channelId || '')
-  if (!channelId) return fail('Selecione um canal.', 400)
+  const errChannelId = requiredString(channelId, 'channelId')
+  if (errChannelId) return fail(errChannelId, 400)
+
   const channel = await prisma.channel.findUnique({ where: { id: channelId, userId: user.id } })
   if (!channel) return fail('Canal não encontrado.', 404)
+
   const scheduledAt = dateOrNull(body.scheduledAt)
   const publishNow = bool(body.publishNow)
   const allowSimulation = bool(body.allowSimulation)
@@ -45,6 +76,16 @@ export const POST = safeHandler(async req => {
     if (!scheduledAt) return fail('Informe a data e o horário do agendamento.', 400)
     if (scheduledAt.getTime() < Date.now() - 60_000) return fail('A data do agendamento deve estar no futuro.', 400)
   }
+
+  // Validar timezone
+  const timezoneErr = optionalString(body.timezone, 'timezone', 50)
+  if (timezoneErr) return fail(timezoneErr, 400)
+  const timezone = text(body.timezone, 'America/Sao_Paulo')
+
+  // Validar frequency
+  const freqErr = enumValue(body.frequency, FREQUENCIES, 'frequency')
+  if (freqErr) return fail(freqErr, 400)
+  const frequency = text(body.frequency)
 
   const readiness = await channelPublishReadiness(channel)
   if (publishNow && !readiness.connected && !allowSimulation) {
@@ -62,8 +103,8 @@ export const POST = safeHandler(async req => {
       platform: channel.platform,
       status: publishNow ? 'publishing' : 'scheduled',
       scheduledAt: publishNow ? new Date() : scheduledAt,
-      timezone: text(body.timezone, 'America/Sao_Paulo'),
-      frequency: text(body.frequency),
+      timezone,
+      frequency,
       userId: user.id,
     },
     include: { video: true, channel: true },

@@ -163,13 +163,58 @@ async function runTests() {
     assert.equal(err.code, 'NOT_FOUND')
   })
 
-  // Grupo 5: Modelos Prisma
-  console.log('\n[5] Integridade dos modelos')
+  // Grupo 5: assinatura de token com exp explícito (regressão TDZ)
+  console.log('\n[5] signToken com exp explícito (regressão TDZ)')
+
+  test('signToken com payload.exp não lança TDZ e preserva exp', () => {
+    const futureExp = Date.now() + 60 * 60 * 1000
+    // Antes da correção, o inicializador de `exp` referenciava `exp` (TDZ).
+    const token = signToken({ sub: userA.id, email: userA.email, role: userA.role, exp: futureExp })
+    assert.ok(token.startsWith('v1.'), 'token deve manter o prefixo de versão v1.')
+    const decoded = verifyToken(token)
+    assert.ok(decoded, 'token com exp futuro deve ser válido')
+    assert.equal(decoded.id, userA.id)
+    assert.equal(decoded.exp, futureExp, 'exp deve ser preservado exatamente')
+  })
+
+  test('verifyToken rejeita token com exp no passado', () => {
+    // signToken clampa exp para no mínimo now+1, então um token já expirado
+    // só pode ser construído manualmente (mesmo formato v1 e mesma assinatura).
+    const { createHmac } = require('crypto')
+    const part = Buffer.from(JSON.stringify({ sub: userA.id, email: userA.email, role: userA.role, exp: Date.now() - 60 * 1000 })).toString('base64url')
+    const sig = createHmac('sha256', TEST_SECRET).update(part).digest('base64url')
+    assert.equal(verifyToken(`v1.${part}.${sig}`), null, 'token expirado deve ser rejeitado')
+  })
+
+  test('signToken mantém assinatura HMAC-SHA256 verificável', () => {
+    const { createHmac } = require('crypto')
+    const token = signToken({ sub: userA.id, email: userA.email, role: userA.role, exp: Date.now() + 60000 })
+    const [encoded, sig] = token.slice('v1.'.length).split('.')
+    const expected = createHmac('sha256', TEST_SECRET).update(encoded).digest('base64url')
+    assert.equal(sig, expected, 'assinatura deve ser HMAC-SHA256 com SECRET_AUTH_KEY')
+  })
+
+  test('signToken sem exp aplica expiração padrão de 24h', () => {
+    const before = Date.now()
+    const token = signToken({ sub: userA.id, email: userA.email, role: userA.role })
+    const [encoded] = token.slice('v1.'.length).split('.')
+    const payload = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'))
+    assert.ok(payload.exp >= before + 24 * 60 * 60 * 1000 - 5000, 'exp default deve ser ~24h')
+  })
+
+  test('verifyToken rejeita token com assinatura adulterada', () => {
+    const token = signToken({ sub: userA.id, email: userA.email, role: userA.role })
+    const tampered = token.slice(0, -2) + (token.endsWith('aa') ? 'bb' : 'aa')
+    assert.equal(verifyToken(tampered), null)
+  })
+
+  // Grupo 6: Modelos Prisma
+  console.log('\n[6] Integridade dos modelos')
 
   await asyncTest('modelo User tem campo email único', async () => {
     const users = await prisma.user.findMany()
     const emails = users.map(u => u.email)
-    assert.equal(emails.length, new Set(emails).length, 'Emails devem ser únicos')
+    assert.equal(emails.length, new Set(emails).size, 'Emails devem ser únicos')
   })
 
   await asyncTest('modelo Channel tem índice em userId', async () => {

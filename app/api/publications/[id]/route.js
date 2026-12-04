@@ -2,8 +2,10 @@ import { prisma } from '@/lib/prisma'
 import { requireAuth } from '@/lib/auth-route'
 import { ok, fail, readJson, text, dateOrNull, safeHandler } from '@/lib/api'
 import { publishPublication } from '@/lib/publications'
+import { requiredString, optionalString, enumValue, maxLength } from '@/lib/validators'
 
 const STATUSES = ['scheduled', 'publishing', 'published', 'failed', 'cancelled']
+const FREQUENCIES = ['once', 'daily', 'weekly', 'monthly']
 
 export const GET = safeHandler(async (req, { params }) => {
   const user = requireAuth(req)
@@ -46,10 +48,19 @@ export const PUT = safeHandler(async (req, { params }) => {
     if (scheduledAt.getTime() < Date.now() - 60_000) return fail('A data do agendamento deve estar no futuro.', 400)
     data.scheduledAt = scheduledAt
   }
-  if (body.timezone !== undefined) data.timezone = text(body.timezone, 'America/Sao_Paulo')
-  if (body.frequency !== undefined) data.frequency = text(body.frequency)
+  if (body.timezone !== undefined) {
+    const tzErr = optionalString(body.timezone, 'timezone', 50)
+    if (tzErr) return fail(tzErr, 400)
+    data.timezone = text(body.timezone, 'America/Sao_Paulo')
+  }
+  if (body.frequency !== undefined) {
+    const freqErr = enumValue(body.frequency, FREQUENCIES, 'frequency')
+    if (freqErr) return fail(freqErr, 400)
+    data.frequency = text(body.frequency)
+  }
   if (body.status !== undefined) {
-    if (!STATUSES.includes(body.status)) return fail('Status inválido.', 400)
+    const statusErr = enumValue(body.status, STATUSES, 'status')
+    if (statusErr) return fail(statusErr, 400)
     data.status = body.status
   }
   if (body.channelId !== undefined) {

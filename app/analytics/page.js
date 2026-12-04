@@ -47,24 +47,20 @@ export default function Analytics() {
 
   // Fetch analytics data
   useEffect(() => {
-    let aborted = false
+    const controller = new AbortController()
     setLoadingAnalytics(true)
     setError(null)
     const params = new URLSearchParams({ period })
     if (selectedChannelId) params.set("channelId", selectedChannelId)
-    fetch(`/api/analytics?${params.toString()}`)
+    fetch(`/api/analytics?${params.toString()}`, { signal: controller.signal })
       .then(r => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`)
         return r.json()
       })
-      .then(data => {
-        if (!aborted) setAnalytics(data)
-      })
-      .catch(err => {
-        if (!aborted && err.message !== "AbortError") setError(err.message)
-      })
-      .finally(() => { if (!aborted) setLoadingAnalytics(false) })
-    return () => { aborted = true }
+      .then(data => { setAnalytics(data) })
+      .catch(err => { if (err.name !== 'AbortError') setError(err.message) })
+      .finally(() => { setLoadingAnalytics(false) })
+    return () => controller.abort()
   }, [period, selectedChannelId])
 
   const periodLabel = useMemo(() => {

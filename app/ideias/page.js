@@ -34,23 +34,32 @@ export default function Ideias() {
   const [statusFilter, setStatusFilter] = useState('')
   const [priorityFilter, setPriorityFilter] = useState('')
 
-  const fetchAll = async (overrides = {}) => {
-    setLoading(true); try {
+  const fetchAll = async (overrides = {}, signal) => {
+    setLoading(true)
+    try {
       const params = new URLSearchParams({
         status: overrides.status ?? statusFilter,
         priority: overrides.priority ?? priorityFilter,
         channelId: overrides.channelId ?? channelFilter,
         limit: '100',
       })
-      const res = await fetch('/api/ideas?' + params.toString())
+      const res = await fetch('/api/ideas?' + params.toString(), { signal })
       if (!res.ok) throw new Error('Erro ao carregar ideias')
       const list = await res.json()
       setIdeias(list?.items || [])
-      try { const cr = await fetch('/api/channels?status=ativo'); setChannels((await cr.json()) || []) } catch {}
-    } finally { setLoading(false) }
+      try { const cr = await fetch('/api/channels?status=ativo', { signal }); setChannels((await cr.json()) || []) } catch {}
+    } catch (err) {
+      if (err.name !== 'AbortError') throw err
+    } finally {
+      setLoading(false)
+    }
   }
 
-  useEffect(() => { fetchAll(); }, [])
+  useEffect(() => {
+    const controller = new AbortController()
+    fetchAll({}, controller.signal)
+    return () => controller.abort()
+  }, [])
 
   const closeForm = () => { setFormOpen(false); setEditingId(null); setForm(DEFAULT_FORM()); confirmDeleteId(null) }
   const openCreate = () => { setFormOpen(true); setEditingId(null); setForm(DEFAULT_FORM()); confirmDeleteId(null) }

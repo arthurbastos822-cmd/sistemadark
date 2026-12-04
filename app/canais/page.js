@@ -29,24 +29,26 @@ export default function Canais(){
 
   // Load
   useEffect(() => {
-    let alive = true
+    const controller = new AbortController()
     setLoading(true)
-    fetch('/api/channels?status=' + (statusFilter || ''))
+    fetch('/api/channels?status=' + (statusFilter || ''), { signal: controller.signal })
       .then(r => r.json())
-      .then(data => { if (alive) { setCanais(Array.isArray(data) ? data : []); setLoading(false) } })
-      .catch(err => { if (alive) { setCanais([]); setLoading(false); setError('Falha ao carregar canais. Verifique sua conexão e tente novamente.') } })
-    return () => { alive = false }
+      .then(data => { setCanais(Array.isArray(data) ? data : []); setLoading(false) })
+      .catch(err => { if (err.name !== 'AbortError') { setCanais([]); setLoading(false); setError('Falha ao carregar canais. Verifique sua conexão e tente novamente.') } })
+    return () => controller.abort()
   }, [statusFilter])
 
   // Search debounce
   useEffect(() => {
     if (!searchQ.trim()) return
+    const controller = new AbortController()
     const t = setTimeout(() => {
-      fetch(`/api/channels?search=${encodeURIComponent(searchQ)}&status=${statusFilter || ''}`)
+      fetch(`/api/channels?search=${encodeURIComponent(searchQ)}&status=${statusFilter || ''}`, { signal: controller.signal })
         .then(r => r.json())
         .then(data => { if (Array.isArray(data)) setCanais(data) })
+        .catch(err => { if (err.name !== 'AbortError') console.debug('Search cancelled') })
     }, 250)
-    return () => clearTimeout(t)
+    return () => { clearTimeout(t); controller.abort() }
   }, [searchQ, statusFilter])
 
   // Abre um canal específico quando a navegação traz ?canal=<id>.
@@ -58,12 +60,12 @@ export default function Canais(){
 
   // Verifica se o OAuth do Google está configurado no servidor.
   useEffect(() => {
-    let alive = true
-    fetch('/api/oauth/google/status')
+    const controller = new AbortController()
+    fetch('/api/oauth/google/status', { signal: controller.signal })
       .then(r => r.json())
-      .then(data => { if (alive) setOauthConfigured(Boolean(data.configured)) })
+      .then(data => setOauthConfigured(Boolean(data.configured)))
       .catch(() => {})
-    return () => { alive = false }
+    return () => controller.abort()
   }, [])
 
   // Retorno do fluxo OAuth do Google.

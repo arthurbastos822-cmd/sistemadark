@@ -66,7 +66,7 @@ input,select,textarea{font:inherit}
 .footer-nav{display:flex;flex-direction:column;gap:6px;padding:10px 12px 4px}
 .sidebar-foot{padding:8px 10px;border-top:1px solid #252528;display:flex;gap:6px;flex-direction:column}
 .foot-link{display:flex!important;align-items:center;gap:8px;justify-content:flex-start;padding:9px 12px;border-radius:8px;background:transparent;border:1px solid transparent;color:#929299;font-size:12px;font-weight:500;cursor:pointer;transition:background .15s ease,color .15s ease,border-color .15s ease;min-height:38px}
-.foot-link:hover{background:#1A1A1D;color:#F5F5F5}
+.foot-link:hover{background:rgba(255,255,255,.045);border-color:rgba(255,255,255,.07);color:#F5F5F5}
 .foot-link svg{width:17px;height:17px;flex-shrink:0;color:#85858D}
 .sidebar.collapsed .foot-link{justify-content:center;padding:9px 6px}
 .sidebar.collapsed .foot-link svg{width:17px;height:17px}
@@ -98,33 +98,52 @@ input,select,textarea{font:inherit}
 }
 .sidebar.collapsed .sidebar-foot{margin-top:auto}
 .sidebar.collapsed .macos-dock{align-self:center}
-/* Animated Dock — vertical (adaptado do dock.tsx do 21st.dev) */
-.animated-dock{display:flex;flex-direction:column;gap:2px;padding:10px;flex:1;width:100%;position:relative;z-index:2}
-.animated-dock-link{position:relative;display:flex;align-items:center;gap:8px;min-height:38px;padding:8px 10px;border-radius:8px;border:1px solid transparent;color:#929299;font-size:12px;font-weight:500;transition:background .15s ease,color .15s ease,border-color .15s ease}
-.animated-dock-link:hover{background:#1A1A1D;color:#F5F5F5}
-.animated-dock-link.on{color:#F5F5F5}
-.animated-dock-icon{display:inline-flex;flex-shrink:0}
-.animated-dock-icon svg{width:17px;height:17px;min-width:17px;min-height:17px;color:#85858D;transition:color .15s ease}
-.animated-dock-link:hover .animated-dock-icon svg{color:#F5F5F5}
-.animated-dock-link.on .animated-dock-icon svg{color:#FFFFFF}
-.animated-dock-pill{position:absolute;inset:0;border-radius:8px;background:#202124;border:1px solid #2A2A2E;box-shadow:inset 0 1px 0 rgba(255,255,255,.03);z-index:-1;animation:dock-pill-in .24s cubic-bezier(.22,.61,.36,1) both}
-@keyframes dock-pill-in{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
-.animated-dock-label{white-space:nowrap}
-.animated-dock.collapsed{align-items:center;padding:10px 8px}
-.animated-dock.collapsed .animated-dock-link{width:44px;height:44px;min-height:44px;justify-content:center;padding:0;border-radius:10px}
-.animated-dock.collapsed .animated-dock-pill{border-radius:10px}
+/* Animated Dock — vertical, agrupado (Crouton Alpha) */
+.animated-dock{display:flex;flex-direction:column;gap:2px;padding:4px 10px 12px;flex:1;width:100%;min-height:0;position:relative;z-index:2;overflow-y:auto;overflow-x:visible;scrollbar-width:thin;scrollbar-color:#26262a transparent}
+.animated-dock::-webkit-scrollbar{width:4px}
+.animated-dock::-webkit-scrollbar-thumb{background:#26262a;border-radius:99px}
+.animated-dock-group{display:flex;flex-direction:column;gap:2px}
+.animated-dock-group + .animated-dock-group{margin-top:4px;padding-top:10px;border-top:1px solid rgba(255,255,255,.055)}
+.animated-dock-group-label{font-size:10px;font-weight:600;letter-spacing:.02em;color:#5f5f68;padding:0 10px 6px;white-space:nowrap;user-select:none;transition:color .18s ease}
+.animated-dock-group:hover .animated-dock-group-label{color:#77777f}
+.animated-dock-link{position:relative;isolation:isolate;display:flex;align-items:center;gap:10px;min-height:38px;padding:8px 10px;border-radius:9px;border:1px solid transparent;color:#8d8d96;font-size:12.5px;font-weight:500;transition:background .18s cubic-bezier(.22,.61,.36,1),color .18s ease,border-color .18s ease,transform .18s cubic-bezier(.22,.61,.36,1)}
+.animated-dock-link:hover{background:rgba(255,255,255,.038);color:#ededf0}
+.animated-dock-link:active{transform:scale(.99)}
+.animated-dock-link.on{color:#fff}
+.animated-dock-icon{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:22px;height:22px;transition:transform .22s cubic-bezier(.34,1.4,.64,1)}
+.animated-dock-icon svg{width:17px;height:17px;min-width:17px;min-height:17px;color:#82828b;transition:color .18s ease,filter .18s ease}
+.animated-dock-link:hover .animated-dock-icon{transform:translateX(1px)}
+.animated-dock-link:hover .animated-dock-icon svg{color:#ededf0}
+.animated-dock-link.on .animated-dock-icon svg{color:#fff;filter:drop-shadow(0 0 7px rgba(255,255,255,.28))}
+.animated-dock-label{position:relative;z-index:1;white-space:nowrap;transition:transform .18s cubic-bezier(.22,.61,.36,1)}
+.animated-dock-link:hover .animated-dock-label{transform:translateX(1px)}
+.animated-dock-pill{position:absolute;inset:0;z-index:0;border-radius:9px;border:1px solid rgba(255,255,255,.085);background:linear-gradient(105deg,#26262a 0%,#17171a 58%,#141416 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 6px 18px rgba(0,0,0,.35);animation:dock-pill-in .26s cubic-bezier(.22,.61,.36,1) both}
+.animated-dock-pill::before{content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);width:3px;height:16px;border-radius:0 3px 3px 0;background:#fff;box-shadow:0 0 10px rgba(255,255,255,.55);animation:dock-bar-in .3s cubic-bezier(.22,.61,.36,1) both}
+.animated-dock-pill::after{content:'';position:absolute;inset:0;border-radius:inherit;background:radial-gradient(120% 130% at 6% 50%,rgba(255,255,255,.09),transparent 55%);pointer-events:none}
+@keyframes dock-pill-in{from{opacity:0;transform:scale(.975)}to{opacity:1;transform:scale(1)}}
+@keyframes dock-bar-in{from{opacity:0;height:4px}to{opacity:1;height:16px}}
+.animated-dock.collapsed{align-items:center;padding:8px;overflow:visible}
+@media(max-height:720px){.animated-dock.collapsed{overflow-y:auto;overflow-x:clip}}
+.animated-dock.collapsed .animated-dock-group{width:100%;align-items:center}
+.animated-dock.collapsed .animated-dock-group + .animated-dock-group{margin-top:8px;padding-top:8px}
+.animated-dock.collapsed .animated-dock-group-label{display:none}
+.animated-dock.collapsed .animated-dock-link{width:44px;height:44px;min-height:44px;justify-content:center;padding:0;border-radius:11px}
+.animated-dock.collapsed .animated-dock-icon{width:auto}
+.animated-dock.collapsed .animated-dock-pill{border-radius:11px}
+.animated-dock.collapsed .animated-dock-pill::before{display:none}
 .animated-dock.collapsed .animated-dock-link::after{content:attr(data-tip);position:absolute;left:calc(100% + 12px);top:50%;transform:translateY(-50%) translateX(-4px) scale(.96);background:#1A1A1D;border:1px solid #343438;color:#F5F5F5;font-size:11px;font-weight:500;padding:4px 8px;border-radius:6px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .18s cubic-bezier(.22,.61,.36,1),transform .18s cubic-bezier(.22,.61,.36,1);z-index:50;box-shadow:0 10px 24px rgba(0,0,0,.32)}
 .animated-dock.collapsed .animated-dock-link:hover::after,.animated-dock.collapsed .animated-dock-link:focus-visible::after{opacity:1;transform:translateY(-50%) translateX(0) scale(1)}
 .animated-dock-link:focus-visible{outline:2px solid #FFFFFF;outline-offset:2px}
 .sidebar.collapsed .animated-dock{align-self:center}
 .dashboard-shell .sidebar:not(.collapsed){width:248px;background:#0a0a0b;border-color:#17171a}
-.dashboard-shell .animated-dock{padding:12px}
-.dashboard-shell .animated-dock-link{min-height:42px;font-size:13px;gap:14px;padding:10px 12px;border-radius:10px}
-.dashboard-shell .animated-dock-link.on{background:#202124;border-color:rgba(255,255,255,.095);color:#fff}
-.dashboard-shell .animated-dock-pill{background:#202124;border-color:rgba(255,255,255,.095)}
+.dashboard-shell .animated-dock{padding:4px 12px 14px}
+.dashboard-shell .animated-dock-link{min-height:42px;font-size:13px;gap:12px;padding:10px 12px;border-radius:10px}
+.dashboard-shell .animated-dock-pill{border-radius:10px}
 @media(prefers-reduced-motion:reduce){
-  .animated-dock-link,.animated-dock-icon svg,.animated-dock.collapsed .animated-dock-link::after{transition:none}
+  .animated-dock-link,.animated-dock-icon,.animated-dock-icon svg,.animated-dock-label,.animated-dock-group-label,.animated-dock.collapsed .animated-dock-link::after{transition:none}
+  .animated-dock-link:hover .animated-dock-icon,.animated-dock-link:hover .animated-dock-label{transform:none}
   .animated-dock-pill{animation:none}
+  .animated-dock-pill::before{animation:none}
 }
 .sidebar.collapsed{width:72px}
 .main.collapsed{margin-left:72px}

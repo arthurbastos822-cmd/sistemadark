@@ -1,13 +1,15 @@
 import { prisma } from '@/lib/prisma'
+import { requireAuth } from '@/lib/auth-route'
 import { fetchVoices, generateNarration, validateConfig, DEFAULT_MODEL } from '@/lib/elevenlabs'
 
 export async function GET(req) {
+  const user = requireAuth(req)
   const { searchParams } = new URL(req.url)
   try {
     if (searchParams.get('voices')) {
       return Response.json(await fetchVoices())
     }
-    const ids = {}
+    const ids = { userId: user.id }
     if (searchParams.get('channelId')) ids.channelId = searchParams.get('channelId')
     if (searchParams.get('ideaId')) ids.ideaId = searchParams.get('ideaId')
     const list = await prisma.narration.findMany({
@@ -20,6 +22,7 @@ export async function GET(req) {
 }
 
 export async function POST(req) {
+  const user = requireAuth(req)
   const body = await req.json().catch(() => ({}))
 
   if (!body.title || !String(body.title).trim()) return Response.json({ error: 'Título é obrigatório.' }, { status: 400 })
@@ -34,11 +37,11 @@ export async function POST(req) {
   try {
     await validateConfig({ text: body.text, ...config })
     if (body.channelId) {
-      const ch = await prisma.channel.findUnique({ where: { id: body.channelId } })
+      const ch = await prisma.channel.findUnique({ where: { id: body.channelId, userId: user.id } })
       if (!ch) return Response.json({ error: 'Canal não encontrado.' }, { status: 404 })
     }
     if (body.ideaId) {
-      const idea = await prisma.idea.findUnique({ where: { id: body.ideaId } })
+      const idea = await prisma.idea.findUnique({ where: { id: body.ideaId, userId: user.id } })
       if (!idea) return Response.json({ error: 'Ideia não encontrada.' }, { status: 404 })
     }
     const narration = await prisma.narration.create({
@@ -51,6 +54,7 @@ export async function POST(req) {
         status: 'draft',
         channelId: body.channelId || null,
         ideaId: body.ideaId || null,
+        userId: user.id,
       },
       include: { channel: true, idea: true },
     })

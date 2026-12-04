@@ -1,44 +1,81 @@
 import { prisma } from '@/lib/prisma'
 import { NextResponse } from 'next/server'
+import { fetchChannelStats } from '@/lib/integrations/youtube'
+import { checkChannelConnection } from '@/lib/integrations/platforms'
+import { requireAuth } from '@/lib/auth-route'
+
+export const dynamic = 'force-dynamic'
 
 export async function GET(req, { params }) {
+  const user = requireAuth(req)
   try {
     const channel = await prisma.channel.findUnique({
-      where: { id: params.id },
+      where: { id: params.id, userId: user.id },
       include: {
         ideas: { orderBy: { updatedAt: 'desc' } },
         narrations: { orderBy: { updatedAt: 'desc' } },
+        agents: { orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }], include: { _count: { select: { conversations: true } } } },
+        videos: { orderBy: { createdAt: 'desc' }, include: { publications: { orderBy: { updatedAt: 'desc' }, take: 1 } } },
+        publications: { orderBy: { scheduledAt: 'asc' }, include: { video: true } },
+        metrics: { orderBy: { date: 'desc' }, take: 30 },
+        style: true,
       },
     })
     if (!channel) return NextResponse.json({ error: 'Canal não encontrado' }, { status: 404 })
 
+    // Usa o token OAuth do canal quando disponível; cai para a API key global.
     let youtube = null
-    if (channel.youtubeId && process.env.YOUTUBE_API_KEY) {
+    let youtubeError = null
+    if (channel.youtubeId) {
       try {
-        const url = new URL('https://www.googleapis.com/youtube/v3/channels')
-        url.searchParams.set('part', 'snippet,statistics')
-        url.searchParams.set('id', channel.youtubeId)
-        url.searchParams.set('key', process.env.YOUTUBE_API_KEY)
-        const response = await fetch(url)
-        if (response.ok) {
-          const body = await response.json()
-          const item = body.items?.[0]
-          if (item) youtube = {
-            thumbnail: item.snippet?.thumbnails?.high?.url || item.snippet?.thumbnails?.default?.url || '',
-            subscribers: item.statistics?.subscriberCount || null,
-            views: item.statistics?.viewCount || null,
-            videos: item.statistics?.videoCount || null,
-            title: item.snippet?.title || channel.name,
-          }
+        const stats = await fetchChannelStats(channel)
+        youtube = {
+          id: stats.id,
+          title: stats.title,
+          thumbnail: stats.thumbnail || '',
+          subscribers: stats.subscribers,
+          views: stats.views,
+          videos: stats.videos,
+          uploadsPlaylistId: stats.uploadsPlaylistId,
         }
-      } catch {}
+      } catch (error) {
+        youtubeError = error.message || 'Não foi possível consultar o YouTube.'
+      }
     }
 
+    const connection = await checkChannelConnection(channel).catch(() => ({ connected: false }))
     const ideaCounts = channel.ideas.reduce((counts, idea) => {
       counts[idea.status] = (counts[idea.status] || 0) + 1
       return counts
     }, {})
-    return NextResponse.json({ channel, ideas: channel.ideas, narrations: channel.narrations, ideaCounts, youtube })
+    const latestMetric = channel.metrics[0] || null
+    const now = Date.now()
+    const publications = channel.publications.map(publication => ({
+      ...publication,
+      isUpcoming: publication.status === 'scheduled' && new Date(publication.scheduledAt).getTime() >= now,
+    }))
+    const upcoming = publications
+      .filter(publication => publication.isUpcoming)
+      .sort((a, b) => new Date(a.scheduledAt) - new Date(b.scheduledAt))
+    const publishedCount = publications.filter(publication => publication.status === 'published').length
+
+    return NextResponse.json({
+      channel,
+      ideas: channel.ideas,
+      narrations: channel.narrations,
+      ideaCounts,
+      youtube,
+      youtubeError,
+      youtubeAvailable: Boolean(youtube),
+      connection,
+      agents: channel.agents,
+      videos: channel.videos,
+      publications,
+      upcoming,
+      publishedCount,
+      latestMetric,
+      style: channel.style ? JSON.parse(channel.style.summary || 'null') : null,
+    })
   } catch (error) {
     console.error(error)
     return NextResponse.json({ error: 'Erro ao carregar visão do canal' }, { status: 500 })

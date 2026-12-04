@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma'
+import { requireAuth } from '@/lib/auth-route'
 const VALID_STATUS = ['ideas', 'roteiro', 'narracao', 'edicao', 'revisao', 'publicado']
 const VALID_PRIORITY = ['baixa', 'media', 'alta']
 
@@ -43,8 +44,9 @@ function buildData(body, isCreate) {
 
 // GET /api/ideas/[id]
 export async function GET(req, { params }) {
+  const user = requireAuth(req)
   try {
-    const idea = await prisma.idea.findUnique({ where: { id: params.id }, include: { channel: true } })
+    const idea = await prisma.idea.findUnique({ where: { id: params.id, userId: user.id } })
     if (!idea) return Response.json({ error: 'Ideia não encontrada.' }, { status: 404 })
     return Response.json(idea)
   } catch (e) { console.error(e); return Response.json({ error: 'Erro ao buscar ideia.' }, { status: 500 }) }
@@ -52,13 +54,14 @@ export async function GET(req, { params }) {
 
 // PUT /api/ideas/[id]
 export async function PUT(req, { params }) {
+  const user = requireAuth(req)
   const body = await req.json().catch(() => ({}))
   try {
-    const idea = await prisma.idea.findUnique({ where: { id: params.id } })
+    const idea = await prisma.idea.findUnique({ where: { id: params.id, userId: user.id } })
     if (!idea) return Response.json({ error: 'Ideia não encontrada.' }, { status: 404 })
     const data = buildData(body, false)
     if (data.channelId) {
-      const ch = await prisma.channel.findUnique({ where: { id: data.channelId } })
+      const ch = await prisma.channel.findUnique({ where: { id: data.channelId, userId: user.id } })
       if (!ch) return Response.json({ error: 'Canal não encontrado.' }, { status: 404 })
     }
     const updated = await prisma.idea.update({ where: { id: params.id }, data, include: { channel: true } })
@@ -72,8 +75,9 @@ export async function PUT(req, { params }) {
 
 // DELETE /api/ideas/[id]
 export async function DELETE(req, { params }) {
+  const user = requireAuth(req)
   try {
-    const idea = await prisma.idea.findUnique({ where: { id: params.id } })
+    const idea = await prisma.idea.findUnique({ where: { id: params.id, userId: user.id } })
     if (!idea) return Response.json({ error: 'Ideia não encontrada.' }, { status: 404 })
     await prisma.idea.delete({ where: { id: params.id } })
     return Response.json({ ok: true })

@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma'
+import { requireAuth } from '@/lib/auth-route'
 
 const VALID_STATUS = ['ideas', 'roteiro', 'narracao', 'edicao', 'revisao', 'publicado']
 const VALID_PRIORITY = ['baixa', 'media', 'alta']
@@ -57,19 +58,20 @@ function buildData(body, isCreate) {
   return data
 }
 
-async function assertChannelExists(channelId) {
+async function assertChannelExists(channelId, userId) {
   if (!channelId) return
-  const exists = await prisma.channel.findUnique({ where: { id: channelId } })
+  const exists = await prisma.channel.findUnique({ where: { id: channelId, userId } })
   if (!exists) throw Object.assign(new Error('Canal não encontrado.'), { code: 'NOT_FOUND' })
 }
 
 // GET /api/ideas?status=&priority=&channelId=
 export async function GET(req) {
+  const user = requireAuth(req)
   const { searchParams } = new URL(req.url)
   const status = searchParams.get('status')
   const priority = searchParams.get('priority')
   const channelId = searchParams.get('channelId')
-  const where = {}
+  const where = { userId: user.id }
   if (status) {
     const st = validStatus(status)
     if (!st) return Response.json({ error: 'Status inválido.' }, { status: 400 })
@@ -87,12 +89,13 @@ export async function GET(req) {
 
 // POST /api/ideas
 export async function POST(req) {
+  const user = requireAuth(req)
   const body = await req.json().catch(() => ({}))
   if (!body.title || !String(body.title).trim()) return Response.json({ error: 'Título é obrigatório.' }, { status: 400 })
   try {
     const data = buildData(body, true)
-    await assertChannelExists(data.channelId)
-    const idea = await prisma.idea.create({ data, include: { channel: true } })
+    await assertChannelExists(data.channelId, user.id)
+    const idea = await prisma.idea.create({ data: { ...data, userId: user.id }, include: { channel: true } })
     return Response.json(idea, { status: 201 })
   } catch (e) {
     if (e.code === 'VALIDATION') return Response.json({ error: e.message }, { status: 400 })

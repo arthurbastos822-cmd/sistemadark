@@ -22,6 +22,7 @@ export default function Canais(){
   const [form, setForm] = useState(emptyForm)
   const [searchQ, setSearchQ] = useState('')
   const [detalheId, setDetalheId] = useState(null)
+  const [oauthConfigured, setOauthConfigured] = useState(true)
 
   const statusFilter = aba === 'Todos' ? '' : aba === 'Ativo' ? 'ativo' : aba === 'Pausado' ? 'pausado' : 'planejamento'
 
@@ -46,6 +47,62 @@ export default function Canais(){
     }, 250)
     return () => clearTimeout(t)
   }, [searchQ, statusFilter])
+
+  // Abre um canal específico quando a navegação traz ?canal=<id>.
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const canal = new URLSearchParams(window.location.search).get('canal')
+    if (canal) setDetalheId(canal)
+  }, [])
+
+  // Verifica se o OAuth do Google está configurado no servidor.
+  useEffect(() => {
+    let alive = true
+    fetch('/api/oauth/google/status')
+      .then(r => r.json())
+      .then(data => { if (alive) setOauthConfigured(Boolean(data.configured)) })
+      .catch(() => {})
+    return () => { alive = false }
+  }, [])
+
+  // Retorno do fluxo OAuth do Google.
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const params = new URLSearchParams(window.location.search)
+    const google = params.get('google')
+    if (!google) return
+    if (google === 'connected') {
+      const channelId = params.get('channel')
+      notify('Canal conectado', 'O canal foi vinculado ao Google com sucesso.')
+      fetch('/api/channels')
+        .then(r => r.json())
+        .then(data => { if (Array.isArray(data)) setCanais(data) })
+        .catch(() => {})
+      if (channelId) setDetalheId(channelId)
+    } else {
+      const reasons = {
+        config: 'OAuth do Google não configurado no servidor. Defina as credenciais no .env.local.',
+        denied: 'Autorização cancelada no Google.',
+        state: 'A sessão de autorização expirou. Tente novamente.',
+        code: 'O Google não retornou um código de autorização válido.',
+        exchange: 'Não foi possível concluir a autorização com o Google.',
+        no_channel: 'Nenhum canal do YouTube foi encontrado nesta conta Google.',
+        authorization: 'A autorização não foi concluída no Google.',
+      }
+      notify('Não foi possível conectar', reasons[params.get('reason')] || 'Tente novamente.', 'warn')
+    }
+    window.history.replaceState({}, '', '/canais')
+  }, [])
+
+  const conectarGoogle = channelId => {
+    if (!oauthConfigured) {
+      notify('Google não configurado', 'Defina GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET (ou YOUTUBE_OAUTH_CLIENT_ID/SECRET) no servidor.', 'warn')
+      return
+    }
+    const params = new URLSearchParams({ returnTo: '/canais' })
+    if (channelId) params.set('channel', channelId)
+    window.location.href = `/api/oauth/google/start?${params.toString()}`
+  }
 
   const all = searchQ.trim() ? canais : canais
 
@@ -120,9 +177,20 @@ export default function Canais(){
       <ToastHost toasts={toasts} />
       {detalheId ? <ChannelOverview key={`${detalheId}-${modal ? 'editing' : 'view'}`} channelId={detalheId} onClose={closeDetail} onEdit={() => { const c = canais.find(x => x.id === detalheId); if (c) editar(c) }} notify={notify} /> : <>
       <div className="page-head">
-        <div><h1>Canal Management</h1><p className="sub">Gerencie seus canais de forma segura.</p></div>
-        <button className="btn btn-primary" onClick={()=>{ setForm(emptyForm); setNewId(null); setModal(true) }}><I.plus /> Adicionar canal</button>
+        <div><h1>Canais</h1><p className="sub">Gerencie seus canais de forma segura.</p></div>
+        <div style={{ display:'flex', gap:10, flexWrap:'wrap', justifyContent:'flex-end' }}>
+          <button className="btn" onClick={()=>conectarGoogle()} title="Autorizar um canal do YouTube com a conta Google">
+            <I.google /> Conectar com Google
+          </button>
+          <button className="btn btn-primary" onClick={()=>{ setForm(emptyForm); setNewId(null); setModal(true) }}><I.plus /> Adicionar canal</button>
+        </div>
       </div>
+
+      {!oauthConfigured && (
+        <div className="data-note" style={{ marginBottom:14 }}>
+          OAuth do Google não configurado. Defina <code>GOOGLE_CLIENT_ID</code> e <code>GOOGLE_CLIENT_SECRET</code> no <code>.env.local</code> do servidor.
+        </div>
+      )}
 
       <div className="sel-row" style={{ marginBottom:14 }}>
         {STATUS_TABS.map(tab=>(
@@ -133,21 +201,39 @@ export default function Canais(){
       <input className="input" value={searchQ} onChange={e=>setSearchQ(e.target.value)} placeholder="Buscar por nome…" style={{ marginBottom:14, maxWidth:'60%' }} />
 
       <div className="grid" style={{ gridTemplateColumns:'repeat(auto-fill,minmax(300px,1fr))' }}>
-        {all.length===0 && <div className="card empty" style={{ gridColumn:'1/-1' }}><b>Nenhum canal registrado</b>Clique em Adicionar canal para criar.</div>}
+        {all.length===0 && <div className="card empty" style={{ gridColumn:'1/-1' }}>
+          <b>Nenhum canal registrado</b>
+          <span>Conecte um canal do YouTube com o Google ou adicione manualmente.</span>
+          <div style={{ display:'flex', gap:8, justifyContent:'center', flexWrap:'wrap', marginTop:16 }}>
+            <button className="btn btn-primary" onClick={()=>conectarGoogle()}><I.google /> Conectar com Google</button>
+            <button className="btn" onClick={()=>{ setForm(emptyForm); setNewId(null); setModal(true) }}><I.plus /> Adicionar manualmente</button>
+          </div>
+        </div>}
         {all.map(c=>{
           return (
             <article className="card key" key={c.id}>
               <div style={{ display:'flex', gap:12, alignItems:'center', marginBottom:14 }}>
-                <div className="avatar" style={{ width:42, height:42 }}>{initials(c)}</div>
+                <div className="avatar" style={{ width:42, height:42, overflow:'hidden', padding:0 }}>
+                  {c.avatarUrl
+                    ? <img src={c.avatarUrl} alt="" style={{ width:'100%', height:'100%', objectFit:'cover' }} />
+                    : initials(c)}
+                </div>
                 <div style={{ minWidth:0, flex:1 }}>
                   <b style={{ display:'block', whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>{c.name}</b>
                   <span className="dim">{c.niche || 'Sem nicho'}</span>
                 </div>
                 <span className={`badge ${badgeClass(c)}`}>{STATUS_MAP[c.status] || c.status}</span>
               </div>
-              <div style={{ display:'flex', gap:6, flexWrap:'wrap', fontSize:12, color:'var(--txt2)' }}>
+              <div style={{ display:'flex', gap:6, flexWrap:'wrap', fontSize:12, color:'var(--txt2)', marginBottom:12 }}>
                 {c.youtubeUrl && <span style={{ display:'flex', alignItems:'center', gap:4 }}><I.arrow style={{ width:13, height:13 }} /> YouTube</span>}
                 <span style={{ display:'flex', alignItems:'center', gap:4 }}><I.search style={{ width:13, height:13 }} /> {c.language || 'pt-BR'}</span>
+                {c.platform === 'youtube' && (
+                  c.connectionStatus === 'connected'
+                    ? <span className="badge green" style={{ display:'flex', alignItems:'center', gap:4 }}><I.checkCircle style={{ width:12, height:12 }} /> Google conectado</span>
+                    : <button type="button" className="badge" style={{ cursor:'pointer', display:'flex', alignItems:'center', gap:4 }} onClick={()=>conectarGoogle(c.id)} title="Conectar este canal com o Google">
+                        <I.google style={{ width:12, height:12 }} /> Conectar Google
+                      </button>
+                )}
               </div>
               <div style={{ display:'flex', gap:6 }}>
                 <button className="btn" style={{ flex:1, justifyContent:'center' }} onClick={()=>openDetail(c.id)}>Visão geral</button>
@@ -167,6 +253,16 @@ export default function Canais(){
             <button className="icon-btn" aria-label="Fechar" onClick={()=>setModal(false)}><I.x /></button>
           </div>
           <form onSubmit={submit}>
+            {!newId && (
+              <div style={{ marginBottom:16, padding:12, border:'1px solid #242424', borderRadius:12, background:'#0d0d0f' }}>
+                <button type="button" className="btn" style={{ width:'100%', justifyContent:'center' }} onClick={()=>conectarGoogle()}>
+                  <I.google /> Preencher automaticamente com o Google
+                </button>
+                <p className="dim" style={{ fontSize:11.5, textAlign:'center', marginTop:8 }}>
+                  Importa nome, foto, ID do YouTube e já deixa o canal conectado.
+                </p>
+              </div>
+            )}
             <div className="field"><label>Nome do canal</label><input className="input" value={form.name} onChange={e=>setForm(f=>({ ...f, name:e.target.value }))} placeholder="Ex.: Meu Canal Dark..." required /></div>
             <div className="field"><label>Categoria / Nicho</label><input className="input" value={form.niche} onChange={e=>setForm(f=>({ ...f, niche:e.target.value }))} placeholder="Ex.: True Crime, Histórias de Terror" /></div>
             <div className="field"><label>URL do canal no YouTube</label><input className="input" value={form.youtubeUrl} onChange={e=>setForm(f=>({ ...f, youtubeUrl:e.target.value }))} placeholder="https://youtube.com/@canal" /></div>

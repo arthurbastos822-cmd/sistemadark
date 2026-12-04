@@ -5,7 +5,9 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "db:seed": "node --require @babel/register prisma/seed.js || node prisma/seed.js",
+    "test": "node tests/auth-isolation.test.mjs"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",

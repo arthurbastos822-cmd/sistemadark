@@ -1,0 +1,391 @@
+{
+  "resumo": "Auditoria frontend do sistema Staghorn (Next.js 14.2.5 App Router + React 18.3.1). Foram mapeadas 15 rotas/páginas e ~25 componentes de UI/reutilizaveis. O projeto usa alias @/ configurado em jsconfig.json resolvido pelo Next.js. As paginas principais consomem APIs via /api/... exceto Dashboard (hardcoded), Analytics (hardcoded) e Audio (placeholder). Varia componente auxiliares foram definidos mas nunca importados (codigo morto). A pagina de analytics referencia a variavel fmt sem importa-la - bug latente (so dispara se lista nao-for-vazia).",
+  "rotas_paginas": [
+    {
+      "rota": "/",
+      "arquivo": "app/page.js",
+      "desc": "Dashboard principal — metricas hardcoded (zeros), consome Shell, ThreeBackground, AnimatedDock"
+    },
+    {
+      "rota": "/canais",
+      "arquivo": "app/canais/page.js",
+      "desc": "Listagem de canais com CRUD; fetch /api/channels com try-catch via .then() encadeado"
+    },
+    {
+      "rota": "/canais/visao-geral",
+      "arquivo": "app/canais/visao-geral/page.js",
+      "desc": "Visao geral dos canais via ChannelOverviewBoard"
+    },
+    {
+      "rota": "/nichos",
+      "arquivo": "app/nichos/page.js",
+      "desc": "Gestao de nichos — consome /api/nichos via apiGet/apiPost/apiPut/apiDelete"
+    },
+    {
+      "rota": "/ideias",
+      "arquivo": "app/ideias/page.js",
+      "desc": "Gerenciamento de ideias — consome /api/ideas via apiGet"
+    },
+    {
+      "rota": "/audio",
+      "arquivo": "app/audio/page.js",
+      "desc": "PLACEHOLDER — exibe 'Funcionalidade em desenvolvimento'"
+    },
+    {
+      "rota": "/analytics",
+      "arquivo": "app/analytics/page.js",
+      "desc": "Analytics dashboard — TODOS os dados hardcoded (KPIs zero, lista vazia fixa); NAO consome /api/analytics"
+    },
+    {
+      "rota": "/analises",
+      "arquivo": "app/analises/page.js",
+      "desc": "Wrapper simples que renderiza <AnalyticsDashboard> de components/analytics/"
+    },
+    {
+      "rota": "/agentes",
+      "arquivo": "app/agentes/page.js",
+      "desc": "Lista de agentes — fetch /api/agents com loading/error states via AgentsView"
+    },
+    {
+      "rota": "/agentes/[id]",
+      "arquivo": "app/agentes/[id]/page.js",
+      "desc": "Detalhe do agente + historico de conversas (fetch /api/conversations/[id]/messages)"
+    },
+    {
+      "rota": "/edicao-video",
+      "arquivo": "app/edicao-video/page.js",
+      "desc": "Editor de video via componente VideoEditor"
+    },
+    {
+      "rota": "/videos/postar",
+      "arquivo": "app/videos/postar/page.js",
+      "desc": "Formulario de postagem via PostVideoForm (consome /api/upload, /api/videos, /api/publications)"
+    },
+    {
+      "rota": "/videos/agendar",
+      "arquivo": "app/videos/agendar/page.js",
+      "desc": "Calendario de agendamentos via ScheduleBoard (consome /api/publications, /api/videos, /api/channels)"
+    },
+    {
+      "rota": "/text-to-speech",
+      "arquivo": "app/text-to-speech/page.js",
+      "desc": "Text-to-speech — consome /api/narrations e /api/voice-preview"
+    }
+  ],
+  "componentes": [
+    {
+      "pasta": "components/",
+      "arquivo": "Shell.js",
+      "exportado": "Shell",
+      "usa": [
+        "app/* page.js",
+        "components/ui/animated-dock.jsx"
+      ]
+    },
+    {
+      "pasta": "components/",
+      "arquivo": "UI.js",
+      "exportado": "ToastHost, useToast, Chart",
+      "usa": [
+        "app/* page.js"
+      ]
+    },
+    {
+      "pasta": "components/",
+      "arquivo": "Icons.js",
+      "exportado": "I",
+      "usa": [
+        "todos os componentes que usam icones"
+      ]
+    },
+    {
+      "pasta": "components/",
+      "arquivo": "system.js",
+      "exportado": "StatusBadge, EmptyState, ErrorState, Modal, SectionCard entre outros",
+      "usa": [
+        "ChannelTabs.js",
+        "AgentsView.js",
+        "PostVideoForm.js",
+        "ScheduleBoard.js"
+      ]
+    },
+    {
+      "pasta": "components/",
+      "arquivo": "ThreeBackground.js",
+      "exportado": "default",
+      "usa": [
+        "app/page.js"
+      ]
+    },
+    {
+      "pasta": "components/",
+      "arquivo": "ChannelOverview.js",
+      "exportado": "ChannelOverview",
+      "usa": [
+        "app/canais/page.js"
+      ]
+    },
+    {
+      "pasta": "components/",
+      "arquivo": "ChannelTabs.js",
+      "exportado": "ChannelVideos, ChannelSchedule, ChannelIdeas, ChannelAnalytics, ChannelSettings",
+      "usa": [
+        "ChannelOverview.js"
+      ]
+    },
+    {
+      "pasta": "components/",
+      "arquivo": "charts.js",
+      "exportado": "LineChart",
+      "usa": [
+        "ChannelTabs.js",
+        "AnalyticsDashboard.js"
+      ]
+    },
+    {
+      "pasta": "components/",
+      "arquivo": "IdeaForm.js",
+      "exportado": "IdeaForm",
+      "usa": [
+        "app/ideias/page.js",
+        "app/text-to-speech/page.js"
+      ]
+    },
+    {
+      "pasta": "components/agents/",
+      "arquivo": "AgentsView.js",
+      "exportado": "AgentsView",
+      "usa": [
+        "app/agentes/page.js"
+      ]
+    },
+    {
+      "pasta": "components/agents/",
+      "arquivo": "AgentForm.js",
+      "exportado": "AgentForm",
+      "usa": [
+        "components/agents/AgentsView.js"
+      ]
+    },
+    {
+      "pasta": "components/agents/",
+      "arquivo": "AgentChat.js",
+      "exportado": "AgentChat",
+      "usa": [
+        "app/agentes/[id]/page.js"
+      ]
+    },
+    {
+      "pasta": "components/analytics/",
+      "arquivo": "AnalyticsDashboard.js",
+      "exportado": "AnalyticsDashboard",
+      "usa": [
+        "app/analises/page.js"
+      ]
+    },
+    {
+      "pasta": "components/channels/",
+      "arquivo": "ChannelOverviewBoard.js",
+      "exportado": "ChannelOverviewBoard",
+      "usa": [
+        "app/canais/visao-geral/page.js"
+      ]
+    },
+    {
+      "pasta": "components/editor/",
+      "arquivo": "VideoEditor.js",
+      "exportado": "VideoEditor",
+      "usa": [
+        "app/edicao-video/page.js"
+      ]
+    },
+    {
+      "pasta": "components/videos/",
+      "arquivo": "PostVideoForm.js",
+      "exportado": "PostVideoForm",
+      "usa": [
+        "app/videos/postar/page.js"
+      ]
+    },
+    {
+      "pasta": "components/videos/",
+      "arquivo": "ScheduleBoard.js",
+      "exportado": "ScheduleBoard",
+      "usa": [
+        "app/videos/agendar/page.js"
+      ]
+    },
+    {
+      "pasta": "components/ui/",
+      "arquivo": "animated-dock.jsx",
+      "exportado": "AnimatedDock",
+      "usa": [
+        "components/Shell.js"
+      ]
+    },
+    {
+      "pasta": "components/ui/",
+      "arquivo": "fluid-particles-background.jsx",
+      "exportado": "FluidParticlesBackground",
+      "usa": []
+    },
+    {
+      "pasta": "components/ui/",
+      "arquivo": "glow-card.jsx",
+      "exportado": "GlowCard, useGlowCards",
+      "usa": []
+    },
+    {
+      "pasta": "components/ui/",
+      "arquivo": "liquid-glass-button.jsx",
+      "exportado": "LiquidGlassButton",
+      "usa": []
+    },
+    {
+      "pasta": "components/ui/",
+      "arquivo": "mac-os-dock.jsx",
+      "exportado": "MacOSDock",
+      "usa": []
+    },
+    {
+      "pasta": "components/ui/",
+      "arquivo": "radial-orbital-timeline.jsx",
+      "exportado": "RadialOrbitalTimeline",
+      "usa": []
+    },
+    {
+      "pasta": "components/channels/",
+      "arquivo": "ChannelQuickPost.js",
+      "exportado": "ChannelQuickPost",
+      "usa": []
+    },
+    {
+      "pasta": "components/channels/",
+      "arquivo": "ChannelVideosPanel.js",
+      "exportado": "ChannelVideosPanel",
+      "usa": []
+    },
+    {
+      "pasta": "components/channels/",
+      "arquivo": "ChannelSchedulePanel.js",
+      "exportado": "ChannelSchedulePanel, ChannelScheduleCard, ChannelUpcomingCard, formatInZone",
+      "usa": []
+    }
+  ],
+  "achados": [
+    {
+      "tipo": "pagina_placeholder",
+      "arquivo": "app/audio/page.js",
+      "linha": 1,
+      "detalhe": "Pagina retorna apenas <p>Funcionalidade em desenvolvimento</p>. Codigo morto."
+    },
+    {
+      "tipo": "kpi_hardcoded_zero",
+      "arquivo": "app/page.js",
+      "linha": 9,
+      "detalhe": "const kpi = { videosPublished: 0, views: 0, subscribers: 0 } — valores fixos, não buscam API"
+    },
+    {
+      "tipo": "pagina_sem_api",
+      "arquivo": "app/analytics/page.js",
+      "linha": 1,
+      "detalhe": "Pagina toda com dados hardcoded: KPIs zero, lista=[], insc=[0], retencao=[0]. Não chama /api/analytics."
+    },
+    {
+      "tipo": "variavel_nao_importada",
+      "arquivo": "app/analytics/page.js",
+      "linha": 55,
+      "detalhe": "Variavel fmt() chamada nas linhas 55 e 58 mas não importada de @/lib/data. Dead code pois lista useMemo->[] sempre vazio, porém ReferenceError latente se populada."
+    },
+    {
+      "tipo": "fetch_fragil",
+      "arquivo": "app/canais/page.js",
+      "linha": 127,
+      "detalhe": "fetch(url, {...}).then(async r=>{try{...}catch(e){}}) — NetworkError não é capturado (erro de rede rompe o .then antes do try interno). Linhas 153-164 mesmo padrão."
+    },
+    {
+      "tipo": "dados_mock",
+      "arquivo": "lib/data.js",
+      "linha": 1,
+      "detalhe": "Todos os arrays FIXOS são vazios: NICHOS_FIXOS=[], CANAIS_FIXOS=[], IDEIAS_FIXOS=[], VIDEOS_FIXOS=[]. SERIE=[0]. Modulo inteiro é dummy."
+    },
+    {
+      "tipo": "filtro_inutil",
+      "arquivo": "app/analytics/page.js",
+      "linha": 11,
+      "detalhe": "const lista = useMemo(()=> [], [filtro]) — filtro muda state mas resultado sempre []. Logica morta."
+    },
+    {
+      "tipo": "sem_estado_loading",
+      "arquivo": "app/page.js",
+      "linha": 1,
+      "detalhe": "Dashboard não tem estado loading para suas métricas hardcoded; não há skeleton/placeholder visual."
+    },
+    {
+      "tipo": "sem_tratamento_erro",
+      "arquivo": "app/analytics/page.js",
+      "linha": 1,
+      "detalhe": "Nenhuma tentativa de consumir /api/analytics; página estática."
+    },
+    {
+      "tipo": "componente_abandonado",
+      "arquivo": "components/channels/ChannelQuickPost.js",
+      "linha": 1,
+      "detalhe": "Componente definido (export function ChannelQuickPost) mas nunca importado em nenhum arquivo do projeto além dele proprio."
+    },
+    {
+      "tipo": "componente_abandonado",
+      "arquivo": "components/channels/ChannelVideosPanel.js",
+      "linha": 1,
+      "detalhe": "Componente definido mas nunca importado. O ChannelTabs.js implementa paineis inline."
+    },
+    {
+      "tipo": "componente_abandonado",
+      "arquivo": "components/channels/ChannelSchedulePanel.js",
+      "linha": 1,
+      "detalhe": "Componente definido com subs (ChannelScheduleCard, ChannelUpcomingCard, formatInZone) mas nunca importado."
+    },
+    {
+      "tipo": "componente_abandonado",
+      "arquivo": "components/ui/fluid-particles-background.jsx",
+      "linha": 1,
+      "detalhe": "Definido mas nunca importado por nenhum arquivo JS/JSX do projeto."
+    },
+    {
+      "tipo": "componente_abandonado",
+      "arquivo": "components/ui/glow-card.jsx",
+      "linha": 1,
+      "detalhe": "Definido mas nunca importado."
+    },
+    {
+      "tipo": "componente_abandonado",
+      "arquivo": "components/ui/liquid-glass-button.jsx",
+      "linha": 1,
+      "detalhe": "Definido mas nunca importado."
+    },
+    {
+      "tipo": "componente_abandonado",
+      "arquivo": "components/ui/mac-os-dock.jsx",
+      "linha": 1,
+      "detalhe": "Definido mas nunca importado."
+    },
+    {
+      "tipo": "componente_abandonado",
+      "arquivo": "components/ui/radial-orbital-timeline.jsx",
+      "linha": 1,
+      "detalhe": "Definido mas nunca importado."
+    },
+    {
+      "tipo": "silencioso_erros",
+      "arquivo": "app/agentes/[id]/page.js",
+      "linha": 70,
+      "detalhe": "Fetch de mensagens com .catch(console.error) silencioso — erro de rede ou API não notifica usuário."
+    },
+    {
+      "tipo": "kpi_duplicacao",
+      "arquivo": "app/analytics/page.js",
+      "linha": 24,
+      "detalhe": "Quatro cards de KPI todos com valor 0 hardcoded (Views 30d, Inscritos novos, Retenção media, Tempo assistido)."
+    }
+  ]
+}

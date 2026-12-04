@@ -88,7 +88,7 @@ export default function Ideias() {
     <Shell notify={notify}>
       <ToastHost toasts={toasts} />
       <div className="page-head">
-        <div><h1>Idea Board</h1><p className="sub">Gerenciamento de ideias, roteiros e prazos para os canais.</p></div>
+        <div><h1>Ideias</h1><p className="sub">Gerenciamento de ideias, roteiros e prazos para os canais.</p></div>
         <button className="btn btn-primary" onClick={openCreate}><I.plus /> New Idea</button>
       </div>
 

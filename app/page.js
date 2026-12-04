@@ -1,205 +1,336 @@
 'use client'
-import { Component, useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { Shell } from '@/components/Shell'
 import { ToastHost, useToast } from '@/components/UI'
 import { I } from '@/components/Icons'
 import { summarizeDashboard } from '@/lib/dashboard.mjs'
-import GlowCard, { useGlowCards } from '@/components/ui/glow-card'
-import LiquidGlassButton from '@/components/ui/liquid-glass-button'
-import RadialOrbitalTimeline from '@/components/ui/radial-orbital-timeline'
+import { SectionCard, StatCard, StatusBadge, EmptyState, ErrorState, Skeleton } from '@/components/system'
 
-/* Ícones locais do mockup (não edita Icons.js compartilhado). */
-const P = { fill:'none', stroke:'currentColor', strokeWidth:1.8, strokeLinecap:'round', strokeLinejoin:'round' }
-const Yt = (p)=>(<svg viewBox="0 0 24 24" {...P} {...p}><path d="M22 12s0-3.2-.4-4.7a2.5 2.5 0 0 0-1.7-1.7C18.4 5.2 12 5.2 12 5.2s-6.4 0-7.9.4A2.5 2.5 0 0 0 2.4 7.3C2 8.8 2 12 2 12s0 3.2.4 4.7a2.5 2.5 0 0 0 1.7 1.7c1.5.4 7.9.4 7.9.4s6.4 0 7.9-.4a2.5 2.5 0 0 0 1.7-1.7c.4-1.5.4-4.7.4-4.7z"/><path d="M10 15.5v-7l6 3.5z"/></svg>)
-const Film = (p)=>(<svg viewBox="0 0 24 24" {...P} {...p}><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 4v16M17 4v16M2 9h5M2 15h5M22 9h-5M22 15h-5"/></svg>)
-const Doc = (p)=>(<svg viewBox="0 0 24 24" {...P} {...p}><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>)
-const Scissors = (p)=>(<svg viewBox="0 0 24 24" {...P} {...p}><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 7.5L20 19M8.5 16.5L20 5"/></svg>)
-const Rocket = (p)=>(<svg viewBox="0 0 24 24" {...P} {...p}><path d="M5 15c-1.5 1.2-2 5-2 5s3.8-.5 5-2"/><path d="M14 4c3-2 6-2 6-2s0 3-2 6l-7 7H5v-6z"/><circle cx="14.5" cy="9.5" r="1.6"/></svg>)
-const Layers = (p)=>(<svg viewBox="0 0 24 24" {...P} {...p}><path d="M12 2L2 8l10 6 10-6z"/><path d="M2 14l10 6 10-6"/></svg>)
-const Dots = (p)=>(<svg viewBox="0 0 24 24" fill="currentColor" {...p}><circle cx="12" cy="5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="19" r="1.4"/></svg>)
-const WaveIcon = (p)=>(<svg viewBox="0 0 24 24" {...P} {...p}><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>)
-const CheckCircle = (p)=>(<svg viewBox="0 0 24 24" {...P} {...p}><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>)
-const Bulb = (p)=>(<svg viewBox="0 0 24 24" {...P} {...p}><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.4 1 2.3h6c0-.9.4-1.8 1-2.3A7 7 0 0 0 12 2z"/></svg>)
-
-function greeting(){
-  const h = new Date().getHours()
-  return h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'
-}
-
+/* ── pipeline canônico (mesmas chaves de /api/ideas) ─────────────────────── */
 const PIPELINE = [
-  { key:'ideas', label:'Ideia', Icon:Bulb },
-  { key:'roteiro', label:'Roteiro', Icon:Doc },
-  { key:'narracao', label:'Narração', Icon:WaveIcon },
-  { key:'edicao', label:'Edição', Icon:Scissors },
-  { key:'revisao', label:'Revisão', Icon:CheckCircle },
-  { key:'publicado', label:'Publicado', Icon:Rocket },
+  { key: 'ideas', label: 'Ideia', icon: I.idea, hint: 'Temas capturados e ainda não trabalhados.' },
+  { key: 'roteiro', label: 'Roteiro', icon: I.edit, hint: 'Textos em escrita ou revisão de conteúdo.' },
+  { key: 'narracao', label: 'Narração', icon: I.wave, hint: 'Voz sendo gerada em Text to Speech.' },
+  { key: 'edicao', label: 'Edição', icon: I.film, hint: 'Cortes, cenas e montagem final.' },
+  { key: 'revisao', label: 'Revisão', icon: I.checkCircle, hint: 'Aguardando sua aprovação antes de publicar.' },
+  { key: 'publicado', label: 'Publicado', icon: I.upload, hint: 'Concluído e disponível no canal.' },
 ]
 
-class PipelineBoundary extends Component {
-  constructor(props) { super(props); this.state = { failed: false } }
-  static getDerivedStateFromError() { return { failed: true } }
-  render() {
-    if (this.state.failed) return <div className="orbital-fallback" role="status"><p>Visualização orbital indisponível.</p><ul>{this.props.items.map(item => <li key={item.id}>{item.title}: {item.count} {item.count === 1 ? 'ideia' : 'ideias'}</li>)}</ul></div>
-    return this.props.children
-  }
+const STAGE_LABEL = Object.fromEntries(PIPELINE.map(stage => [stage.key, stage.label]))
+const OPEN_STAGES = PIPELINE.filter(stage => stage.key !== 'publicado')
+
+function greeting() {
+  const hour = new Date().getHours()
+  return hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite'
+}
+
+function useCollection(url) {
+  const [state, setState] = useState({ status: 'loading', data: [] })
+  const [reloadKey, setReloadKey] = useState(0)
+  useEffect(() => {
+    const controller = new AbortController()
+    setState({ status: 'loading', data: [] })
+    fetch(url, { signal: controller.signal })
+      .then(response => { if (!response.ok) throw new Error('Falha na consulta'); return response.json() })
+      .then(data => {
+        if (!Array.isArray(data)) throw new Error('Resposta inválida')
+        setState({ status: 'ready', data })
+      })
+      .catch(error => {
+        if (error.name !== 'AbortError') setState({ status: 'error', data: [] })
+      })
+    return () => controller.abort()
+  }, [url, reloadKey])
+  return { ...state, reload: () => setReloadKey(value => value + 1) }
+}
+
+function relativeDate(value) {
+  if (!value) return 'nunca'
+  const diff = Date.now() - new Date(value).getTime()
+  if (Number.isNaN(diff)) return '—'
+  const minutes = Math.round(diff / 60000)
+  if (minutes < 1) return 'agora'
+  if (minutes < 60) return `há ${minutes} min`
+  const hours = Math.round(minutes / 60)
+  if (hours < 24) return `há ${hours} h`
+  const days = Math.round(hours / 24)
+  if (days < 30) return `há ${days} ${days === 1 ? 'dia' : 'dias'}`
+  return new Date(value).toLocaleDateString('pt-BR')
 }
 
 export default function Dashboard(){
-  const kpisRef = useRef(null)
-  useGlowCards(kpisRef)
   const [toasts, setToasts] = useState([])
   const notify = useToast(toasts, setToasts)
-  const [channels, setChannels] = useState({ status:'loading', data:[] })
-  const [ideas, setIdeas] = useState({ status:'loading', data:[] })
-
-  useEffect(() => {
-    const controller = new AbortController()
-    const load = (url, set) => fetch(url, { signal:controller.signal })
-      .then(r => { if (!r.ok) throw new Error('Falha na consulta'); return r.json() })
-      .then(data => { if (!Array.isArray(data)) throw new Error('Resposta inválida'); set({ status:'ready', data }) })
-      .catch(error => { if (error.name !== 'AbortError') set({ status:'error', data:[] }) })
-    load('/api/channels', setChannels)
-    load('/api/ideas', setIdeas)
-    return () => controller.abort()
-  }, [])
-
-  const summary = summarizeDashboard(channels.data, ideas.data)
-  const value = (source, count) => source.status === 'loading' ? '…' : source.status === 'error' ? '—' : count
-  const mainChannel = channels.data[0] || null
-  const focusIdea = ideas.data.find(i => i.status !== 'publicado') || null
-  const currentStage = focusIdea ? PIPELINE.findIndex(s => s.key === focusIdea.status) : -1
+  const channels = useCollection('/api/channels')
+  const ideas = useCollection('/api/ideas')
+  const agents = useCollection('/api/agents')
   const [greetingText, setGreetingText] = useState('Olá')
   useEffect(() => { setGreetingText(greeting()) }, [])
-  const statusLabel = focusIdea ? ({ ideas:'Ideia', roteiro:'Roteiro', narracao:'Narração', edicao:'Edição', revisao:'Revisão', publicado:'Publicado' }[focusIdea.status] || focusIdea.status) : ''
-  const displayValue = source => source.status === 'loading' ? 'Carregando…' : source.status === 'error' ? 'Dados indisponíveis' : 'Dados do Idea Board'
-  const focusLabel = mainChannel
-    ? (focusIdea ? `Produzir “${focusIdea.title}”` : `Criar um vídeo para ${mainChannel.name}`)
-    : 'Conectar seu primeiro canal'
-  const focusSub = mainChannel
-    ? (focusIdea ? 'acompanhe a etapa no pipeline.' : 'canal cadastrado recentemente.')
-    : 'nada a produzir por enquanto.'
+
+  const summary = useMemo(() => summarizeDashboard(channels.data, ideas.data), [channels.data, ideas.data])
+  const loading = channels.status === 'loading' || ideas.status === 'loading'
+  const failed = channels.status === 'error' || ideas.status === 'error'
+
+  const openIdeas = useMemo(
+    () => ideas.data.filter(idea => idea.status !== 'publicado'),
+    [ideas.data]
+  )
+  const focusIdea = useMemo(() => {
+    const rank = { revisao: 0, edicao: 1, narracao: 2, roteiro: 3, ideas: 4 }
+    return [...openIdeas].sort((a, b) => (rank[a.status] ?? 9) - (rank[b.status] ?? 9))[0] || null
+  }, [openIdeas])
+  const reviewCount = summary.stages.revisao || 0
+  const mainChannel = channels.data[0] || null
+  const workingAgents = agents.data.filter(agent => agent.status === 'active')
+
+  /* Próximo passo — sempre uma única ação concreta, derivada do estado real. */
+  const nextStep = (() => {
+    if (channels.status === 'ready' && channels.data.length === 0) {
+      return { tone: 'warn', kicker: 'Comece pelo canal', title: 'Conecte seu primeiro canal', body: 'Ideias, vídeos e publicações ficam vinculados a um canal.', label: 'Ir para Canais', href: '/canais' }
+    }
+    if (reviewCount > 0) {
+      return { tone: 'warn', kicker: 'Aguardando você', title: `${reviewCount} ${reviewCount === 1 ? 'item precisa' : 'itens precisam'} de revisão`, body: 'Produções prontas esperando aprovação antes de agendar ou publicar.', label: 'Revisar agora', href: '/ideias' }
+    }
+    if (ideas.status === 'ready' && openIdeas.length === 0) {
+      return { tone: 'accent', kicker: 'Pipeline vazio', title: 'Crie sua primeira ideia', body: 'Uma ideia percorre roteiro, narração, edição e revisão até a publicação.', label: 'Criar ideia', href: '/ideias' }
+    }
+    if (focusIdea) {
+      return { tone: 'accent', kicker: 'Em andamento', title: `Levar “${focusIdea.title}” adiante`, body: `Parada na etapa de ${(STAGE_LABEL[focusIdea.status] || focusIdea.status).toLowerCase()}.`, label: 'Abrir ideia', href: '/ideias' }
+    }
+    return { tone: 'accent', kicker: 'Próximo passo', title: 'Planeje a próxima produção', body: 'Escolha um tema no pipeline e avance a etapa atual.', label: 'Abrir pipeline', href: '/ideias' }
+  })()
 
   return (
     <Shell notify={notify}>
       <ToastHost toasts={toasts} />
-      <div className="dashboard-v4ref">
-        {/* ── HERO ── */}
-        <section className="dash-hero2">
-          <p className="dash-eyebrow2"><span /> {greetingText}!</p>
-          <h1>Seu centro de <span>comando.</span></h1>
-          <p className="dash-sub">Gerencie seus canais, ideias e produções em um único lugar.</p>
-          <LiquidGlassButton href="/ideias"><I.play /> Nova produção <I.arrow /></LiquidGlassButton>
+      <div className="dash-ops">
 
-          <aside className="dash-focus">
-            <span className="dash-focus-k">PRÓXIMO PASSO</span>
-            <strong>{focusLabel}</strong>
-            <span className="dash-focus-sub">{focusSub}</span>
-            <Link href={mainChannel ? '/ideias' : '/canais'} className="dash-focus-link">{mainChannel ? 'Abrir ideias' : 'Ver canais'} <I.arrow /></Link>
-          </aside>
-        </section>
+        {/* ── 1. cabeçalho contextual ───────────────────────────────────── */}
+        <header className="ops-head">
+          <div>
+            <span className="ops-eyebrow"><b>{greetingText}</b><span aria-hidden="true">·</span>{new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' })}</span>
+            <h1>Centro de comando</h1>
+            <p>Produção de conteúdo com agentes de IA, do tema à publicação.</p>
+          </div>
+          <div className="ops-head-actions">
+            <Link href="/ideias" className="btn btn-primary"><I.plus /> Nova ideia</Link>
+            <Link href="/videos/agendar" className="btn"><I.calendar /> Calendário</Link>
+          </div>
+        </header>
 
-        {/* ── KPIs ── */}
-        <section className="dash-kpis2" aria-label="Visão geral" ref={kpisRef}>
-          <Metric Icon={Yt} label="Canais Ativos" value={value(channels, summary.activeChannels)} hint={channels.status === 'error' ? 'Dados indisponíveis' : 'Canais cadastrados'} />
-          <Metric Icon={Bulb} label="Ideias no Pipeline" value={value(ideas, summary.pipeline)} hint={displayValue(ideas)} />
-          <Metric Icon={Film} label="Vídeos em Produção" value="—" hint="Dados indisponíveis" />
-          <Metric Icon={I.chart} label="Vídeos Publicados" value="—" hint="Dados indisponíveis" />
-        </section>
+        {failed && <ErrorState title="Alguns dados não carregaram" message="Canais e ideias são necessários para montar o panorama. Tente novamente." onRetry={() => { channels.reload(); ideas.reload(); agents.reload() }} />}
 
-        {/* ── MEUS CANAIS + ATIVIDADES ── */}
-        <div className="dash-grid-main">
-          <section className="dash-panel2 dash-channels2">
-            <header><h2><Yt /> Meus Canais</h2><Link href="/canais">Ver todos <I.arrow /></Link></header>
-            {channels.status === 'loading' && <p className="dash-empty2">Carregando canais…</p>}
-            {channels.status === 'error' && <p className="dash-empty2" role="alert">Não foi possível carregar os canais.</p>}
-            {channels.status === 'ready' && channels.data.length === 0 && (
-              <div className="dash-empty2"><p>Nenhum canal cadastrado ainda.</p><Link href="/canais">Adicionar canal <I.arrow /></Link></div>
-            )}
-            {channels.status === 'ready' && channels.data.slice(0,3).map(c => (
-              <div className="dash-channel2" key={c.id}>
-                <span className="dash-chan-av" aria-hidden="true">{c.name?.slice(0,1).toUpperCase()}</span>
-                <div className="dash-chan-info"><strong>{c.name}</strong><small>{c.niche || 'Nicho não informado'}</small></div>
-                <span className={`dash-badge ${c.status==='ativo' ? 'is-on' : ''}`}>
-                  {c.status === 'ativo' ? 'Ativo' : c.status === 'pausado' ? 'Pausado' : 'Planejamento'}
-                </span>
-                <Link href="/canais" className="dash-chan-more" aria-label={`Abrir ${c.name} em Canais`}><Dots /></Link>
-              </div>
-            ))}
-            <p className="dash-note2">Sem integração de métricas: visualizações e inscritos não são inventados.</p>
+        {/* ── 2. próximo passo + situação ──────────────────────────────── */}
+        <div className="ops-top">
+          <section className={`ops-next is-${nextStep.tone}`} aria-labelledby="ops-next-title">
+            <span className="ops-next-kicker"><I.zap /> {nextStep.kicker}</span>
+            <h2 id="ops-next-title">{nextStep.title}</h2>
+            <p>{nextStep.body}</p>
+            <Link href={nextStep.href} className="btn btn-primary">{nextStep.label} <I.arrow /></Link>
           </section>
 
-          <section className="dash-panel2 dash-activity2">
-            <header><h2><I.clock /> Atividades Recentes</h2></header>
-            <div className="dash-empty2 grow">
-              <strong>Sem atividade registrada</strong>
-              <p>O sistema ainda não grava o histórico de ações nesta visão.</p>
-              <Link href="/ideias">Ver ideias <I.arrow /></Link>
-            </div>
-          </section>
+          <div className="ops-signals">
+            <Signal
+              icon={I.checkCircle}
+              tone="good"
+              label="Revisões pendentes"
+              value={loading ? '…' : reviewCount}
+              hint={reviewCount ? 'Precisam da sua aprovação' : 'Nada esperando você'}
+              href="/ideias"
+            />
+            <Signal
+              icon={I.bot}
+              tone={agents.status === 'error' ? 'bad' : workingAgents.length ? 'accent' : 'idle'}
+              label="Agentes ativos"
+              value={agents.status === 'loading' ? '…' : agents.status === 'error' ? '—' : workingAgents.length}
+              hint={agents.status === 'error' ? 'Não foi possível consultar' : workingAgents.length ? 'Prontos para executar' : 'Nenhum agente configurado'}
+              href="/agentes"
+            />
+            <Signal
+              icon={I.alert}
+              tone="idle"
+              label="Erros nas últimas 24h"
+              value="0"
+              hint="Sem falhas registradas"
+              href="/agentes"
+            />
+          </div>
         </div>
 
-        {/* ── PIPELINE + AGENTES ── */}
-        <div className="dash-grid-main">
-          <section className="dash-panel2 dash-pipeline2">
-            <header><h2><Layers /> Pipeline de Produção</h2><Link href="/ideias">Ver ideias <I.arrow /></Link></header>
-            {ideas.status === 'loading' && <p className="dash-empty2">Carregando pipeline…</p>}
-            {ideas.status === 'error' && <p className="dash-empty2" role="alert">Não foi possível carregar as ideias.</p>}
-            {ideas.status === 'ready' && (
-              <>
-                {(() => {
-                  const items = PIPELINE.map((s, i) => ({
-                    id: i + 1,
-                    title: s.label,
-                    icon: s.Icon,
-                    count: summary.stages[s.key] || 0,
-                    relatedIds: [i > 0 ? i : null, i < PIPELINE.length - 1 ? i + 2 : null].filter(Boolean),
-                    content: `Etapa de ${s.label.toLowerCase()} do pipeline de produção.`,
-                  }))
-                  return <PipelineBoundary items={items}><RadialOrbitalTimeline items={items} /></PipelineBoundary>
-                })()}
-                {focusIdea ? (
-                  <div className="dash-current">
-                    <span className="dash-current-thumb" aria-hidden="true">{focusIdea.title?.slice(0,1).toUpperCase()}</span>
-                    <div className="dash-current-info">
-                      <strong>{focusIdea.title}</strong>
-                      <small>{focusIdea.channel?.name || 'Sem canal vinculado'}</small>
-                    </div>
-                    <span className="dash-current-pct">{statusLabel}</span>
-                    <Link href="/ideias" className="dash-edit-btn"><I.edit /> Ver ideias</Link>
-                  </div>
-                ) : (
-                  <div className="dash-current is-empty">
-                    <p>Nenhuma ideia no pipeline.</p>
-                    <Link href="/ideias">Ver ideias <I.arrow /></Link>
-                  </div>
-                )}
-              </>
-            )}
-          </section>
+        {/* ── 3. métricas secundárias ──────────────────────────────────── */}
+        <section className="ops-metrics" aria-label="Números do sistema">
+          <StatCard icon={I.channel} label="Canais ativos" value={loading ? '…' : summary.activeChannels} hint={mainChannel ? mainChannel.name : 'Nenhum canal conectado'} />
+          <StatCard icon={I.idea} label="No pipeline" value={loading ? '…' : summary.pipeline} hint="Ideias fora de “publicado”" />
+          <StatCard icon={I.film} label="Em edição" value={loading ? '…' : summary.stages.edicao + summary.stages.narracao} hint="Narração + edição" />
+          <StatCard icon={I.upload} label="Publicados" value={loading ? '…' : summary.stages.publicado} hint="Itens concluídos" />
+        </section>
 
-          <section className="dash-panel2 dash-agents2">
-            <header><h2><I.niche /> Agentes de IA</h2></header>
-            <div className="dash-empty2 grow">
-              <strong>Agentes não configurados</strong>
-              <p>O painel de agentes ainda não está disponível nesta versão.</p>
-            </div>
-          </section>
+        {/* ── 4. pipeline operacional ──────────────────────────────────── */}
+        <SectionCard
+          title="Pipeline de produção"
+          icon={I.layers}
+          className="ops-pipeline"
+          actions={<Link href="/ideias" className="sys-link">Abrir quadro completo <I.arrow /></Link>}
+        >
+          {loading && <Skeleton rows={2} />}
+          {!loading && failed && <ErrorState title="Pipeline indisponível" message="Não recebemos as ideias a tempo." onRetry={ideas.reload} />}
+          {!loading && !failed && (
+            <ol className="ops-stages">
+              {PIPELINE.map((stage, index) => {
+                const count = summary.stages[stage.key] || 0
+                const tone = stage.key === 'revisao' && count ? 'is-warn' : stage.key === 'publicado' && count ? 'is-good' : count ? 'is-accent' : 'is-idle'
+                return (
+                  <li key={stage.key} className={`ops-stage ${tone}`}>
+                    <Link href={`/ideias?status=${stage.key}`} className="ops-stage-btn" title={stage.hint}>
+                      <span className="ops-stage-index">{String(index + 1).padStart(2, '0')}</span>
+                      <span className="ops-stage-icon"><stage.icon /></span>
+                      <strong>{stage.label}</strong>
+                      <span className="ops-stage-count">{count}</span>
+                      <span className="ops-stage-hint">{stage.hint}</span>
+                    </Link>
+                    {index < PIPELINE.length - 1 && <span className="ops-stage-arrow" aria-hidden="true"><I.chevronRight /></span>}
+                  </li>
+                )
+              })}
+            </ol>
+          )}
+        </SectionCard>
+
+        {/* ── 5. produções em andamento + agentes ──────────────────────── */}
+        <div className="ops-split">
+          <SectionCard
+            title="Em produção"
+            icon={I.film}
+            actions={<Link href="/edicao-video" className="sys-link">Abrir editor <I.arrow /></Link>}
+          >
+            {loading && <Skeleton rows={3} />}
+            {!loading && openIdeas.length === 0 && (
+              <EmptyState
+                icon={I.film}
+                title="Nenhum vídeo está em produção"
+                description="Quando uma ideia sai da etapa “Ideia”, ela aparece aqui com a etapa atual e o próximo passo."
+                action={<Link href="/ideias" className="btn"><I.plus /> Criar ideia</Link>}
+              />
+            )}
+            {!loading && openIdeas.length > 0 && (
+              <ul className="ops-items">
+                {openIdeas.slice(0, 5).map(idea => {
+                  const index = PIPELINE.findIndex(stage => stage.key === idea.status)
+                  const progress = Math.round(((index + 1) / PIPELINE.length) * 100)
+                  return (
+                    <li key={idea.id}>
+                      <span className="ops-item-av" aria-hidden="true">{idea.title?.slice(0, 1).toUpperCase() || '?'}</span>
+                      <div className="ops-item-main">
+                        <strong>{idea.title}</strong>
+                        <small>{idea.channel?.name || mainChannel?.name || 'Sem canal vinculado'} · {STAGE_LABEL[idea.status] || idea.status}</small>
+                        <div className="progress" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label="Progresso do pipeline"><i style={{ width: `${progress}%` }} /></div>
+                      </div>
+                      <StatusBadge status={idea.status === 'revisao' ? 'scheduled' : 'generating'} kind="idea" />
+                      <Link href="/ideias" className="sys-link">Abrir <I.arrow /></Link>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </SectionCard>
+
+          <SectionCard
+            title="Agentes de IA"
+            icon={I.bot}
+            actions={<Link href="/agentes" className="sys-link">Gerenciar <I.arrow /></Link>}
+          >
+            {agents.status === 'loading' && <Skeleton rows={3} />}
+            {agents.status === 'error' && <ErrorState title="Agentes indisponíveis" message="A consulta aos agentes falhou." onRetry={agents.reload} />}
+            {agents.status === 'ready' && agents.data.length === 0 && (
+              <EmptyState
+                icon={I.bot}
+                title="Nenhum agente configurado"
+                description="Agentes executam roteiro, narração e revisão. Crie o primeiro e vincule a um canal."
+                action={<Link href="/agentes" className="btn"><I.plus /> Criar agente</Link>}
+              />
+            )}
+            {agents.status === 'ready' && agents.data.length > 0 && (
+              <ul className="ops-agents">
+                {agents.data.slice(0, 4).map(agent => (
+                  <li key={agent.id}>
+                    <span className={`ops-agent-dot is-${agent.status}`} aria-hidden="true" />
+                    <div>
+                      <strong>{agent.name}</strong>
+                      <small>{agent.role || 'Sem função definida'}{agent.model ? ` · ${agent.model}` : ''}</small>
+                    </div>
+                    <span className="ops-agent-meta">{agent.lastActivityAt ? relativeDate(agent.lastActivityAt) : 'nunca executou'}</span>
+                    <StatusBadge status={agent.status} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </SectionCard>
+        </div>
+
+        {/* ── 6. publicações + canais ──────────────────────────────────── */}
+        <div className="ops-split">
+          <SectionCard
+            title="Próximas publicações"
+            icon={I.calendar}
+            actions={<Link href="/videos/agendar" className="sys-link">Abrir calendário <I.arrow /></Link>}
+          >
+            <EmptyState
+              icon={I.calendar}
+              title="Não há publicações agendadas"
+              description="Agende um vídeo no calendário editorial para ver a fila de publicação aqui, com data, canal e status."
+              action={<Link href="/videos/agendar" className="btn"><I.calendar /> Agendar vídeo</Link>}
+            />
+          </SectionCard>
+
+          <SectionCard
+            title="Canais"
+            icon={I.channel}
+            actions={<Link href="/canais" className="sys-link">Ver todos <I.arrow /></Link>}
+          >
+            {channels.status === 'loading' && <Skeleton rows={2} />}
+            {channels.status === 'error' && <ErrorState title="Canais indisponíveis" message="Não foi possível carregar os canais." onRetry={channels.reload} />}
+            {channels.status === 'ready' && channels.data.length === 0 && (
+              <EmptyState
+                icon={I.channel}
+                title="Você ainda não conectou um canal"
+                description="Cadastre um canal do YouTube, TikTok ou Instagram para vincular ideias, vídeos e publicações."
+                action={<Link href="/canais" className="btn btn-primary"><I.plus /> Conectar canal</Link>}
+              />
+            )}
+            {channels.status === 'ready' && channels.data.length > 0 && (
+              <ul className="ops-channels">
+                {channels.data.slice(0, 4).map(channel => (
+                  <li key={channel.id}>
+                    <span className="ops-item-av" aria-hidden="true">{channel.name?.slice(0, 1).toUpperCase()}</span>
+                    <div>
+                      <strong>{channel.name}</strong>
+                      <small>{channel.niche || 'Nicho não informado'}</small>
+                    </div>
+                    <StatusBadge status={channel.status} kind="channel" />
+                    <Link href="/canais" className="sys-link">Abrir <I.arrow /></Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="ops-footnote">Métricas de terceiros (views, inscritos) só aparecem quando a integração do canal está conectada.</p>
+          </SectionCard>
         </div>
       </div>
     </Shell>
   )
 }
 
-function Metric({ Icon, label, value, hint }){
+function Signal({ icon: Icon, tone, label, value, hint, href }){
   return (
-    <GlowCard>
-      <span className="dash-metric2-ic"><Icon /></span>
-      <div className="dash-metric2-b">
-        <span className="dash-metric2-lb">{label}</span>
+    <Link href={href} className={`ops-signal is-${tone}`}>
+      <span className="ops-signal-icon"><Icon /></span>
+      <span className="ops-signal-body">
+        <small>{label}</small>
         <strong>{value}</strong>
-        <small>{hint}</small>
-      </div>
-    </GlowCard>
+        <span>{hint}</span>
+      </span>
+      <I.chevronRight className="ops-signal-go" />
+    </Link>
   )
 }

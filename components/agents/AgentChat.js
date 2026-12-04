@@ -73,7 +73,7 @@ export function AgentChat({ agentId, notify = () => {} }) {
       if (safe[0]) setActiveId(safe[0].id)
       setLoading(false)
     }).catch(err => {
-      if (alive) { setError(formatError(err)); setLoading(false) }
+      if (alive) { setError(formatError(err)); setLoading(false); notify('Falha ao carregar agente', formatError(err), 'warn') }
     })
     return () => { alive = false }
   }, [agentId])
@@ -84,7 +84,7 @@ export function AgentChat({ agentId, notify = () => {} }) {
     setLoadingConversation(true)
     apiGet(`/api/conversations/${activeId}`)
       .then(data => { if (alive) { setMessages(Array.isArray(data.messages) ? data.messages : []); setLoadingConversation(false) } })
-      .catch(err => { if (alive) { setError(formatError(err)); setLoadingConversation(false) } })
+      .catch(err => { if (alive) { setError(formatError(err)); setLoadingConversation(false); notify('Falha ao carregar mensagens', formatError(err), 'warn') } })
     return () => { alive = false }
   }, [activeId])
 

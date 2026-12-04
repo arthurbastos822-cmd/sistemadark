@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'react'
 import { Shell } from '@/components/Shell'
 import { ToastHost, Chart, useToast } from '@/components/UI'
-import { SERIE } from '@/lib/data'
+import { SERIE, fmt } from '@/lib/data'
 
 export default function Analytics(){
   const [toasts, setToasts] = useState([])

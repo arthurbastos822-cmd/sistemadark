@@ -16,6 +16,7 @@ export default function Canais(){
   const notify = useToast(toasts, setToasts)
   const [canais, setCanais] = useState([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
   const [aba, setAba] = useState('Todos')
   const [newId, setNewId] = useState(null)
   const [modal, setModal] = useState(false)
@@ -33,7 +34,7 @@ export default function Canais(){
     fetch('/api/channels?status=' + (statusFilter || ''))
       .then(r => r.json())
       .then(data => { if (alive) { setCanais(Array.isArray(data) ? data : []); setLoading(false) } })
-      .catch(() => { if (alive) { setCanais([]); setLoading(false) } })
+      .catch(err => { if (alive) { setCanais([]); setLoading(false); setError('Falha ao carregar canais. Verifique sua conexão e tente novamente.') } })
     return () => { alive = false }
   }, [statusFilter])
 
@@ -131,7 +132,7 @@ export default function Canais(){
     }).then(async r => {
       try {
         const data = await r.json()
-        if (!r.ok) { const errs = await r.text(); return notify('Erro', errs, 'warn') }
+        if (!r.ok) { const errs = await r.text(); return notify('Não foi possível salvar o canal', errs || 'Verifique os dados e tente novamente.', 'warn') }
         if (newId) {
           setCanais(cs => cs.map(c => (c.id === newId ? data : c)))
           notify('Canal atualizado', data.name)
@@ -140,7 +141,7 @@ export default function Canais(){
           notify('Canal criado', data.name)
         }
         setForm(emptyForm); setModal(false)
-      } catch (e) { notify('Erro', e.message, 'warn') }
+      } catch (e) { notify('Não foi possível salvar o canal', e.message || 'Erro de rede', 'warn') }
     })
   }
 
@@ -155,11 +156,11 @@ export default function Canais(){
     fetch(`/api/channels/${id}`, { method: 'DELETE' }).then(async r => {
       try {
         const d = await r.json()
-        if (!r.ok) return notify('Erro', d.error || 'Não foi possível excluir', 'warn')
+        if (!r.ok) return notify('Não foi possível excluir o canal', d.error || 'Verifique se há dados dependentes.', 'warn')
         setCanais(cs => cs.filter(c => c.id !== id))
         if (detalheId === id) { setDetalheId(null); setModal(false) }
         notify('Canal excluído', '')
-      } catch (e) { notify('Erro', e.message, 'warn') }
+      } catch (e) { notify('Não foi possível excluir o canal', e.message || 'Erro de rede', 'warn') }
     })
   }
 
@@ -171,6 +172,7 @@ export default function Canais(){
   const contagem = canais.reduce((acc, c) => { acc[c.status] = (acc[c.status]||0)+1; return acc }, {})
 
   if (loading) return <Shell notify={()=>{}}><ToastHost toasts={[]} /><div className="content"><div style={{ padding:'80px 0', textAlign:'center', color:'var(--txt3)' }}><span className="spin" />Carregando canais…</div></div></Shell>
+  if (error) return <Shell notify={notify}><ToastHost toasts={toasts} /><div className="content"><div style={{ padding:'80px 0', textAlign:'center' }}><div style={{ color:'var(--red)', marginBottom:12 }}><I.alert /> {error}</div><button className="btn btn-primary" onClick={()=>window.location.reload()}>Tentar novamente</button></div></div></Shell>
 
   return (
     <Shell notify={notify}>

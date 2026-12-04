@@ -22,7 +22,6 @@ export const NAV = [
   { href: '/videos/agendar', label: 'Calendário', icon: I.calendar, group: 'Publicação' },
   { href: '/videos/postar', label: 'Publicar', icon: I.upload, group: 'Publicação' },
 
-  { href: '/analises', label: 'Análises', icon: I.chart, group: 'Inteligência' },
   { href: '/analytics', label: 'Analytics', icon: I.trend, group: 'Inteligência' },
   { href: '/nichos', label: 'Niche Finder', icon: I.niche, group: 'Inteligência' },
 ]

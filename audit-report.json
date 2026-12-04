@@ -1,0 +1,71 @@
+{
+  "resumo": "Auditoria de performance, produção, QA e documentação do projeto Next.js 14.2.5 (App Router) + Prisma SQLite. Build em dev rodando (PID 19348), .next contém build de desenvolvimento (main.js ~5 MB). Sem erros de build visíveis no trace. Muitos problemas de produção: config vazia, todos os componentes 'use client', imagens com <img> sem otimização, ausência de error boundaries, sem testes, dependências pesadas (three, gsap) em bundle de cliente, queries duplicadas em useEffect sem cache/dedupe, órfãos na raiz.",
+  "achados": [
+    {
+      "area": "Config deploy",
+      "severity": "ALTA",
+      "evidencia": "next.config.js:1-3",
+      "descricao": "next.config.js vazio (apenas export default {}). Ausentes: output: 'standalone' para Docker, headers de segurança (CSP, HSTS), config de imagens (domains, remotePatterns), compressão, experimental.serverActions. Sem Dockerfile, vercel.json, nginx.conf, PM2 ecosystem, ou qualquer artefato de produção. Scripts package.json só têm dev/build/start."
+    },
+    {
+      "area": "Build",
+      "severity": "BAIXA",
+      "evidencia": ".next/trace (linhas 1-50), .next/app-build-manifest.json",
+      "descricao": "Build atual é dev (main.js 5 MB, polyfills, react-refresh.js presentes). Trace mostra compilação webpack cliente sem erros/falhas. Prerender-manifest vazio (apenas preview mode). Nenhum erro de build detectado nos arquivos .next."
+    },
+    {
+      "area": "Pesos / Bundle",
+      "severity": "ALTA",
+      "evidencia": "components/ThreeBackground.js:1-120, components/ui/mac-os-dock.jsx:1-110, components/ui/fluid-particles-background.jsx:1-250, app/layout.js:4-12",
+      "descricao": "ThreeBackground.js importa three completo (500 partículas, WebGLRenderer, shaders) — pesado no bundle cliente. mac-os-dock.jsx importa gsap completo para animações de dock. fluid-particles-background.jsx tem Perlin noise inline (250 linhas) + canvas 2D animation loop. next/font/google carrega Plus Jakarta Sans (5 pesos) — OK mas pode otimizar com preload. TODAS as páginas e componentes têm 'use client' (43 arquivos) — nenhum Server Component. three (~3 MB), gsap (~500 KB) vão para o cliente mesmo em páginas que não usam (ex: /analytics, /ideias)."
+    },
+    {
+      "area": "Consultas duplicadas",
+      "severity": "ALTA",
+      "evidencia": "app/canais/page.js:30-95, app/ideias/page.js:37-50, app/text-to-speech/page.js:119-122, app/nichos/page.js:240-274",
+      "descricao": "canais/page.js: 4 useEffect com fetch para /api/channels (load, search debounce, OAuth status, OAuth callback) — sem dedupe/cache; ideais/page.js: fetchAll() recarrega /api/ideas + /api/channels a cada filtro; text-to-speech/page.js: 4 fetch paralelos no mount (voices, history, channels, ideas) sem Promise.allSettled; nichos/page.js: fetch repetidos em handlers de busca. Nenhum uso de SWR/React Query, sem cache em lib/client.js (apiGet é fetch puro)."
+    },
+    {
+      "area": "Imagens / Fontes",
+      "severity": "MÉDIA",
+      "evidencia": "app/canais/page.js:218, app/nichos/page.js:494-639, components/ChannelOverview.js:45-53, app/layout.js:4-12",
+      "descricao": "Todas as imagens usam <img> nativo (loading=lazy em alguns) — SEM next/image. Falta otimização: widths, sizes, placeholder, blur. next/font/google configurado corretamente (display: swap, fallback, variable CSS) — OK. Não há remotePatterns/domains no next.config.js para permitir otimização de imagens externas (YouTube thumbnails, avatares)."
+    },
+    {
+      "area": "Testes",
+      "severity": "ALTA",
+      "evidencia": "find . -name '*test*' -o -name '*spec*' -o -name '__tests__' (somente em .claude/skills/)",
+      "descricao": "ZERO testes no código da aplicação (app/, components/, lib/). Só existem testes nas skills do .claude/ (agent-flow, aitmpl, cc-arcade, chess, etc). Sem jest.config.js, vitest.config.ts, .test.js, .spec.tsx, __tests__/ no projeto. Sem CI/CD configurado."
+    },
+    {
+      "area": "Logs / Observabilidade",
+      "severity": "MÉDIA",
+      "evidencia": "lib/dashboard.mjs:1-9, .claude/logs/mods-audit.jsonl",
+      "descricao": "lib/dashboard.mjs é helper puro (sumariza dashboard) — NÃO é logging. .claude/logs/mods-audit.jsonl são logs do Hermes/Claude (plugins), não da aplicação. Ausentes: structured logging (pino/winston), request IDs, error tracking (Sentry), métricas (Prometheus), health checks, audit logs de ações sensíveis."
+    },
+    {
+      "area": "Falhas em produção",
+      "severity": "ALTA",
+      "evidencia": "ls app/error.js app/not-found.js app/global-error.js app/_not-found (vazio)",
+      "descricao": "NENHUM arquivo de error boundary: error.js, not-found.js, global-error.js, layout.js com error export. app/_not-found/page.js existe mas é página comum ('use client'). Sem try/catch em Server Actions (não há Server Actions). API routes usam safeHandler (lib/api.js:74-83) mas só logam console.error — sem tracking."
+    },
+    {
+      "area": "Documentação",
+      "severity": "MÉDIA",
+      "evidencia": "README.md, CLAUDE.md, AGENTS.md, .env.local.example",
+      "descricao": "README.md descreve rotas e estrutura — corresponde ao código atual (rotas /canais, /nichos, /ideias, /audio, /videos, /analytics). CLAUDE.md lista agentes/skills em .claude/ — existem (40+ agents, 30+ skills). AGENTS.md é template Next.js (nextjs-agent-rules), não doc do projeto. .env.local.example tem 16 variáveis; .env.local tem valores (ANTHROPIC_API_KEY, HERMES_API_TOKEN, YOUTUBE_API_KEY, GOOGLE_CLIENT_SECRET, TOKEN_ENCRYPTION_KEY) — OK mas faltam: DATABASE_URL (usa file:./dev.db), NEXTAUTH_SECRET, vercel env hints."
+    },
+    {
+      "area": "Repo / Órfãos",
+      "severity": "BAIXA",
+      "evidencia": "pub.json, pub2.json, qa.json, rev.json, git status mostra D eiffel_3d/*, .gitignore:3-5",
+      "descricao": "Órfãos na raiz: pub.json (schedule), pub2.json (schedule), qa.json (teste), rev.json (niche null) — 4 arquivos JSON soltos. git status mostra eiffel_3d/ deletados (index.html, render.cjs, scene.js, server.cjs) + eiffel_video.py. .gitignore cobre .env, .env.*, prisma/*.db, *.sqlite, .next/, node_modules/, .claude/logs/ — OK."
+    },
+    {
+      "area": "Server vs Client Components",
+      "severity": "CRÍTICA",
+      "evidencia": "grep -rn 'use client' app components (43 ocorrências), app/layout.js:16-20",
+      "descricao": "100% Client Components: todas as 13 páginas (app/*/page.js) + 30 componentes têm 'use client'. NENHUM Server Component. layout.js é Server Component mas só renderiza children (client). Perda total de benefícios do App Router: streaming, RSC, data fetching no server, redução de bundle JS. Prisma Client importado em lib/prisma.js mas só usado em API routes (server) — OK, mas páginas não aproveitam server-side data."
+    }
+  ]
+}

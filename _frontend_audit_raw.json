@@ -1,0 +1,628 @@
+{
+  "issues": [
+    {
+      "file": "app\\agentes\\page.js",
+      "line": 46,
+      "kind": "importInexistente",
+      "detail": "@/components/Shell → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\app\\agentes\\@\\components\\Shell"
+    },
+    {
+      "file": "app\\agentes\\page.js",
+      "line": 89,
+      "kind": "importInexistente",
+      "detail": "@/components/UI → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\app\\agentes\\@\\components\\UI"
+    },
+    {
+      "file": "app\\agentes\\page.js",
+      "line": 143,
+      "kind": "importInexistente",
+      "detail": "@/components/agents/AgentsView → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\app\\agentes\\@\\components\\agents\\AgentsView"
+    },
+    {
+      "file": "app\\analises\\page.js",
+      "line": 46,
+      "kind": "importInexistente",
+      "detail": "@/components/Shell → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\app\\analises\\@\\components\\Shell"
+    },
+    {
+      "file": "app\\analises\\page.js",
+      "line": 89,
+      "kind": "importInexistente",
+      "detail": "@/components/UI → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\app\\analises\\@\\components\\UI"
+    },
+    {
+      "file": "app\\analises\\page.js",
+      "line": 143,
+      "kind": "importInexistente",
+      "detail": "@/components/analytics/AnalyticsDashboard → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\app\\analises\\@\\components\\analytics\\AnalyticsDashboard"
+    },
+    {
+      "file": "app\\analytics\\page.js",
+      "line": 55,
+      "kind": "variavelNaoImportada",
+      "detail": "uso de 'fmt' sem importação na linha 55"
+    },
+    {
+      "file": "app\\analytics\\page.js",
+      "line": 55,
+      "kind": "importInexistente",
+      "detail": "@/components/Shell → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\app\\analytics\\@\\components\\Shell"
+    },
+    {
+      "file": "app\\analytics\\page.js",
+      "line": 98,
+      "kind": "importInexistente",
+      "detail": "@/components/UI → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\app\\analytics\\@\\components\\UI"
+    },
+    {
+      "file": "app\\analytics\\page.js",
+      "line": 159,
+      "kind": "importInexistente",
+      "detail": "@/lib/data → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\app\\analytics\\@\\lib\\data"
+    },
+    {
+      "file": "app\\audio\\page.js",
+      "line": 65,
+      "kind": "importInexistente",
+      "detail": "@/components/Shell → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\app\\audio\\@\\components\\Shell"
+    },
+    {
+      "file": "app\\audio\\page.js",
+      "line": 108,
+      "kind": "importInexistente",
+      "detail": "@/components/UI → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\app\\audio\\@\\components\\UI"
+    },
+    {
+      "file": "app\\audio\\page.js",
+      "line": 162,
+      "kind": "importInexistente",
+      "detail": "@/components/Icons → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\app\\audio\\@\\components\\Icons"
+    },
+    {
+      "file": "app\\canais\\page.js",
+      "line": 127,
+      "kind": "fetchSemTryCatch",
+      "detail": "fetch(url, {"
+    },
+    {
+      "file": "app\\canais\\page.js",
+      "line": 155,
+      "kind": "fetchSemTryCatch",
+      "detail": "fetch(`/api/channels/${id}`, { method: 'DELETE' }).then(async r => {"
+    },
+    {
+      "file": "app\\canais\\page.js",
+      "line": 57,
+      "kind": "importInexistente",
+      "detail": "@/components/Shell → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\app\\canais\\@\\components\\Shell"
+    },
+    {
+      "file": "app\\canais\\page.js",
+      "line": 100,
+      "kind": "importInexistente",
+      "detail": "@/components/UI → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\app\\canais\\@\\components\\UI"
+    },
+    {
+      "file": "app\\canais\\page.js",
+      "line": 154,
+      "kind": "importInexistente",
+      "detail": "@/components/Icons → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\app\\canais\\@\\components\\Icons"
+    },
+    {
+      "file": "app\\canais\\page.js",
+      "line": 193,
+      "kind": "importInexistente",
+      "detail": "@/components/ChannelOverview → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\app\\canais\\@\\components\\ChannelOverview"
+    },
+    {
+      "file": "app\\edicao-video\\page.js",
+      "line": 46,
+      "kind": "importInexistente",
+      "detail": "@/components/Shell → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\app\\edicao-video\\@\\components\\Shell"
+    },
+    {
+      "file": "app\\edicao-video\\page.js",
+      "line": 89,
+      "kind": "importInexistente",
+      "detail": "@/components/UI → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\app\\edicao-video\\@\\components\\UI"
+    },
+    {
+      "file": "app\\edicao-video\\page.js",
+      "line": 143,
+      "kind": "importInexistente",
+      "detail": "@/components/editor/VideoEditor → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\app\\edicao-video\\@\\components\\editor\\VideoEditor"
+    },
+    {
+      "file": "app\\ideias\\page.js",
+      "line": 20,
+      "kind": "variavelNaoImportada",
+      "detail": "uso de 'fmt' sem importação na linha 20"
+    },
+    {
+      "file": "app\\ideias\\page.js",
+      "line": 57,
+      "kind": "importInexistente",
+      "detail": "@/components/Shell → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\app\\ideias\\@\\components\\Shell"
+    },
+    {
+      "file": "app\\ideias\\page.js",
+      "line": 100,
+      "kind": "importInexistente",
+      "detail": "@/components/UI → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\app\\ideias\\@\\components\\UI"
+    },
+    {
+      "file": "app\\ideias\\page.js",
+      "line": 154,
+      "kind": "importInexistente",
+      "detail": "@/components/Icons → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\app\\ideias\\@\\components\\Icons"
+    },
+    {
+      "file": "app\\ideias\\page.js",
+      "line": 193,
+      "kind": "importInexistente",
+      "detail": "@/components/IdeaForm → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\app\\ideias\\@\\components\\IdeaForm"
+    },
+    {
+      "file": "app\\nichos\\page.js",
+      "line": 7,
+      "kind": "variavelNaoImportada",
+      "detail": "uso de 'fmt' sem importação na linha 7"
+    },
+    {
+      "file": "app\\nichos\\page.js",
+      "line": 13,
+      "kind": "importInexistente",
+      "detail": "@/components/Shell → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\app\\nichos\\@\\components\\Shell"
+    },
+    {
+      "file": "app\\nichos\\page.js",
+      "line": 56,
+      "kind": "importInexistente",
+      "detail": "@/components/UI → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\app\\nichos\\@\\components\\UI"
+    },
+    {
+      "file": "app\\nichos\\page.js",
+      "line": 110,
+      "kind": "importInexistente",
+      "detail": "@/components/Icons → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\app\\nichos\\@\\components\\Icons"
+    },
+    {
+      "file": "app\\text-to-speech\\page.js",
+      "line": 74,
+      "kind": "importInexistente",
+      "detail": "@/components/Shell → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\app\\text-to-speech\\@\\components\\Shell"
+    },
+    {
+      "file": "app\\text-to-speech\\page.js",
+      "line": 117,
+      "kind": "importInexistente",
+      "detail": "@/components/UI → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\app\\text-to-speech\\@\\components\\UI"
+    },
+    {
+      "file": "app\\text-to-speech\\page.js",
+      "line": 171,
+      "kind": "importInexistente",
+      "detail": "@/components/Icons → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\app\\text-to-speech\\@\\components\\Icons"
+    },
+    {
+      "file": "app\\text-to-speech\\page.js",
+      "line": 210,
+      "kind": "importInexistente",
+      "detail": "@/components/IdeaForm → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\app\\text-to-speech\\@\\components\\IdeaForm"
+    },
+    {
+      "file": "components\\agents\\AgentChat.js",
+      "line": 94,
+      "kind": "importInexistente",
+      "detail": "@/components/Icons → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\agents\\@\\components\\Icons"
+    },
+    {
+      "file": "components\\agents\\AgentChat.js",
+      "line": 133,
+      "kind": "importInexistente",
+      "detail": "@/components/system → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\agents\\@\\components\\system"
+    },
+    {
+      "file": "components\\agents\\AgentChat.js",
+      "line": 271,
+      "kind": "importInexistente",
+      "detail": "@/lib/client → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\agents\\@\\lib\\client"
+    },
+    {
+      "file": "components\\agents\\AgentChat.js",
+      "line": 352,
+      "kind": "importInexistente",
+      "detail": "@/lib/format → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\agents\\@\\lib\\format"
+    },
+    {
+      "file": "components\\agents\\AgentForm.js",
+      "line": 57,
+      "kind": "importInexistente",
+      "detail": "@/components/Icons → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\agents\\@\\components\\Icons"
+    },
+    {
+      "file": "components\\agents\\AgentForm.js",
+      "line": 96,
+      "kind": "importInexistente",
+      "detail": "@/components/system → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\agents\\@\\components\\system"
+    },
+    {
+      "file": "components\\agents\\AgentForm.js",
+      "line": 164,
+      "kind": "importInexistente",
+      "detail": "@/lib/constants → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\agents\\@\\lib\\constants"
+    },
+    {
+      "file": "components\\agents\\AgentForm.js",
+      "line": 279,
+      "kind": "importInexistente",
+      "detail": "@/lib/client → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\agents\\@\\lib\\client"
+    },
+    {
+      "file": "components\\agents\\AgentsView.js",
+      "line": 95,
+      "kind": "importInexistente",
+      "detail": "@/components/Icons → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\agents\\@\\components\\Icons"
+    },
+    {
+      "file": "components\\agents\\AgentsView.js",
+      "line": 134,
+      "kind": "importInexistente",
+      "detail": "@/components/system → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\agents\\@\\components\\system"
+    },
+    {
+      "file": "components\\agents\\AgentsView.js",
+      "line": 365,
+      "kind": "importInexistente",
+      "detail": "@/lib/constants → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\agents\\@\\lib\\constants"
+    },
+    {
+      "file": "components\\agents\\AgentsView.js",
+      "line": 414,
+      "kind": "importInexistente",
+      "detail": "@/lib/client → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\agents\\@\\lib\\client"
+    },
+    {
+      "file": "components\\agents\\AgentsView.js",
+      "line": 504,
+      "kind": "importInexistente",
+      "detail": "@/lib/format → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\agents\\@\\lib\\format"
+    },
+    {
+      "file": "components\\analytics\\AnalyticsDashboard.js",
+      "line": 95,
+      "kind": "importInexistente",
+      "detail": "@/components/Icons → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\analytics\\@\\components\\Icons"
+    },
+    {
+      "file": "components\\analytics\\AnalyticsDashboard.js",
+      "line": 134,
+      "kind": "importInexistente",
+      "detail": "@/components/system → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\analytics\\@\\components\\system"
+    },
+    {
+      "file": "components\\analytics\\AnalyticsDashboard.js",
+      "line": 294,
+      "kind": "importInexistente",
+      "detail": "@/components/charts → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\analytics\\@\\components\\charts"
+    },
+    {
+      "file": "components\\analytics\\AnalyticsDashboard.js",
+      "line": 352,
+      "kind": "importInexistente",
+      "detail": "@/lib/constants → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\analytics\\@\\lib\\constants"
+    },
+    {
+      "file": "components\\analytics\\AnalyticsDashboard.js",
+      "line": 405,
+      "kind": "importInexistente",
+      "detail": "@/lib/client → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\analytics\\@\\lib\\client"
+    },
+    {
+      "file": "components\\analytics\\AnalyticsDashboard.js",
+      "line": 456,
+      "kind": "importInexistente",
+      "detail": "@/lib/format → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\analytics\\@\\lib\\format"
+    },
+    {
+      "file": "components\\channels\\ChannelOverviewBoard.js",
+      "line": 95,
+      "kind": "importInexistente",
+      "detail": "@/components/Icons → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\channels\\@\\components\\Icons"
+    },
+    {
+      "file": "components\\channels\\ChannelOverviewBoard.js",
+      "line": 134,
+      "kind": "importInexistente",
+      "detail": "@/components/system → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\channels\\@\\components\\system"
+    },
+    {
+      "file": "components\\channels\\ChannelOverviewBoard.js",
+      "line": 314,
+      "kind": "importInexistente",
+      "detail": "@/lib/constants → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\channels\\@\\lib\\constants"
+    },
+    {
+      "file": "components\\channels\\ChannelOverviewBoard.js",
+      "line": 385,
+      "kind": "importInexistente",
+      "detail": "@/lib/client → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\channels\\@\\lib\\client"
+    },
+    {
+      "file": "components\\channels\\ChannelOverviewBoard.js",
+      "line": 436,
+      "kind": "importInexistente",
+      "detail": "@/lib/format → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\channels\\@\\lib\\format"
+    },
+    {
+      "file": "components\\channels\\ChannelQuickPost.js",
+      "line": 54,
+      "kind": "importInexistente",
+      "detail": "@/components/Icons → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\channels\\@\\components\\Icons"
+    },
+    {
+      "file": "components\\channels\\ChannelQuickPost.js",
+      "line": 93,
+      "kind": "importInexistente",
+      "detail": "@/components/system → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\channels\\@\\components\\system"
+    },
+    {
+      "file": "components\\channels\\ChannelQuickPost.js",
+      "line": 145,
+      "kind": "importInexistente",
+      "detail": "@/lib/client → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\channels\\@\\lib\\client"
+    },
+    {
+      "file": "components\\channels\\ChannelQuickPost.js",
+      "line": 209,
+      "kind": "importInexistente",
+      "detail": "@/lib/format → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\channels\\@\\lib\\format"
+    },
+    {
+      "file": "components\\channels\\ChannelSchedulePanel.js",
+      "line": 66,
+      "kind": "importInexistente",
+      "detail": "@/components/Icons → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\channels\\@\\components\\Icons"
+    },
+    {
+      "file": "components\\channels\\ChannelSchedulePanel.js",
+      "line": 105,
+      "kind": "importInexistente",
+      "detail": "@/components/system → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\channels\\@\\components\\system"
+    },
+    {
+      "file": "components\\channels\\ChannelSchedulePanel.js",
+      "line": 201,
+      "kind": "importInexistente",
+      "detail": "@/lib/client → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\channels\\@\\lib\\client"
+    },
+    {
+      "file": "components\\channels\\ChannelSchedulePanel.js",
+      "line": 303,
+      "kind": "importInexistente",
+      "detail": "@/lib/format → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\channels\\@\\lib\\format"
+    },
+    {
+      "file": "components\\channels\\ChannelVideosPanel.js",
+      "line": 57,
+      "kind": "importInexistente",
+      "detail": "@/components/Icons → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\channels\\@\\components\\Icons"
+    },
+    {
+      "file": "components\\channels\\ChannelVideosPanel.js",
+      "line": 96,
+      "kind": "importInexistente",
+      "detail": "@/components/system → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\channels\\@\\components\\system"
+    },
+    {
+      "file": "components\\channels\\ChannelVideosPanel.js",
+      "line": 161,
+      "kind": "importInexistente",
+      "detail": "@/lib/client → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\channels\\@\\lib\\client"
+    },
+    {
+      "file": "components\\channels\\ChannelVideosPanel.js",
+      "line": 232,
+      "kind": "importInexistente",
+      "detail": "@/lib/format → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\channels\\@\\lib\\format"
+    },
+    {
+      "file": "components\\editor\\VideoEditor.js",
+      "line": 116,
+      "kind": "importInexistente",
+      "detail": "@/components/Icons → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\editor\\@\\components\\Icons"
+    },
+    {
+      "file": "components\\editor\\VideoEditor.js",
+      "line": 155,
+      "kind": "importInexistente",
+      "detail": "@/components/system → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\editor\\@\\components\\system"
+    },
+    {
+      "file": "components\\editor\\VideoEditor.js",
+      "line": 340,
+      "kind": "importInexistente",
+      "detail": "@/lib/constants → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\editor\\@\\lib\\constants"
+    },
+    {
+      "file": "components\\editor\\VideoEditor.js",
+      "line": 504,
+      "kind": "importInexistente",
+      "detail": "@/lib/client → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\editor\\@\\lib\\client"
+    },
+    {
+      "file": "components\\editor\\VideoEditor.js",
+      "line": 594,
+      "kind": "importInexistente",
+      "detail": "@/lib/format → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\editor\\@\\lib\\format"
+    },
+    {
+      "file": "components\\videos\\PostVideoForm.js",
+      "line": 103,
+      "kind": "importInexistente",
+      "detail": "@/components/Icons → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\videos\\@\\components\\Icons"
+    },
+    {
+      "file": "components\\videos\\PostVideoForm.js",
+      "line": 142,
+      "kind": "importInexistente",
+      "detail": "@/components/system → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\videos\\@\\components\\system"
+    },
+    {
+      "file": "components\\videos\\PostVideoForm.js",
+      "line": 294,
+      "kind": "importInexistente",
+      "detail": "@/lib/constants → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\videos\\@\\lib\\constants"
+    },
+    {
+      "file": "components\\videos\\PostVideoForm.js",
+      "line": 373,
+      "kind": "importInexistente",
+      "detail": "@/lib/client → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\videos\\@\\lib\\client"
+    },
+    {
+      "file": "components\\videos\\PostVideoForm.js",
+      "line": 453,
+      "kind": "importInexistente",
+      "detail": "@/lib/format → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\videos\\@\\lib\\format"
+    },
+    {
+      "file": "components\\videos\\ScheduleBoard.js",
+      "line": 95,
+      "kind": "importInexistente",
+      "detail": "@/components/Icons → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\videos\\@\\components\\Icons"
+    },
+    {
+      "file": "components\\videos\\ScheduleBoard.js",
+      "line": 134,
+      "kind": "importInexistente",
+      "detail": "@/components/system → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\videos\\@\\components\\system"
+    },
+    {
+      "file": "components\\videos\\ScheduleBoard.js",
+      "line": 330,
+      "kind": "importInexistente",
+      "detail": "@/lib/constants → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\videos\\@\\lib\\constants"
+    },
+    {
+      "file": "components\\videos\\ScheduleBoard.js",
+      "line": 385,
+      "kind": "importInexistente",
+      "detail": "@/lib/client → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\videos\\@\\lib\\client"
+    },
+    {
+      "file": "components\\videos\\ScheduleBoard.js",
+      "line": 506,
+      "kind": "importInexistente",
+      "detail": "@/lib/format → alvo não encontrado: C:\\Users\\arthur\\orca\\workspaces\\sistema dark\\staghorn\\components\\videos\\@\\lib\\format"
+    },
+    {
+      "file": "app/analytics/page.js",
+      "line": 1,
+      "kind": "variavelNaoImportada",
+      "detail": "Variável 'fmt' usada mas não importada"
+    }
+  ],
+  "unused": [
+    {
+      "name": "AgentesPage",
+      "defined_in": "app\\agentes\\page.js"
+    },
+    {
+      "name": "AnalisesPage",
+      "defined_in": "app\\analises\\page.js"
+    },
+    {
+      "name": "Analytics",
+      "defined_in": "app\\analytics\\page.js"
+    },
+    {
+      "name": "Audio",
+      "defined_in": "app\\audio\\page.js"
+    },
+    {
+      "name": "Canais",
+      "defined_in": "app\\canais\\page.js"
+    },
+    {
+      "name": "EdicaoVideoPage",
+      "defined_in": "app\\edicao-video\\page.js"
+    },
+    {
+      "name": "Ideias",
+      "defined_in": "app\\ideias\\page.js"
+    },
+    {
+      "name": "Nichos",
+      "defined_in": "app\\nichos\\page.js"
+    },
+    {
+      "name": "TextToSpeech",
+      "defined_in": "app\\text-to-speech\\page.js"
+    },
+    {
+      "name": "AgentChat",
+      "defined_in": "components\\agents\\AgentChat.js"
+    },
+    {
+      "name": "AgentForm",
+      "defined_in": "components\\agents\\AgentForm.js"
+    },
+    {
+      "name": "ChannelOverviewBoard",
+      "defined_in": "components\\channels\\ChannelOverviewBoard.js"
+    },
+    {
+      "name": "ChannelQuickPost",
+      "defined_in": "components\\channels\\ChannelQuickPost.js"
+    },
+    {
+      "name": "ChannelSchedulePanel",
+      "defined_in": "components\\channels\\ChannelSchedulePanel.js"
+    },
+    {
+      "name": "ChannelScheduleCard",
+      "defined_in": "components\\channels\\ChannelSchedulePanel.js"
+    },
+    {
+      "name": "ChannelUpcomingCard",
+      "defined_in": "components\\channels\\ChannelSchedulePanel.js"
+    },
+    {
+      "name": "ChannelVideosPanel",
+      "defined_in": "components\\channels\\ChannelVideosPanel.js"
+    },
+    {
+      "name": "PostVideoForm",
+      "defined_in": "components\\videos\\PostVideoForm.js"
+    },
+    {
+      "name": "ScheduleBoard",
+      "defined_in": "components\\videos\\ScheduleBoard.js"
+    },
+    {
+      "name": "AnimatedDock",
+      "defined_in": "components\\ui\\animated-dock.jsx"
+    },
+    {
+      "name": "FluidParticlesBackground",
+      "defined_in": "components\\ui\\fluid-particles-background.jsx"
+    },
+    {
+      "name": "GlowCard",
+      "defined_in": "components\\ui\\glow-card.jsx"
+    },
+    {
+      "name": "LiquidGlassButton",
+      "defined_in": "components\\ui\\liquid-glass-button.jsx"
+    },
+    {
+      "name": "MacOSDock",
+      "defined_in": "components\\ui\\mac-os-dock.jsx"
+    },
+    {
+      "name": "RadialOrbitalTimeline",
+      "defined_in": "components\\ui\\radial-orbital-timeline.jsx"
+    }
+  ]
+}

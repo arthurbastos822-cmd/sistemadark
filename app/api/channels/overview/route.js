@@ -50,7 +50,11 @@ export const GET = safeHandler(async req => {
     }))
   }
 
-  const activities = await prisma.integrationLog.findMany({ orderBy: { createdAt: 'desc' }, take: 12 })
+  const activities = await prisma.integrationLog.findMany({
+    where: { userId: user.id },
+    orderBy: { createdAt: 'desc' },
+    take: 12,
+  })
 
   const items = channels.map(channel => {
     const metrics = channel.metrics

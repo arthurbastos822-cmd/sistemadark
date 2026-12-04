@@ -4,13 +4,15 @@
  *
  * Executar com: node tests/security-integration.test.mjs
  * Requer dev server rodando em http://localhost:3000
+ * Requer SECRET_AUTH_KEY definido com o MESMO valor do servidor
+ * (fallback local 'test-secret-local-only' se ausente; nunca usado em produção).
  */
 
 import { createHmac } from 'crypto'
 import { PrismaClient } from '@prisma/client'
 
 const BASE_URL = process.env.TEST_BASE_URL || 'http://localhost:3000'
-const TEST_SECRET = 'testsecret123456789012345678901234567890123456789012345678901234'
+const TEST_SECRET = process.env.SECRET_AUTH_KEY || 'test-secret-local-only'
 process.env.SECRET_AUTH_KEY = TEST_SECRET
 
 function signToken(payload) {

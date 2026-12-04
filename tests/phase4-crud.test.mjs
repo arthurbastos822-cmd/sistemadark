@@ -10,7 +10,7 @@ import { PrismaClient } from '@prisma/client'
 import { createHmac } from 'crypto'
 
 const BASE_URL = process.env.TEST_BASE_URL || 'http://localhost:3000'
-const TEST_SECRET = 'testsecret123456789012345678901234567890123456789012345678901234'
+const TEST_SECRET = process.env.SECRET_AUTH_KEY || 'test-secret-local-only'
 process.env.SECRET_AUTH_KEY = TEST_SECRET
 
 function signToken(payload) {

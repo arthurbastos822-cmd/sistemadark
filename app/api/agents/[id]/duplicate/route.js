@@ -1,9 +1,12 @@
 import { prisma } from '@/lib/prisma'
+import { requireAuth, assertOwner } from '@/lib/auth-route'
 import { ok, fail, safeHandler } from '@/lib/api'
 
 export const POST = safeHandler(async (req, { params }) => {
-  const existing = await prisma.aiAgent.findUnique({ where: { id: params.id } })
+  const user = requireAuth(req)
+  const existing = await prisma.aiAgent.findUnique({ where: { id: params.id, userId: user.id } })
   if (!existing) return fail('Agente não encontrado.', 404)
+  assertOwner(existing, user.id, 'Agente')
   const copy = await prisma.aiAgent.create({
     data: {
       name: `${existing.name} (cópia)`,
@@ -27,6 +30,7 @@ export const POST = safeHandler(async (req, { params }) => {
       notes: existing.notes,
       isPrimary: false,
       connected: existing.connected,
+      userId: user.id,
     },
     include: { channel: true, _count: { select: { conversations: true } } },
   })

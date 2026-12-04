@@ -149,7 +149,11 @@ export const GET = safeHandler(async req => {
   const series = [...byDay.values()].sort((a, b) => a.date.localeCompare(b.date))
 
   const videos = await prisma.video.findMany({
-    where: { ...(channelId ? { channelId } : {}), ...(videoId ? { id: videoId } : {}) },
+    where: {
+      channelId: { in: Array.from(userChannelIds) },
+      ...(channelId ? { channelId } : {}),
+      ...(videoId ? { id: videoId } : {}),
+    },
     include: { channel: true },
     orderBy: { createdAt: 'desc' },
   })

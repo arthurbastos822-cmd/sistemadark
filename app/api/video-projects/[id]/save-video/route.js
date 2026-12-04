@@ -23,6 +23,7 @@ export const POST = safeHandler(async (req, { params }) => {
     tags: text(body.tags, settings.keywords || ''),
     visibility: text(body.visibility, 'private'),
     status: 'draft',
+    userId: user.id,
     channelId: project.channelId,
     fileUrl: project.resultVideoUrl,
     thumbnailUrl: text(body.thumbnailUrl),

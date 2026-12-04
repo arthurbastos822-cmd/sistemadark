@@ -3,13 +3,15 @@
  * Autenticação, autorização e isolamento de dados.
  *
  * Executar com: node tests/auth-isolation.test.js
+ * Requer SECRET_AUTH_KEY definido (fallback local 'test-secret-local-only' se ausente;
+ * nunca usado em produção).
  */
 
 const assert = require('assert/strict')
-const { randomBytes } = require('crypto')
 
-// Configurar secret para testes
-const TEST_SECRET = randomBytes(64).toString('hex')
+// Secret dos testes: deriva de SECRET_AUTH_KEY (o mesmo que o servidor usa).
+// Se ausente, cai no fallback local.
+const TEST_SECRET = process.env.SECRET_AUTH_KEY || 'test-secret-local-only'
 process.env.SECRET_AUTH_KEY = TEST_SECRET
 
 async function runTests() {

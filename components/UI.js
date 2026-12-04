@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 export function ToastHost({ toasts }){
   return (
@@ -132,9 +132,14 @@ export function Modal({ open, onClose, title, children }){
 }
 
 export function useToast(toasts, setToasts){
-  return (title, msg='', kind='ok') => {
+  const lastToastRef = useRef(null)
+  return useCallback((title, msg='', kind='ok') => {
+    // Evita toasts duplicados com mesma mensagem
+    const key = `${title}|${msg}|${kind}`
+    if (lastToastRef.current === key) return
+    lastToastRef.current = key
     const id = Date.now() + Math.random()
     setToasts(t=>[...t, { id, title, msg, kind }])
     setTimeout(()=>setToasts(t=>t.filter(x=>x.id!==id)), 3800)
-  }
+  }, [setToasts])
 }

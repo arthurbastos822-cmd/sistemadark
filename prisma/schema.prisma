@@ -419,3 +419,20 @@ model IntegrationLog {
   @@index([createdAt])
   @@index([userId])
 }
+
+model OAuthState {
+  id           String   @id @default(cuid())
+  state        String   @unique
+  verifier     String
+  challenge    String
+  returnTo     String
+  redirectUri  String
+  channelId    String?
+  userId       String?
+  createdAt    DateTime @default(now())
+  expiresAt    DateTime
+  usedAt       DateTime?
+
+  @@index([state])
+  @@index([expiresAt])
+}

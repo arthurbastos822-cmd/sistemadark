@@ -54,13 +54,16 @@ function checkRateLimitEdge(ip) {
   return null
 }
 
-// Limpeza periódica
-setInterval(() => {
+// Limpeza preguiçosa: remove entradas expiradas a cada N chamadas
+let rateLimitCleanupCounter = 0
+function maybeCleanupRateLimit() {
+  rateLimitCleanupCounter++
+  if (rateLimitCleanupCounter % 100 !== 0) return
   const now = Date.now()
   for (const [ip, entry] of rateLimitStore) {
     if (now > entry.resetAt) rateLimitStore.delete(ip)
   }
-}, 30_000)
+}
 
 // ── Rotas ├──
 
@@ -123,6 +126,7 @@ function securityHeaders(isProductionHttps) {
 }
 
 export function middleware(request) {
+  maybeCleanupRateLimit()
   const { pathname } = request.nextUrl
   const isProductionHttps = process.env.NODE_ENV === 'production' && request.headers.get('x-forwarded-proto') === 'https'
 

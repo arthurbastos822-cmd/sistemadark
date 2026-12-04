@@ -502,7 +502,7 @@ export function ChannelSettings({ channel, notify, onChanged }) {
           <div><dt>Canal do YouTube</dt><dd>{channel.youtubeId || 'Não vinculado'}</dd></div>
         </dl>
         {channel.platform === 'youtube' && channel.connectionStatus !== 'connected'
-          ? <button className="btn btn-primary" onClick={() => { window.location.href = `/api/oauth/google/start?returnTo=${encodeURIComponent('/canais')}&channel=${channel.id}` }}><I.google /> Conectar Google</button>
+          ? <button className="btn btn-primary" onClick={() => { window.location.href = `/api/oauth/google/start?returnTo=${encodeURIComponent(`/canais?canal=${channel.id}`)}&channel=${channel.id}` }}><I.google /> Conectar Google</button>
           : <p className="ops-ch-fine">Conexão ativa. Agendamentos e publicações usam as credenciais do canal.</p>}
       </SectionCard>
     </div>

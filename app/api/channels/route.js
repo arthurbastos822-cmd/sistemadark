@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma'
-import { requireAuth } from '@/lib/auth-route'
+import { requireAuth, errorResponse } from '@/lib/auth-route'
 import { NextResponse } from 'next/server'
 
 const VALID_STATUSES = ['planejamento', 'ativo', 'pausado']
@@ -35,8 +35,8 @@ function sanitize(data) {
 
 // GET /api/channels?search=&status=
 export async function GET(req) {
-  const user = requireAuth(req)
   try {
+    const user = requireAuth(req)
     const { searchParams } = new URL(req.url)
     const search = searchParams.get('search') || ''
     const status = searchParams.get('status') || ''
@@ -52,14 +52,16 @@ export async function GET(req) {
     })
     return NextResponse.json(channels)
   } catch (e) {
-    return NextResponse.json({ error: 'Erro ao listar canais' }, { status: 500 })
+    console.error(e)
+    const { status, body } = errorResponse(e, 'Erro ao listar canais')
+    return NextResponse.json(body, { status })
   }
 }
 
 // POST /api/channels
 export async function POST(req) {
-  const user = requireAuth(req)
   try {
+    const user = requireAuth(req)
     const body = await req.json()
     const errors = validate(body)
     if (errors.length) return NextResponse.json({ error: errors.join(', ') }, { status: 400 })
@@ -67,6 +69,7 @@ export async function POST(req) {
     return NextResponse.json(channel, { status: 201 })
   } catch (e) {
     console.error(e)
-    return NextResponse.json({ error: 'Erro ao criar canal' }, { status: 500 })
+    const { status, body } = errorResponse(e, 'Erro ao criar canal')
+    return NextResponse.json(body, { status })
   }
 }

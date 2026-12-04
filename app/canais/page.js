@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Shell } from '@/components/Shell'
 import { ToastHost, useToast } from '@/components/UI'
 import { I } from '@/components/Icons'
@@ -24,6 +24,7 @@ export default function Canais(){
   const [searchQ, setSearchQ] = useState('')
   const [detalheId, setDetalheId] = useState(null)
   const [oauthConfigured, setOauthConfigured] = useState(true)
+  const oauthProcessedRef = useRef(false)
 
   const statusFilter = aba === 'Todos' ? '' : aba === 'Ativo' ? 'ativo' : aba === 'Pausado' ? 'pausado' : 'planejamento'
 
@@ -71,9 +72,13 @@ export default function Canais(){
   // Retorno do fluxo OAuth do Google.
   useEffect(() => {
     if (typeof window === 'undefined') return
+    if (oauthProcessedRef.current) return
     const params = new URLSearchParams(window.location.search)
     const google = params.get('google')
     if (!google) return
+
+    oauthProcessedRef.current = true
+
     if (google === 'connected') {
       const channelId = params.get('channel')
       notify('Canal conectado', 'O canal foi vinculado ao Google com sucesso.')
@@ -85,17 +90,48 @@ export default function Canais(){
     } else {
       const reasons = {
         config: 'OAuth do Google não configurado no servidor. Defina as credenciais no .env.local.',
-        denied: 'Autorização cancelada no Google.',
-        state: 'A sessão de autorização expirou. Tente novamente.',
+        denied: 'A autorização foi cancelada.',
+        state_missing: 'Estado de autorização ausente. Inicie o fluxo novamente.',
+        state_invalid: 'Estado de autorização inválido.',
+        state_expired: 'A sessão de autorização expirou. Tente novamente.',
+        state_used: 'Este estado de autorização já foi utilizado.',
         code: 'O Google não retornou um código de autorização válido.',
-        exchange: 'Não foi possível concluir a autorização com o Google.',
-        no_channel: 'Nenhum canal do YouTube foi encontrado nesta conta Google.',
+        invalid_grant: 'O código de autorização expirou ou é inválido. Tente novamente.',
+        redirect_uri_mismatch: 'A URL de retorno não está cadastrada no Google Cloud Console.',
+        invalid_client: 'As credenciais do aplicativo são inválidas.',
+        unauthorized_client: 'O cliente não está autorizado a usar este fluxo.',
+        unsupported_grant_type: 'Tipo de grant não suportado.',
+        invalid_scope: 'Escopo de autorização inválido.',
+        token_exchange_failed: 'O Google recusou a troca do código de autorização.',
+        no_access_token: 'Resposta do Google sem access_token.',
+        no_refresh_token: 'Refresh token não recebido. Revogue o acesso e tente novamente.',
+        pkce_invalid: 'Verificador PKCE inválido.',
+        pkce_mismatch: 'Challenge PKCE não confere com o verifier.',
+        no_channel: 'A conta Google autorizada não possui um canal do YouTube.',
+        youtube_lookup_failed: 'Não foi possível consultar o canal no YouTube.',
+        quota_exceeded: 'A API do YouTube atingiu o limite de uso.',
+        youtube_unauthorized: 'Token de acesso inválido ou expirado.',
+        youtube_forbidden: 'Permissão insuficiente para acessar o canal.',
+        channel_private: 'O canal é privado ou indisponível.',
+        database_error: 'Não foi possível salvar a conexão no banco.',
+        encryption_error: 'Falha ao criptografar os tokens.',
+        decryption_error: 'Falha ao descriptografar os tokens.',
+        channel_not_found: 'Canal informado não encontrado.',
+        channel_ownership_mismatch: 'O canal informado não pertence ao usuário atual.',
+        user_not_found: 'Usuário local não encontrado.',
+        unauthorized: 'Não autorizado. Faça login.',
+        network_error: 'Erro de rede ao comunicar com o Google.',
+        http_error: 'Erro HTTP ao comunicar com o Google.',
         authorization: 'A autorização não foi concluída no Google.',
+        unknown: 'Não foi possível concluir a autorização com o Google.',
       }
-      notify('Não foi possível conectar', reasons[params.get('reason')] || 'Tente novamente.', 'warn')
+      const reason = params.get('reason')
+      const message = reasons[reason] || reasons.unknown
+      notify('Não foi possível conectar', message, 'warn')
     }
+    // Limpa a URL sem recarregar a página
     window.history.replaceState({}, '', '/canais')
-  }, [])
+  }, [notify])
 
   const conectarGoogle = channelId => {
     if (!oauthConfigured) {

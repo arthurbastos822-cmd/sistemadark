@@ -1,0 +1,107 @@
+{
+  "resumo": "",
+  "rotas_paginas": [],
+  "componentes": [],
+  "achados": [
+    {
+      "tipo": "variavel_nao_importada",
+      "arquivo": "app\\analytics\\page.js",
+      "linha": 55,
+      "detalhe": "uso de 'fmt' sem importação na linha 55"
+    }
+  ],
+  "componentes_nao_usados": [
+    {
+      "name": "Analytics",
+      "defined_in": "app\\analytics\\page.js"
+    },
+    {
+      "name": "Audio",
+      "defined_in": "app\\audio\\page.js"
+    },
+    {
+      "name": "Canais",
+      "defined_in": "app\\canais\\page.js"
+    },
+    {
+      "name": "Ideias",
+      "defined_in": "app\\ideias\\page.js"
+    },
+    {
+      "name": "Nichos",
+      "defined_in": "app\\nichos\\page.js"
+    },
+    {
+      "name": "TextToSpeech",
+      "defined_in": "app\\text-to-speech\\page.js"
+    },
+    {
+      "name": "AgentChat",
+      "defined_in": "components\\agents\\AgentChat.js"
+    },
+    {
+      "name": "ChannelOverviewBoard",
+      "defined_in": "components\\channels\\ChannelOverviewBoard.js"
+    },
+    {
+      "name": "ChannelQuickPost",
+      "defined_in": "components\\channels\\ChannelQuickPost.js"
+    },
+    {
+      "name": "formatInZone",
+      "defined_in": "components\\channels\\ChannelSchedulePanel.js"
+    },
+    {
+      "name": "ChannelSchedulePanel",
+      "defined_in": "components\\channels\\ChannelSchedulePanel.js"
+    },
+    {
+      "name": "ChannelScheduleCard",
+      "defined_in": "components\\channels\\ChannelSchedulePanel.js"
+    },
+    {
+      "name": "ChannelUpcomingCard",
+      "defined_in": "components\\channels\\ChannelSchedulePanel.js"
+    },
+    {
+      "name": "ChannelVideosPanel",
+      "defined_in": "components\\channels\\ChannelVideosPanel.js"
+    },
+    {
+      "name": "PostVideoForm",
+      "defined_in": "components\\videos\\PostVideoForm.js"
+    },
+    {
+      "name": "ScheduleBoard",
+      "defined_in": "components\\videos\\ScheduleBoard.js"
+    },
+    {
+      "name": "AnimatedDock",
+      "defined_in": "components\\ui\\animated-dock.jsx"
+    },
+    {
+      "name": "FluidParticlesBackground",
+      "defined_in": "components\\ui\\fluid-particles-background.jsx"
+    },
+    {
+      "name": "useGlowCards",
+      "defined_in": "components\\ui\\glow-card.jsx"
+    },
+    {
+      "name": "GlowCard",
+      "defined_in": "components\\ui\\glow-card.jsx"
+    },
+    {
+      "name": "LiquidGlassButton",
+      "defined_in": "components\\ui\\liquid-glass-button.jsx"
+    },
+    {
+      "name": "MacOSDock",
+      "defined_in": "components\\ui\\mac-os-dock.jsx"
+    },
+    {
+      "name": "RadialOrbitalTimeline",
+      "defined_in": "components\\ui\\radial-orbital-timeline.jsx"
+    }
+  ]
+}

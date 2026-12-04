@@ -12,6 +12,27 @@
 import { NextResponse } from 'next/server'
 import { parseSessionCookie, parseTokenPayload } from '@/lib/auth-parse'
 
+// ── Configuração Single-User ──
+
+function isSingleUserModeEnabled() {
+  return process.env.SINGLE_USER_MODE === 'true'
+}
+
+function isLocalOnlyEnabled() {
+  return process.env.SINGLE_USER_LOCAL_ONLY !== 'false' // default true
+}
+
+function isLocalHost(request) {
+  const hostname = request.headers.get('host')?.split(':')[0] || ''
+  return ['localhost', '127.0.0.1', '[::1]', '::1'].includes(hostname)
+}
+
+function shouldUseAutoSession(request) {
+  if (!isSingleUserModeEnabled()) return false
+  if (isLocalOnlyEnabled() && !isLocalHost(request)) return false
+  return true
+}
+
 // ── Contagem de requisições por IP para rate limiting edge (simples) ──
 const rateLimitStore = new Map() // ip → { count, resetAt }
 const RATE_LIMIT_WINDOW_MS = 60_000
@@ -51,6 +72,7 @@ const PUBLIC_PATHS = [
   '/login',
   '/register',
   '/api/auth/',
+  '/api/auth/auto-session', // rota interna de auto-sessão
 ]
 
 // Rotas com rate limit mais estrito (expostas publicamente ou sensíveis)
@@ -146,7 +168,7 @@ export function middleware(request) {
     response.headers.set('x-user-tenant-id', user.tenantId || '')
   }
 
-  // Sem auth → bloqueia (retorna 401 para APIs, redireciona para login para páginas)
+  // Sem auth → bloqueia (retorna 401 para APIs, redireciona para login/auto-session para páginas)
   if (!user) {
     if (pathname.startsWith('/api/')) {
       const res = new NextResponse(
@@ -156,7 +178,16 @@ export function middleware(request) {
       Object.entries(securityHeaders(isProductionHttps)).forEach(([k, v]) => res.headers.set(k, v))
       return res
     }
-    // Para páginas, redireciona para /login
+    // Para páginas: em modo single-user local, redireciona para auto-session;
+    // caso contrário, redireciona para /login
+    if (shouldUseAutoSession(request)) {
+      const url = new URL('/api/auth/auto-session', request.url)
+      url.searchParams.set('callbackUrl', pathname)
+      const redirect = NextResponse.redirect(url)
+      Object.entries(securityHeaders(isProductionHttps)).forEach(([k, v]) => redirect.headers.set(k, v))
+      return redirect
+    }
+    // Fluxo normal: redireciona para /login
     const url = new URL('/login', request.url)
     url.searchParams.set('callbackUrl', pathname)
     const redirect = NextResponse.redirect(url)

@@ -1,16 +1,10 @@
 /**
- * middleware.js — Proteção de rotas Next.js (Edge Runtime).
+ * middleware.js — Headers de segurança e rate limiting (sem autenticação).
  *
- * Injeta request.auth = { user, sessionId } quando cookie válido presente.
- * Bloqueia rotas privadas sem auth (401) e rotas que requerem admin com 403.
- * Adiciona headers de segurança em todas as respostas.
- * Aplica rate limiting em rotas sensíveis (OAuth, upload, exports).
- *
- * Rotas públicas listadas explicitamente.
- * Usa lib/auth-parse.js (sem dependências nativas) por rodar em Edge.
+ * Sistema single-user: todas as rotas são públicas.
+ * Apenas aplica headers de segurança e rate limiting em rotas sensíveis.
  */
 import { NextResponse } from 'next/server'
-import { parseSessionCookie, parseTokenPayload } from '@/lib/auth-parse'
 
 // ── Contagem de requisições por IP para rate limiting edge (simples) ──
 const rateLimitStore = new Map() // ip → { count, resetAt }
@@ -41,37 +35,12 @@ setInterval(() => {
   }
 }, 30_000)
 
-// ── Rotas ├──
-
-// Rotas que NÃO exigem autenticação
-const PUBLIC_PATHS = [
-  '/api/oauth/',
-  '/api/health',
-  '/api/diagnose',
-  '/login',
-  '/register',
-  '/api/auth/',
-]
-
 // Rotas com rate limit mais estrito (expostas publicamente ou sensíveis)
 const STRICT_RATE_LIMIT_PATHS = [
   '/api/oauth/google/',
   '/api/upload',
   '/api/export',
 ]
-
-// Rotas que exigem ADMIN (além de autenticado)
-const ADMIN_ONLY_PATHS = [
-  // placeholders para futuras rotas de administração
-]
-
-function isPublic(path) {
-  return PUBLIC_PATHS.some(prefix => path.startsWith(prefix))
-}
-
-function isAdminOnly(path) {
-  return ADMIN_ONLY_PATHS.some(prefix => path.startsWith(prefix))
-}
 
 function isStrictRateLimited(path) {
   return STRICT_RATE_LIMIT_PATHS.some(prefix => path.startsWith(prefix))
@@ -120,67 +89,13 @@ export function middleware(request) {
     }
   }
 
-  // Rotas públicas passam direto (mas ainda recebem headers)
-  if (isPublic(pathname)) {
-    const response = NextResponse.next()
-    Object.entries(securityHeaders(isProductionHttps)).forEach(([k, v]) => response.headers.set(k, v))
-    return response
-  }
-
-  // Extrai cookie de sessão
-  const cookieHeader = request.headers.get('cookie') || ''
-  const rawToken = parseSessionCookie(cookieHeader)
-  const user = rawToken ? parseTokenPayload(rawToken) : null
-
-  // Cria response modificado com dados do auth
+  // Aplica headers de segurança em todas as respostas
   const response = NextResponse.next()
-
-  // Injeta dados do usuário na request (disponível nas rotas API via ctx)
-  // Next.js middleware não permite alterar request diretamente, mas podemos
-  // passar headers customizados que serão lidos pela API route.
-  if (user) {
-    response.headers.set('x-user-id', user.id)
-    response.headers.set('x-user-email', user.email || '')
-    response.headers.set('x-user-name', user.name || '')
-    response.headers.set('x-user-role', user.role || 'editor')
-    response.headers.set('x-user-tenant-id', user.tenantId || '')
-  }
-
-  // Sem auth → bloqueia (retorna 401 para APIs, redireciona para login para páginas)
-  if (!user) {
-    if (pathname.startsWith('/api/')) {
-      const res = new NextResponse(
-        JSON.stringify({ error: 'Não autorizado. Faça login.' }),
-        { status: 401, headers: { 'content-type': 'application/json' } }
-      )
-      Object.entries(securityHeaders(isProductionHttps)).forEach(([k, v]) => res.headers.set(k, v))
-      return res
-    }
-    // Para páginas, redireciona para /login
-    const url = new URL('/login', request.url)
-    url.searchParams.set('callbackUrl', pathname)
-    const redirect = NextResponse.redirect(url)
-    Object.entries(securityHeaders(isProductionHttps)).forEach(([k, v]) => redirect.headers.set(k, v))
-    return redirect
-  }
-
-  // Verifica admin se necessário
-  if (isAdminOnly(pathname) && user.role !== 'admin') {
-    const status = pathname.startsWith('/api/') ? 403 : 403
-    const res = new NextResponse(
-      JSON.stringify({ error: status === 403 ? 'Perfil insuficiente. Necessário ser admin.' : 'Perfil insuficiente.' }),
-      { status, headers: { 'content-type': 'application/json' } }
-    )
-    Object.entries(securityHeaders(isProductionHttps)).forEach(([k, v]) => res.headers.set(k, v))
-    return res
-  }
-
-  // Adiciona headers de segurança
   Object.entries(securityHeaders(isProductionHttps)).forEach(([k, v]) => response.headers.set(k, v))
 
   return response
 }
 
 export const config = {
-  matcher: ['/api/:path*', '/', '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)'],
+  matcher: ['/api/:path*', '/', '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)'] ,
 }

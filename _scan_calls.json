@@ -1,0 +1,1292 @@
+[
+ {
+  "file": "app/api/agents/route.js",
+  "line": 77,
+  "endline": 83,
+  "model": "aiAgent",
+  "method": "findMany",
+  "handler": "GET",
+  "has_userId": false,
+  "one_line": "prisma.aiAgent.findMany({ where, include: { channel: true, _count: { select: { conversations: true } } }, orderBy: sort === 'name' ? { name: order } : { [sort]: order }, take, ...(cursor ? { cursor: { id: cursor }, skip: 1 } : { skip: (page - 1) * limit }), })"
+ },
+ {
+  "file": "app/api/agents/route.js",
+  "line": 102,
+  "endline": 102,
+  "model": "channel",
+  "method": "findUnique",
+  "handler": "POST",
+  "has_userId": true,
+  "one_line": "prisma.channel.findUnique({ where: { id: data.channelId, userId: user.id } })"
+ },
+ {
+  "file": "app/api/agents/[id]/route.js",
+  "line": 35,
+  "endline": 42,
+  "model": "aiAgent",
+  "method": "findUnique",
+  "handler": "GET",
+  "has_userId": true,
+  "one_line": "prisma.aiAgent.findUnique({ where: { id: params.id, userId: user.id }, include: { channel: true, conversations: { orderBy: { updatedAt: 'desc' }, take: 5, include: { _count: { select: { messages: true } } } }, _count: { select: { conversations: true } }, }, })"
+ },
+ {
+  "file": "app/api/agents/[id]/route.js",
+  "line": 50,
+  "endline": 50,
+  "model": "aiAgent",
+  "method": "findUnique",
+  "handler": "PUT",
+  "has_userId": true,
+  "one_line": "prisma.aiAgent.findUnique({ where: { id: params.id, userId: user.id } })"
+ },
+ {
+  "file": "app/api/agents/[id]/route.js",
+  "line": 56,
+  "endline": 56,
+  "model": "channel",
+  "method": "findUnique",
+  "handler": "PUT",
+  "has_userId": true,
+  "one_line": "prisma.channel.findUnique({ where: { id: data.channelId, userId: user.id } })"
+ },
+ {
+  "file": "app/api/agents/[id]/route.js",
+  "line": 82,
+  "endline": 82,
+  "model": "aiAgent",
+  "method": "findUnique",
+  "handler": "DELETE",
+  "has_userId": true,
+  "one_line": "prisma.aiAgent.findUnique({ where: { id: params.id, userId: user.id } })"
+ },
+ {
+  "file": "app/api/agents/[id]/route.js",
+  "line": 84,
+  "endline": 84,
+  "model": "aiAgent",
+  "method": "delete",
+  "handler": "DELETE",
+  "has_userId": false,
+  "one_line": "prisma.aiAgent.delete({ where: { id: params.id } })"
+ },
+ {
+  "file": "app/api/agents/[id]/conversations/route.js",
+  "line": 5,
+  "endline": 5,
+  "model": "aiAgent",
+  "method": "findUnique",
+  "handler": "GET",
+  "has_userId": false,
+  "one_line": "prisma.aiAgent.findUnique({ where: { id: params.id } })"
+ },
+ {
+  "file": "app/api/agents/[id]/conversations/route.js",
+  "line": 7,
+  "endline": 11,
+  "model": "conversation",
+  "method": "findMany",
+  "handler": "GET",
+  "has_userId": false,
+  "one_line": "prisma.conversation.findMany({ where: { agentId: params.id }, orderBy: { updatedAt: 'desc' }, include: { _count: { select: { messages: true } } }, })"
+ },
+ {
+  "file": "app/api/agents/[id]/conversations/route.js",
+  "line": 16,
+  "endline": 16,
+  "model": "aiAgent",
+  "method": "findUnique",
+  "handler": "POST",
+  "has_userId": false,
+  "one_line": "prisma.aiAgent.findUnique({ where: { id: params.id }, include: { channel: true } })"
+ },
+ {
+  "file": "app/api/agents/[id]/conversations/route.js",
+  "line": 19,
+  "endline": 26,
+  "model": "conversation",
+  "method": "create",
+  "handler": "POST",
+  "has_userId": false,
+  "one_line": "prisma.conversation.create({ data: { agentId: agent.id, channelId: agent.channelId, title: text(body.title, `Conversa com ${agent.name}`), }, include: { messages: true, agent: { include: { channel: true } } }, })"
+ },
+ {
+  "file": "app/api/agents/[id]/duplicate/route.js",
+  "line": 5,
+  "endline": 5,
+  "model": "aiAgent",
+  "method": "findUnique",
+  "handler": "POST",
+  "has_userId": false,
+  "one_line": "prisma.aiAgent.findUnique({ where: { id: params.id } })"
+ },
+ {
+  "file": "app/api/agents/[id]/duplicate/route.js",
+  "line": 7,
+  "endline": 32,
+  "model": "aiAgent",
+  "method": "create",
+  "handler": "POST",
+  "has_userId": false,
+  "one_line": "prisma.aiAgent.create({ data: { name: `${existing.name} (cópia)`, description: existing.description, channelId: existing.channelId, role: existing.role, instructions: existing.instructions, personality: existing.personality, objective: existing.objective, tone: existing.tone, language: existing.language, rules: existing.rules, allowedTopics: existing.allowedTopics, forbiddenTopics: existing.forbid"
+ },
+ {
+  "file": "app/api/agents/[id]/test/route.js",
+  "line": 8,
+  "endline": 8,
+  "model": "aiAgent",
+  "method": "findUnique",
+  "handler": "POST",
+  "has_userId": false,
+  "one_line": "prisma.aiAgent.findUnique({ where: { id: params.id } })"
+ },
+ {
+  "file": "app/api/agents/[id]/test/route.js",
+  "line": 11,
+  "endline": 11,
+  "model": "aiAgent",
+  "method": "update",
+  "handler": "POST",
+  "has_userId": false,
+  "one_line": "prisma.aiAgent.update({ where: { id: agent.id }, data: { connected: result.ok && result.mode === 'live' } })"
+ },
+ {
+  "file": "app/api/analytics/route.js",
+  "line": 36,
+  "endline": 36,
+  "model": "metric",
+  "method": "findFirst",
+  "handler": "dynamic",
+  "has_userId": false,
+  "one_line": "prisma.metric.findFirst({ where: { channelId: channel.id, videoId: video.id, date: today } })"
+ },
+ {
+  "file": "app/api/analytics/route.js",
+  "line": 47,
+  "endline": 47,
+  "model": "metric",
+  "method": "update",
+  "handler": "dynamic",
+  "has_userId": false,
+  "one_line": "prisma.metric.update({ where: { id: existing.id }, data })"
+ },
+ {
+  "file": "app/api/analytics/route.js",
+  "line": 48,
+  "endline": 48,
+  "model": "metric",
+  "method": "create",
+  "handler": "dynamic",
+  "has_userId": false,
+  "one_line": "prisma.metric.create({ data })"
+ },
+ {
+  "file": "app/api/analytics/route.js",
+  "line": 65,
+  "endline": 68,
+  "model": "channel",
+  "method": "findMany",
+  "handler": "GET",
+  "has_userId": true,
+  "one_line": "prisma.channel.findMany({ where: channelId ? { id: channelId, userId: user.id } : { userId: user.id }, orderBy: { createdAt: 'asc' }, })"
+ },
+ {
+  "file": "app/api/analytics/route.js",
+  "line": 92,
+  "endline": 100,
+  "model": "metric",
+  "method": "findMany",
+  "handler": "GET",
+  "has_userId": false,
+  "one_line": "prisma.metric.findMany({ where: { ...(since ? { date: { gte: since } } : {}), ...(channelId ? { channelId, channelId: { in: Array.from(userChannelIds) } } : {}), ...(videoId ? { videoId } : {}), channelId: { in: Array.from(userChannelIds) }, }, orderBy: { date: 'asc' }, })"
+ },
+ {
+  "file": "app/api/analytics/route.js",
+  "line": 151,
+  "endline": 155,
+  "model": "video",
+  "method": "findMany",
+  "handler": "GET",
+  "has_userId": false,
+  "one_line": "prisma.video.findMany({ where: { ...(channelId ? { channelId } : {}), ...(videoId ? { id: videoId } : {}) }, include: { channel: true }, orderBy: { createdAt: 'desc' }, })"
+ },
+ {
+  "file": "app/api/channels/route.js",
+  "line": 48,
+  "endline": 52,
+  "model": "channel",
+  "method": "findMany",
+  "handler": "GET",
+  "has_userId": false,
+  "one_line": "prisma.channel.findMany({ where, orderBy: { createdAt: 'desc' }, include: { agents: true, _count: { select: { videos: true, publications: true } } }, })"
+ },
+ {
+  "file": "app/api/channels/route.js",
+  "line": 66,
+  "endline": 66,
+  "model": "channel",
+  "method": "create",
+  "handler": "POST",
+  "has_userId": true,
+  "one_line": "prisma.channel.create({ data: { ...sanitize(body), userId: user.id } })"
+ },
+ {
+  "file": "app/api/channels/overview/route.js",
+  "line": 33,
+  "endline": 43,
+  "model": "channel",
+  "method": "findMany",
+  "handler": "GET",
+  "has_userId": false,
+  "one_line": "prisma.channel.findMany({ where, orderBy: { createdAt: 'asc' }, include: { agents: { orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }] }, videos: { select: { id: true, title: true, status: true, publishedAt: true, createdAt: true } }, publications: { orderBy: { updatedAt: 'desc' }, take: 20, include: { video: { select: { id: true, title: true, thumbnailUrl: true } } } }, metrics: { ...(since "
+ },
+ {
+  "file": "app/api/channels/overview/route.js",
+  "line": 53,
+  "endline": 53,
+  "model": "integrationLog",
+  "method": "findMany",
+  "handler": "GET",
+  "has_userId": false,
+  "one_line": "prisma.integrationLog.findMany({ orderBy: { createdAt: 'desc' }, take: 12 })"
+ },
+ {
+  "file": "app/api/channels/[id]/route.js",
+  "line": 29,
+  "endline": 29,
+  "model": "channel",
+  "method": "findUnique",
+  "handler": "GET",
+  "has_userId": true,
+  "one_line": "prisma.channel.findUnique({ where: { id: params.id, userId: user.id } })"
+ },
+ {
+  "file": "app/api/channels/[id]/route.js",
+  "line": 46,
+  "endline": 46,
+  "model": "channel",
+  "method": "findUnique",
+  "handler": "PUT",
+  "has_userId": true,
+  "one_line": "prisma.channel.findUnique({ where: { id: params.id, userId: user.id } })"
+ },
+ {
+  "file": "app/api/channels/[id]/route.js",
+  "line": 62,
+  "endline": 62,
+  "model": "channel",
+  "method": "update",
+  "handler": "PUT",
+  "has_userId": false,
+  "one_line": "prisma.channel.update({ where: { id: params.id }, data })"
+ },
+ {
+  "file": "app/api/channels/[id]/route.js",
+  "line": 75,
+  "endline": 75,
+  "model": "channel",
+  "method": "findUnique",
+  "handler": "DELETE",
+  "has_userId": true,
+  "one_line": "prisma.channel.findUnique({ where: { id: params.id, userId: user.id } })"
+ },
+ {
+  "file": "app/api/channels/[id]/route.js",
+  "line": 77,
+  "endline": 77,
+  "model": "channel",
+  "method": "delete",
+  "handler": "DELETE",
+  "has_userId": false,
+  "one_line": "prisma.channel.delete({ where: { id: params.id } })"
+ },
+ {
+  "file": "app/api/channels/[id]/agents/route.js",
+  "line": 5,
+  "endline": 5,
+  "model": "channel",
+  "method": "findUnique",
+  "handler": "GET",
+  "has_userId": false,
+  "one_line": "prisma.channel.findUnique({ where: { id: params.id } })"
+ },
+ {
+  "file": "app/api/channels/[id]/agents/route.js",
+  "line": 7,
+  "endline": 11,
+  "model": "aiAgent",
+  "method": "findMany",
+  "handler": "GET",
+  "has_userId": false,
+  "one_line": "prisma.aiAgent.findMany({ where: { channelId: params.id }, orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }], include: { _count: { select: { conversations: true } } }, })"
+ },
+ {
+  "file": "app/api/channels/[id]/agents/route.js",
+  "line": 16,
+  "endline": 16,
+  "model": "channel",
+  "method": "findUnique",
+  "handler": "POST",
+  "has_userId": false,
+  "one_line": "prisma.channel.findUnique({ where: { id: params.id } })"
+ },
+ {
+  "file": "app/api/channels/[id]/agents/route.js",
+  "line": 21,
+  "endline": 21,
+  "model": "aiAgent",
+  "method": "findUnique",
+  "handler": "POST",
+  "has_userId": false,
+  "one_line": "prisma.aiAgent.findUnique({ where: { id: agentId } })"
+ },
+ {
+  "file": "app/api/channels/[id]/agents/route.js",
+  "line": 41,
+  "endline": 41,
+  "model": "aiAgent",
+  "method": "findFirst",
+  "handler": "PATCH",
+  "has_userId": false,
+  "one_line": "prisma.aiAgent.findFirst({ where: { id: agentId, channelId: params.id } })"
+ },
+ {
+  "file": "app/api/channels/[id]/agents/route.js",
+  "line": 54,
+  "endline": 54,
+  "model": "aiAgent",
+  "method": "findFirst",
+  "handler": "DELETE",
+  "has_userId": false,
+  "one_line": "prisma.aiAgent.findFirst({ where: { id: agentId, channelId: params.id } })"
+ },
+ {
+  "file": "app/api/channels/[id]/agents/route.js",
+  "line": 56,
+  "endline": 59,
+  "model": "aiAgent",
+  "method": "update",
+  "handler": "DELETE",
+  "has_userId": false,
+  "one_line": "prisma.aiAgent.update({ where: { id: agentId }, data: { channelId: null, isPrimary: false }, })"
+ },
+ {
+  "file": "app/api/channels/[id]/connect/route.js",
+  "line": 8,
+  "endline": 8,
+  "model": "channel",
+  "method": "findUnique",
+  "handler": "POST",
+  "has_userId": false,
+  "one_line": "prisma.channel.findUnique({ where: { id: params.id }, include: { user: true } })"
+ },
+ {
+  "file": "app/api/channels/[id]/connect/route.js",
+  "line": 12,
+  "endline": 15,
+  "model": "channel",
+  "method": "update",
+  "handler": "POST",
+  "has_userId": false,
+  "one_line": "prisma.channel.update({ where: { id: channel.id }, data: { connectionStatus: result.connected ? 'connected' : 'disconnected' }, })"
+ },
+ {
+  "file": "app/api/channels/[id]/overview/route.js",
+  "line": 12,
+  "endline": 23,
+  "model": "channel",
+  "method": "findUnique",
+  "handler": "GET",
+  "has_userId": true,
+  "one_line": "prisma.channel.findUnique({ where: { id: params.id, userId: user.id }, include: { ideas: { orderBy: { updatedAt: 'desc' } }, narrations: { orderBy: { updatedAt: 'desc' } }, agents: { orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }], include: { _count: { select: { conversations: true } } } }, videos: { orderBy: { createdAt: 'desc' }, include: { publications: { orderBy: { updatedAt: 'desc' }, "
+ },
+ {
+  "file": "app/api/channels/[id]/style/route.js",
+  "line": 6,
+  "endline": 6,
+  "model": "channel",
+  "method": "findUnique",
+  "handler": "GET",
+  "has_userId": false,
+  "one_line": "prisma.channel.findUnique({ where: { id: params.id } })"
+ },
+ {
+  "file": "app/api/channels/[id]/style/route.js",
+  "line": 8,
+  "endline": 8,
+  "model": "channelStyle",
+  "method": "findUnique",
+  "handler": "GET",
+  "has_userId": false,
+  "one_line": "prisma.channelStyle.findUnique({ where: { channelId: params.id } })"
+ },
+ {
+  "file": "app/api/channels/[id]/style/route.js",
+  "line": 16,
+  "endline": 16,
+  "model": "channel",
+  "method": "findUnique",
+  "handler": "POST",
+  "has_userId": false,
+  "one_line": "prisma.channel.findUnique({ where: { id: params.id } })"
+ },
+ {
+  "file": "app/api/channels/[id]/sync/route.js",
+  "line": 8,
+  "endline": 8,
+  "model": "channel",
+  "method": "findUnique",
+  "handler": "POST",
+  "has_userId": false,
+  "one_line": "prisma.channel.findUnique({ where: { id: params.id }, include: { user: true } })"
+ },
+ {
+  "file": "app/api/channels/[id]/youtube/route.js",
+  "line": 10,
+  "endline": 10,
+  "model": "channel",
+  "method": "findUnique",
+  "handler": "GET",
+  "has_userId": false,
+  "one_line": "prisma.channel.findUnique({ where: { id: params.id } })"
+ },
+ {
+  "file": "app/api/conversations/[id]/route.js",
+  "line": 7,
+  "endline": 14,
+  "model": "conversation",
+  "method": "findUnique",
+  "handler": "GET",
+  "has_userId": true,
+  "one_line": "prisma.conversation.findUnique({ where: { id: params.id, userId: user.id }, include: { agent: { include: { channel: true } }, channel: true, messages: { orderBy: { createdAt: 'asc' } }, }, })"
+ },
+ {
+  "file": "app/api/conversations/[id]/route.js",
+  "line": 22,
+  "endline": 22,
+  "model": "conversation",
+  "method": "findUnique",
+  "handler": "PATCH",
+  "has_userId": true,
+  "one_line": "prisma.conversation.findUnique({ where: { id: params.id, userId: user.id } })"
+ },
+ {
+  "file": "app/api/conversations/[id]/route.js",
+  "line": 24,
+  "endline": 28,
+  "model": "conversation",
+  "method": "update",
+  "handler": "PATCH",
+  "has_userId": true,
+  "one_line": "prisma.conversation.update({ where: { id: params.id, userId: user.id }, data: { title: text(body.title, conversation.title) }, include: { messages: { orderBy: { createdAt: 'asc' } } }, })"
+ },
+ {
+  "file": "app/api/conversations/[id]/route.js",
+  "line": 34,
+  "endline": 34,
+  "model": "conversation",
+  "method": "findUnique",
+  "handler": "DELETE",
+  "has_userId": true,
+  "one_line": "prisma.conversation.findUnique({ where: { id: params.id, userId: user.id } })"
+ },
+ {
+  "file": "app/api/conversations/[id]/route.js",
+  "line": 36,
+  "endline": 36,
+  "model": "conversation",
+  "method": "delete",
+  "handler": "DELETE",
+  "has_userId": true,
+  "one_line": "prisma.conversation.delete({ where: { id: params.id, userId: user.id } })"
+ },
+ {
+  "file": "app/api/conversations/[id]/export/route.js",
+  "line": 7,
+  "endline": 10,
+  "model": "conversation",
+  "method": "findUnique",
+  "handler": "GET",
+  "has_userId": true,
+  "one_line": "prisma.conversation.findUnique({ where: { id: params.id, userId: user.id }, include: { agent: { include: { channel: true } }, messages: { orderBy: { createdAt: 'asc' } } }, })"
+ },
+ {
+  "file": "app/api/conversations/[id]/messages/route.js",
+  "line": 15,
+  "endline": 18,
+  "model": "conversation",
+  "method": "findUnique",
+  "handler": "POST",
+  "has_userId": true,
+  "one_line": "prisma.conversation.findUnique({ where: { id: params.id, userId: user.id }, include: { agent: true, messages: { orderBy: { createdAt: 'asc' } } }, })"
+ },
+ {
+  "file": "app/api/conversations/[id]/messages/route.js",
+  "line": 24,
+  "endline": 30,
+  "model": "message",
+  "method": "count",
+  "handler": "POST",
+  "has_userId": false,
+  "one_line": "prisma.message.count({ where: { role: 'user', createdAt: { gte: since }, conversation: { agentId: conversation.agentId }, }, })"
+ },
+ {
+  "file": "app/api/conversations/[id]/messages/route.js",
+  "line": 36,
+  "endline": 38,
+  "model": "message",
+  "method": "create",
+  "handler": "POST",
+  "has_userId": false,
+  "one_line": "prisma.message.create({ data: { conversationId: conversation.id, role: 'user', content }, })"
+ },
+ {
+  "file": "app/api/conversations/[id]/messages/route.js",
+  "line": 43,
+  "endline": 50,
+  "model": "message",
+  "method": "create",
+  "handler": "POST",
+  "has_userId": false,
+  "one_line": "prisma.message.create({ data: { conversationId: conversation.id, role: 'assistant', content: result.content, meta: JSON.stringify({ model: result.model, provider: result.provider, mock: result.mock }), }, })"
+ },
+ {
+  "file": "app/api/conversations/[id]/messages/route.js",
+  "line": 51,
+  "endline": 57,
+  "model": "conversation",
+  "method": "update",
+  "handler": "POST",
+  "has_userId": false,
+  "one_line": "prisma.conversation.update({ where: { id: conversation.id }, data: { updatedAt: new Date(), title: conversation.messages.length === 0 ? content.slice(0, 60) : conversation.title, }, })"
+ },
+ {
+  "file": "app/api/conversations/[id]/messages/route.js",
+  "line": 58,
+  "endline": 61,
+  "model": "aiAgent",
+  "method": "update",
+  "handler": "POST",
+  "has_userId": false,
+  "one_line": "prisma.aiAgent.update({ where: { id: conversation.agentId }, data: { lastActivityAt: new Date(), connected: result.mock ? conversation.agent.connected : true }, })"
+ },
+ {
+  "file": "app/api/conversations/[id]/messages/route.js",
+  "line": 64,
+  "endline": 64,
+  "model": "conversation",
+  "method": "update",
+  "handler": "POST",
+  "has_userId": false,
+  "one_line": "prisma.conversation.update({ where: { id: conversation.id }, data: { updatedAt: new Date() } })"
+ },
+ {
+  "file": "app/api/ideas/route.js",
+  "line": 63,
+  "endline": 63,
+  "model": "channel",
+  "method": "findUnique",
+  "handler": null,
+  "has_userId": true,
+  "one_line": "prisma.channel.findUnique({ where: { id: channelId, userId } })"
+ },
+ {
+  "file": "app/api/ideas/route.js",
+  "line": 96,
+  "endline": 102,
+  "model": "idea",
+  "method": "findMany",
+  "handler": "GET",
+  "has_userId": false,
+  "one_line": "prisma.idea.findMany({ where, orderBy: [{ createdAt: 'desc' }], take, ...(cursor ? { cursor: { id: cursor }, skip: 1 } : { skip: (page - 1) * limit }), include: { channel: true }, })"
+ },
+ {
+  "file": "app/api/ideas/route.js",
+  "line": 122,
+  "endline": 122,
+  "model": "idea",
+  "method": "create",
+  "handler": "POST",
+  "has_userId": true,
+  "one_line": "prisma.idea.create({ data: { ...data, userId: user.id }, include: { channel: true } })"
+ },
+ {
+  "file": "app/api/ideas/[id]/route.js",
+  "line": 49,
+  "endline": 49,
+  "model": "idea",
+  "method": "findUnique",
+  "handler": "GET",
+  "has_userId": true,
+  "one_line": "prisma.idea.findUnique({ where: { id: params.id, userId: user.id } })"
+ },
+ {
+  "file": "app/api/ideas/[id]/route.js",
+  "line": 60,
+  "endline": 60,
+  "model": "idea",
+  "method": "findUnique",
+  "handler": "PUT",
+  "has_userId": true,
+  "one_line": "prisma.idea.findUnique({ where: { id: params.id, userId: user.id } })"
+ },
+ {
+  "file": "app/api/ideas/[id]/route.js",
+  "line": 64,
+  "endline": 64,
+  "model": "channel",
+  "method": "findUnique",
+  "handler": "PUT",
+  "has_userId": true,
+  "one_line": "prisma.channel.findUnique({ where: { id: data.channelId, userId: user.id } })"
+ },
+ {
+  "file": "app/api/ideas/[id]/route.js",
+  "line": 67,
+  "endline": 67,
+  "model": "idea",
+  "method": "update",
+  "handler": "PUT",
+  "has_userId": false,
+  "one_line": "prisma.idea.update({ where: { id: params.id }, data, include: { channel: true } })"
+ },
+ {
+  "file": "app/api/ideas/[id]/route.js",
+  "line": 80,
+  "endline": 80,
+  "model": "idea",
+  "method": "findUnique",
+  "handler": "DELETE",
+  "has_userId": true,
+  "one_line": "prisma.idea.findUnique({ where: { id: params.id, userId: user.id } })"
+ },
+ {
+  "file": "app/api/ideas/[id]/route.js",
+  "line": 82,
+  "endline": 82,
+  "model": "idea",
+  "method": "delete",
+  "handler": "DELETE",
+  "has_userId": false,
+  "one_line": "prisma.idea.delete({ where: { id: params.id } })"
+ },
+ {
+  "file": "app/api/narrations/route.js",
+  "line": 34,
+  "endline": 40,
+  "model": "narration",
+  "method": "findMany",
+  "handler": "GET",
+  "has_userId": false,
+  "one_line": "prisma.narration.findMany({ where, orderBy, take, ...(cursor ? { cursor: { id: cursor }, skip: 1 } : { skip: (page - 1) * limit }), include: { channel: true, idea: true }, })"
+ },
+ {
+  "file": "app/api/narrations/route.js",
+  "line": 82,
+  "endline": 82,
+  "model": "channel",
+  "method": "findUnique",
+  "handler": "POST",
+  "has_userId": true,
+  "one_line": "prisma.channel.findUnique({ where: { id: body.channelId, userId: user.id } })"
+ },
+ {
+  "file": "app/api/narrations/route.js",
+  "line": 86,
+  "endline": 86,
+  "model": "idea",
+  "method": "findUnique",
+  "handler": "POST",
+  "has_userId": true,
+  "one_line": "prisma.idea.findUnique({ where: { id: body.ideaId, userId: user.id } })"
+ },
+ {
+  "file": "app/api/narrations/route.js",
+  "line": 89,
+  "endline": 102,
+  "model": "narration",
+  "method": "create",
+  "handler": "POST",
+  "has_userId": true,
+  "one_line": "prisma.narration.create({ data: { title: String(body.title).trim(), text: String(body.text), voice: config.voice, model: config.model, settings: JSON.stringify(config), status: 'draft', channelId: body.channelId || null, ideaId: body.ideaId || null, userId: user.id, }, include: { channel: true, idea: true }, })"
+ },
+ {
+  "file": "app/api/narrations/route.js",
+  "line": 105,
+  "endline": 109,
+  "model": "narration",
+  "method": "update",
+  "handler": "POST",
+  "has_userId": false,
+  "one_line": "prisma.narration.update({ where: { id: narration.id }, data: { status: 'done', audioPath: result.audioPath }, include: { channel: true, idea: true }, })"
+ },
+ {
+  "file": "app/api/narrations/[id]/route.js",
+  "line": 11,
+  "endline": 14,
+  "model": "narration",
+  "method": "findUnique",
+  "handler": "GET",
+  "has_userId": true,
+  "one_line": "prisma.narration.findUnique({ where: { id: params.id, userId: user.id }, include: { channel: true, idea: true }, })"
+ },
+ {
+  "file": "app/api/narrations/[id]/route.js",
+  "line": 23,
+  "endline": 23,
+  "model": "narration",
+  "method": "findUnique",
+  "handler": "PUT",
+  "has_userId": true,
+  "one_line": "prisma.narration.findUnique({ where: { id: params.id, userId: user.id } })"
+ },
+ {
+  "file": "app/api/narrations/[id]/route.js",
+  "line": 50,
+  "endline": 50,
+  "model": "channel",
+  "method": "findUnique",
+  "handler": "PUT",
+  "has_userId": true,
+  "one_line": "prisma.channel.findUnique({ where: { id: text(body.channelId, ''), userId: user.id } })"
+ },
+ {
+  "file": "app/api/narrations/[id]/route.js",
+  "line": 59,
+  "endline": 59,
+  "model": "idea",
+  "method": "findUnique",
+  "handler": "PUT",
+  "has_userId": true,
+  "one_line": "prisma.idea.findUnique({ where: { id: text(body.ideaId, ''), userId: user.id } })"
+ },
+ {
+  "file": "app/api/narrations/[id]/route.js",
+  "line": 81,
+  "endline": 85,
+  "model": "narration",
+  "method": "update",
+  "handler": "PUT",
+  "has_userId": false,
+  "one_line": "prisma.narration.update({ where: { id: params.id }, data, include: { channel: true, idea: true }, })"
+ },
+ {
+  "file": "app/api/narrations/[id]/route.js",
+  "line": 89,
+  "endline": 93,
+  "model": "narration",
+  "method": "update",
+  "handler": "PUT",
+  "has_userId": false,
+  "one_line": "prisma.narration.update({ where: { id: params.id }, data: { status: 'done', audioPath: result.audioPath }, include: { channel: true, idea: true }, })"
+ },
+ {
+  "file": "app/api/narrations/[id]/route.js",
+  "line": 100,
+  "endline": 100,
+  "model": "narration",
+  "method": "update",
+  "handler": "PUT",
+  "has_userId": false,
+  "one_line": "prisma.narration.update({ where: { id: params.id }, data: { status: 'failed' } })"
+ },
+ {
+  "file": "app/api/narrations/[id]/route.js",
+  "line": 108,
+  "endline": 108,
+  "model": "narration",
+  "method": "findUnique",
+  "handler": "DELETE",
+  "has_userId": true,
+  "one_line": "prisma.narration.findUnique({ where: { id: params.id, userId: user.id } })"
+ },
+ {
+  "file": "app/api/narrations/[id]/route.js",
+  "line": 110,
+  "endline": 110,
+  "model": "narration",
+  "method": "delete",
+  "handler": "DELETE",
+  "has_userId": false,
+  "one_line": "prisma.narration.delete({ where: { id: params.id } })"
+ },
+ {
+  "file": "app/api/nichos/route.js",
+  "line": 173,
+  "endline": 173,
+  "model": "apiCache",
+  "method": "findFirst",
+  "handler": "getVideoDetail",
+  "has_userId": false,
+  "one_line": "prisma.apiCache.findFirst({ where: { endpoint, params: key } })"
+ },
+ {
+  "file": "app/api/nichos/route.js",
+  "line": 178,
+  "endline": 178,
+  "model": "apiCache",
+  "method": "create",
+  "handler": "getVideoDetail",
+  "has_userId": false,
+  "one_line": "prisma.apiCache.create({ data: { endpoint, params: key, payload: JSON.stringify(data) } })"
+ },
+ {
+  "file": "app/api/nichos/route.js",
+  "line": 302,
+  "endline": 302,
+  "model": "searchHistory",
+  "method": "create",
+  "handler": "saveSearchHistory",
+  "has_userId": false,
+  "one_line": "prisma.searchHistory.create({ data: { query, language, region, resultCount, cacheKey: key } })"
+ },
+ {
+  "file": "app/api/nichos/channel/route.js",
+  "line": 40,
+  "endline": 40,
+  "model": "apiCache",
+  "method": "findFirst",
+  "handler": "GET",
+  "has_userId": false,
+  "one_line": "prisma.apiCache.findFirst({ where: { endpoint: 'channels.list', params: 'channel:' + channelId } })"
+ },
+ {
+  "file": "app/api/nichos/channel/route.js",
+  "line": 44,
+  "endline": 44,
+  "model": "apiCache",
+  "method": "create",
+  "handler": "GET",
+  "has_userId": false,
+  "one_line": "prisma.apiCache.create({ data: { endpoint: 'channels.list', params: 'channel:' + channelId, payload: JSON.stringify(baseData) } })"
+ },
+ {
+  "file": "app/api/oauth/google/status/route.js",
+  "line": 10,
+  "endline": 22,
+  "model": "channel",
+  "method": "findMany",
+  "handler": "GET",
+  "has_userId": true,
+  "one_line": "prisma.channel.findMany({ where: { platform: 'youtube', userId: user.id }, orderBy: { createdAt: 'desc' }, select: { id: true, name: true, youtubeId: true, youtubeUrl: true, handle: true, avatarUrl: true, connectionStatus: true, }, })"
+ },
+ {
+  "file": "app/api/publications/route.js",
+  "line": 34,
+  "endline": 40,
+  "model": "publication",
+  "method": "findMany",
+  "handler": "GET",
+  "has_userId": false,
+  "one_line": "prisma.publication.findMany({ where, orderBy: [{ scheduledAt: 'asc' }, { createdAt: 'desc' }], take, ...(cursor ? { cursor: { id: cursor }, skip: 1 } : { skip: (page - 1) * limit }), include: { video: true, channel: true }, })"
+ },
+ {
+  "file": "app/api/publications/route.js",
+  "line": 61,
+  "endline": 61,
+  "model": "video",
+  "method": "findUnique",
+  "handler": "POST",
+  "has_userId": true,
+  "one_line": "prisma.video.findUnique({ where: { id: videoId, userId: user.id }, include: { channel: true } })"
+ },
+ {
+  "file": "app/api/publications/route.js",
+  "line": 68,
+  "endline": 68,
+  "model": "channel",
+  "method": "findUnique",
+  "handler": "POST",
+  "has_userId": true,
+  "one_line": "prisma.channel.findUnique({ where: { id: channelId, userId: user.id } })"
+ },
+ {
+  "file": "app/api/publications/route.js",
+  "line": 99,
+  "endline": 111,
+  "model": "publication",
+  "method": "create",
+  "handler": "POST",
+  "has_userId": true,
+  "one_line": "prisma.publication.create({ data: { videoId, channelId, platform: channel.platform, status: publishNow ? 'publishing' : 'scheduled', scheduledAt: publishNow ? new Date() : scheduledAt, timezone, frequency, userId: user.id, }, include: { video: true, channel: true }, })"
+ },
+ {
+  "file": "app/api/publications/route.js",
+  "line": 114,
+  "endline": 114,
+  "model": "video",
+  "method": "update",
+  "handler": "POST",
+  "has_userId": false,
+  "one_line": "prisma.video.update({ where: { id: videoId }, data: { status: 'scheduled' } })"
+ },
+ {
+  "file": "app/api/publications/[id]/route.js",
+  "line": 12,
+  "endline": 15,
+  "model": "publication",
+  "method": "findUnique",
+  "handler": "GET",
+  "has_userId": true,
+  "one_line": "prisma.publication.findUnique({ where: { id: params.id, userId: user.id }, include: { video: true, channel: true }, })"
+ },
+ {
+  "file": "app/api/publications/[id]/route.js",
+  "line": 23,
+  "endline": 23,
+  "model": "publication",
+  "method": "findUnique",
+  "handler": "PUT",
+  "has_userId": true,
+  "one_line": "prisma.publication.findUnique({ where: { id: params.id, userId: user.id }, include: { video: true } })"
+ },
+ {
+  "file": "app/api/publications/[id]/route.js",
+  "line": 35,
+  "endline": 39,
+  "model": "publication",
+  "method": "update",
+  "handler": "PUT",
+  "has_userId": false,
+  "one_line": "prisma.publication.update({ where: { id: params.id }, data: { status: 'cancelled' }, include: { video: true, channel: true }, })"
+ },
+ {
+  "file": "app/api/publications/[id]/route.js",
+  "line": 40,
+  "endline": 40,
+  "model": "video",
+  "method": "update",
+  "handler": "PUT",
+  "has_userId": false,
+  "one_line": "prisma.video.update({ where: { id: existing.videoId }, data: { status: 'cancelled' } })"
+ },
+ {
+  "file": "app/api/publications/[id]/route.js",
+  "line": 67,
+  "endline": 67,
+  "model": "channel",
+  "method": "findUnique",
+  "handler": "PUT",
+  "has_userId": true,
+  "one_line": "prisma.channel.findUnique({ where: { id: text(body.channelId, ''), userId: user.id } })"
+ },
+ {
+  "file": "app/api/publications/[id]/route.js",
+  "line": 73,
+  "endline": 73,
+  "model": "video",
+  "method": "findUnique",
+  "handler": "PUT",
+  "has_userId": true,
+  "one_line": "prisma.video.findUnique({ where: { id: text(body.videoId, ''), userId: user.id } })"
+ },
+ {
+  "file": "app/api/publications/[id]/route.js",
+  "line": 77,
+  "endline": 81,
+  "model": "publication",
+  "method": "update",
+  "handler": "PUT",
+  "has_userId": false,
+  "one_line": "prisma.publication.update({ where: { id: params.id }, data, include: { video: true, channel: true }, })"
+ },
+ {
+  "file": "app/api/publications/[id]/route.js",
+  "line": 87,
+  "endline": 87,
+  "model": "publication",
+  "method": "findUnique",
+  "handler": "DELETE",
+  "has_userId": true,
+  "one_line": "prisma.publication.findUnique({ where: { id: params.id, userId: user.id } })"
+ },
+ {
+  "file": "app/api/publications/[id]/route.js",
+  "line": 89,
+  "endline": 89,
+  "model": "publication",
+  "method": "delete",
+  "handler": "DELETE",
+  "has_userId": false,
+  "one_line": "prisma.publication.delete({ where: { id: params.id } })"
+ },
+ {
+  "file": "app/api/video-projects/route.js",
+  "line": 25,
+  "endline": 31,
+  "model": "videoProject",
+  "method": "findMany",
+  "handler": "GET",
+  "has_userId": false,
+  "one_line": "prisma.videoProject.findMany({ where, orderBy: { updatedAt: 'desc' }, take, ...(cursor ? { cursor: { id: cursor }, skip: 1 } : { skip: (page - 1) * limit }), include: { channel: true, _count: { select: { scenes: true } } }, })"
+ },
+ {
+  "file": "app/api/video-projects/route.js",
+  "line": 48,
+  "endline": 48,
+  "model": "channel",
+  "method": "findUnique",
+  "handler": "POST",
+  "has_userId": true,
+  "one_line": "prisma.channel.findUnique({ where: { id: channelId, userId: user.id } })"
+ },
+ {
+  "file": "app/api/video-projects/route.js",
+  "line": 50,
+  "endline": 61,
+  "model": "videoProject",
+  "method": "create",
+  "handler": "POST",
+  "has_userId": true,
+  "one_line": "prisma.videoProject.create({ data: { channelId, title: text(body.title, `Novo projeto · ${channel.name}`), theme: text(body.theme), prompt: text(body.prompt), settings: jsonOrNull(body.settings), status: 'draft', userId: user.id, }, include: { channel: true, scenes: true }, })"
+ },
+ {
+  "file": "app/api/video-projects/[id]/route.js",
+  "line": 10,
+  "endline": 17,
+  "model": "videoProject",
+  "method": "findUnique",
+  "handler": "GET",
+  "has_userId": true,
+  "one_line": "prisma.videoProject.findUnique({ where: { id: params.id, userId: user.id }, include: { channel: true, scenes: { orderBy: { order: 'asc' }, include: { videoAsset: true } }, video: true, }, })"
+ },
+ {
+  "file": "app/api/video-projects/[id]/route.js",
+  "line": 25,
+  "endline": 25,
+  "model": "videoProject",
+  "method": "findUnique",
+  "handler": "PUT",
+  "has_userId": true,
+  "one_line": "prisma.videoProject.findUnique({ where: { id: params.id, userId: user.id } })"
+ },
+ {
+  "file": "app/api/video-projects/[id]/route.js",
+  "line": 37,
+  "endline": 37,
+  "model": "channel",
+  "method": "findUnique",
+  "handler": "PUT",
+  "has_userId": true,
+  "one_line": "prisma.channel.findUnique({ where: { id: text(body.channelId, ''), userId: user.id } })"
+ },
+ {
+  "file": "app/api/video-projects/[id]/route.js",
+  "line": 41,
+  "endline": 45,
+  "model": "videoProject",
+  "method": "update",
+  "handler": "PUT",
+  "has_userId": false,
+  "one_line": "prisma.videoProject.update({ where: { id: params.id }, data, include: { channel: true, scenes: { orderBy: { order: 'asc' }, include: { videoAsset: true } } }, })"
+ },
+ {
+  "file": "app/api/video-projects/[id]/route.js",
+  "line": 51,
+  "endline": 51,
+  "model": "videoProject",
+  "method": "findUnique",
+  "handler": "DELETE",
+  "has_userId": true,
+  "one_line": "prisma.videoProject.findUnique({ where: { id: params.id, userId: user.id } })"
+ },
+ {
+  "file": "app/api/video-projects/[id]/route.js",
+  "line": 53,
+  "endline": 53,
+  "model": "videoProject",
+  "method": "delete",
+  "handler": "DELETE",
+  "has_userId": false,
+  "one_line": "prisma.videoProject.delete({ where: { id: params.id } })"
+ },
+ {
+  "file": "app/api/video-projects/[id]/analyze/route.js",
+  "line": 8,
+  "endline": 8,
+  "model": "videoProject",
+  "method": "findUnique",
+  "handler": "POST",
+  "has_userId": true,
+  "one_line": "prisma.videoProject.findUnique({ where: { id: params.id, userId: user.id }, include: { channel: true } })"
+ },
+ {
+  "file": "app/api/video-projects/[id]/analyze/route.js",
+  "line": 12,
+  "endline": 16,
+  "model": "videoProject",
+  "method": "update",
+  "handler": "POST",
+  "has_userId": false,
+  "one_line": "prisma.videoProject.update({ where: { id: project.id }, data: { styleAnalysis: JSON.stringify(style), status: project.status === 'draft' ? 'draft' : project.status }, include: { channel: true, scenes: { orderBy: { order: 'asc' }, include: { videoAsset: true } } }, })"
+ },
+ {
+  "file": "app/api/video-projects/[id]/cancel/route.js",
+  "line": 7,
+  "endline": 7,
+  "model": "videoProject",
+  "method": "findUnique",
+  "handler": "POST",
+  "has_userId": true,
+  "one_line": "prisma.videoProject.findUnique({ where: { id: params.id, userId: user.id } })"
+ },
+ {
+  "file": "app/api/video-projects/[id]/cancel/route.js",
+  "line": 9,
+  "endline": 12,
+  "model": "videoProject",
+  "method": "update",
+  "handler": "POST",
+  "has_userId": false,
+  "one_line": "prisma.videoProject.update({ where: { id: project.id }, data: { status: 'cancelled', progress: 0, error: 'Geração cancelada pelo usuário.' }, })"
+ },
+ {
+  "file": "app/api/video-projects/[id]/generate/route.js",
+  "line": 9,
+  "endline": 9,
+  "model": "videoProject",
+  "method": "findUnique",
+  "handler": "POST",
+  "has_userId": true,
+  "one_line": "prisma.videoProject.findUnique({ where: { id: params.id, userId: user.id }, include: { channel: true } })"
+ },
+ {
+  "file": "app/api/video-projects/[id]/generate/route.js",
+  "line": 17,
+  "endline": 17,
+  "model": "videoProject",
+  "method": "update",
+  "handler": "POST",
+  "has_userId": false,
+  "one_line": "prisma.videoProject.update({ where: { id: project.id }, data: { status: 'failed', error: error.message } })"
+ },
+ {
+  "file": "app/api/video-projects/[id]/save-video/route.js",
+  "line": 8,
+  "endline": 11,
+  "model": "videoProject",
+  "method": "findUnique",
+  "handler": "POST",
+  "has_userId": true,
+  "one_line": "prisma.videoProject.findUnique({ where: { id: params.id, userId: user.id }, include: { channel: true, video: true, scenes: { orderBy: { order: 'asc' }, include: { videoAsset: true } } }, })"
+ },
+ {
+  "file": "app/api/video-projects/[id]/save-video/route.js",
+  "line": 36,
+  "endline": 36,
+  "model": "video",
+  "method": "update",
+  "handler": "POST",
+  "has_userId": false,
+  "one_line": "prisma.video.update({ where: { id: project.video.id }, data, include: { channel: true } })"
+ },
+ {
+  "file": "app/api/video-projects/[id]/save-video/route.js",
+  "line": 37,
+  "endline": 37,
+  "model": "video",
+  "method": "create",
+  "handler": "POST",
+  "has_userId": false,
+  "one_line": "prisma.video.create({ data, include: { channel: true } })"
+ },
+ {
+  "file": "app/api/video-projects/[id]/save-video/route.js",
+  "line": 40,
+  "endline": 40,
+  "model": "videoProject",
+  "method": "update",
+  "handler": "POST",
+  "has_userId": false,
+  "one_line": "prisma.videoProject.update({ where: { id: project.id }, data: { videoId: video.id } })"
+ },
+ {
+  "file": "app/api/video-projects/[id]/status/route.js",
+  "line": 7,
+  "endline": 10,
+  "model": "videoProject",
+  "method": "findUnique",
+  "handler": "GET",
+  "has_userId": true,
+  "one_line": "prisma.videoProject.findUnique({ where: { id: params.id, userId: user.id }, select: { id: true, status: true, progress: true, error: true, simulated: true, updatedAt: true }, })"
+ },
+ {
+  "file": "app/api/videos/route.js",
+  "line": 84,
+  "endline": 90,
+  "model": "video",
+  "method": "findMany",
+  "handler": "GET",
+  "has_userId": false,
+  "one_line": "prisma.video.findMany({ where, orderBy: { createdAt: 'desc' }, take, ...(cursor ? { cursor: { id: cursor }, skip: 1 } : { skip: (page - 1) * limit }), include: { channel: true, publications: { orderBy: { updatedAt: 'desc' }, take: 1 } }, })"
+ },
+ {
+  "file": "app/api/videos/route.js",
+  "line": 107,
+  "endline": 107,
+  "model": "channel",
+  "method": "findUnique",
+  "handler": "POST",
+  "has_userId": true,
+  "one_line": "prisma.channel.findUnique({ where: { id: data.channelId, userId: user.id } })"
+ },
+ {
+  "file": "app/api/videos/route.js",
+  "line": 112,
+  "endline": 115,
+  "model": "video",
+  "method": "create",
+  "handler": "POST",
+  "has_userId": true,
+  "one_line": "prisma.video.create({ data: { ...data, userId: user.id }, include: { channel: true, publications: { orderBy: { updatedAt: 'desc' }, take: 1 } }, })"
+ },
+ {
+  "file": "app/api/videos/[id]/route.js",
+  "line": 31,
+  "endline": 34,
+  "model": "video",
+  "method": "findUnique",
+  "handler": "GET",
+  "has_userId": true,
+  "one_line": "prisma.video.findUnique({ where: { id: params.id, userId: user.id }, include: { channel: true, publications: { orderBy: { updatedAt: 'desc' } }, project: true }, })"
+ },
+ {
+  "file": "app/api/videos/[id]/route.js",
+  "line": 42,
+  "endline": 42,
+  "model": "video",
+  "method": "findUnique",
+  "handler": "PUT",
+  "has_userId": true,
+  "one_line": "prisma.video.findUnique({ where: { id: params.id, userId: user.id } })"
+ },
+ {
+  "file": "app/api/videos/[id]/route.js",
+  "line": 46,
+  "endline": 50,
+  "model": "video",
+  "method": "update",
+  "handler": "PUT",
+  "has_userId": false,
+  "one_line": "prisma.video.update({ where: { id: params.id }, data, include: { channel: true, publications: { orderBy: { updatedAt: 'desc' }, take: 1 } }, })"
+ },
+ {
+  "file": "app/api/videos/[id]/route.js",
+  "line": 56,
+  "endline": 56,
+  "model": "video",
+  "method": "findUnique",
+  "handler": "DELETE",
+  "has_userId": true,
+  "one_line": "prisma.video.findUnique({ where: { id: params.id, userId: user.id } })"
+ },
+ {
+  "file": "app/api/videos/[id]/route.js",
+  "line": 58,
+  "endline": 58,
+  "model": "video",
+  "method": "delete",
+  "handler": "DELETE",
+  "has_userId": false,
+  "one_line": "prisma.video.delete({ where: { id: params.id } })"
+ }
+]

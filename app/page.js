@@ -65,6 +65,9 @@ export default function Dashboard(){
   const channels = useCollection('/api/channels')
   const ideas = useCollection('/api/ideas')
   const agents = useCollection('/api/agents')
+  const videos = useCollection('/api/videos')
+  const publications = useCollection('/api/publications')
+  const projects = useCollection('/api/video-projects')
   const [greetingText, setGreetingText] = useState('Olá')
   useEffect(() => { setGreetingText(greeting()) }, [])
 
@@ -83,6 +86,14 @@ export default function Dashboard(){
   const reviewCount = summary.stages.revisao || 0
   const mainChannel = channels.data[0] || null
   const workingAgents = agents.data.filter(agent => agent.status === 'active')
+  const scheduledPublications = useMemo(
+    () => publications.data.filter(pub => pub.status === 'scheduled' && pub.scheduledAt && new Date(pub.scheduledAt) >= new Date()),
+    [publications.data]
+  )
+  const totalProjects = useMemo(
+    () => projects.data.length,
+    [projects.data]
+  )
 
   /* Próximo passo — sempre uma única ação concreta, derivada do estado real. */
   const nextStep = (() => {
@@ -151,8 +162,8 @@ export default function Dashboard(){
               icon={I.alert}
               tone="idle"
               label="Erros nas últimas 24h"
-              value="0"
-              hint="Sem falhas registradas"
+              value={agents.status === 'loading' ? '…' : agents.status === 'error' ? '—' : '?'}
+              hint={agents.status === 'error' ? 'Não disponível no momento' : 'Indisponível — métrica não coletada pela API'}
               href="/agentes"
             />
           </div>
@@ -160,10 +171,12 @@ export default function Dashboard(){
 
         {/* ── 3. métricas secundárias ──────────────────────────────────── */}
         <section className="ops-metrics" aria-label="Números do sistema">
-          <StatCard icon={I.channel} label="Canais ativos" value={loading ? '…' : summary.activeChannels} hint={mainChannel ? mainChannel.name : 'Nenhum canal conectado'} />
-          <StatCard icon={I.idea} label="No pipeline" value={loading ? '…' : summary.pipeline} hint="Ideias fora de “publicado”" />
+          <StatCard icon={I.channel} label="Canais ativos" value={channels.status === 'loading' ? '…' : channels.status === 'error' ? '—' : summary.activeChannels} hint={mainChannel ? mainChannel.name : 'Nenhum canal conectado'} />
+          <StatCard icon={I.idea} label="No pipeline" value={ideas.status === 'loading' ? '…' : ideas.status === 'error' ? '—' : summary.pipeline} hint="Ideias fora de publicado" />
           <StatCard icon={I.film} label="Em edição" value={loading ? '…' : summary.stages.edicao + summary.stages.narracao} hint="Narração + edição" />
-          <StatCard icon={I.upload} label="Publicados" value={loading ? '…' : summary.stages.publicado} hint="Itens concluídos" />
+          <StatCard icon={I.upload} label="Publicações" value={publications.status === 'loading' ? '…' : publications.status === 'error' ? '—' : publications.data.length} hint="Vídeos agendados ou publicados" />
+          <StatCard icon={I.video} label="Vídeos" value={videos.status === 'loading' ? '…' : videos.status === 'error' ? '—' : videos.data.length} hint="Total de vídeos criados" />
+          <StatCard icon={I.layers} label="Projetos" value={projects.status === 'loading' ? '…' : projects.status === 'error' ? '—' : totalProjects} hint="Projetos de vídeo em andamento" />
         </section>
 
         {/* ── 4. pipeline operacional ──────────────────────────────────── */}

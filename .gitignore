@@ -73,3 +73,5 @@ Thumbs.db
 .claude/logs/
 .claude/*.local.*
 .claude/settings.local.json
+.vercel
+.env*

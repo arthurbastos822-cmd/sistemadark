@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "prisma generate && next build",
     "start": "next start",
     "db:seed": "node --require @babel/register prisma/seed.js || node prisma/seed.js",
     "test": "node tests/auth-isolation.test.mjs"

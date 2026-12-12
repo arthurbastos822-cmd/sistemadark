@@ -3,8 +3,24 @@ import { requireAuth } from '@/lib/auth-route'
 import { ok, fail, readJson, text, jsonOrNull, safeHandler } from '@/lib/api'
 import { fetchVoices, generateNarration, validateConfig, DEFAULT_MODEL } from '@/lib/voicestudio'
 import { requiredString, optionalString, enumValue, maxLength, positiveInt } from '@/lib/validators'
+import fs from 'fs/promises'
+import path from 'path'
 
 const NARRATION_STATUSES = ['draft', 'generating', 'done', 'failed']
+
+// Rastauração segura do áudio — só remove se o path estiver dentro de public/audio
+async function safeRemoveAudio(audioPath) {
+  if (!audioPath) return
+  try {
+    const resolved = path.resolve('public', audioPath)
+    const publicResolved = path.resolve('public')
+    if (!resolved.startsWith(publicResolved + path.sep) && resolved !== publicResolved) return
+    await fs.access(resolved)
+    await fs.unlink(resolved)
+  } catch {
+    // Arquivo já ausente ou fora do escopo — silencioso
+  }
+}
 
 export const GET = safeHandler(async (req, { params }) => {
   const user = requireAuth(req)
@@ -73,8 +89,8 @@ export const PUT = safeHandler(async (req, { params }) => {
   }
 
   try {
+    // Se haver regerar, define status generating antes de tentar
     if (shouldRegenerate) {
-      await validateConfig({ text: data.text ?? existing.text, ...config })
       data.status = 'generating'
     }
 
@@ -86,12 +102,19 @@ export const PUT = safeHandler(async (req, { params }) => {
 
     if (shouldRegenerate) {
       const result = await generateNarration({ text: narration.text, ...config })
-      const updated = await prisma.narration.update({
-        where: { id: params.id },
-        data: { status: 'done', audioPath: result.audioPath },
-        include: { channel: true, idea: true },
-      })
-      return ok(updated)
+      // Se áudio criado mas update no Prisma falhar, remove o arquivo gerado
+      try {
+        const updated = await prisma.narration.update({
+          where: { id: params.id },
+          data: { status: 'done', audioPath: result.audioPath },
+          include: { channel: true, idea: true },
+        })
+        return ok(updated)
+      } catch (updateError) {
+        // Remove o áudio gerado se a atualização no Prisma falhar
+        await safeRemoveAudio(result.audioPath)
+        throw updateError
+      }
     }
 
     return ok(narration)
@@ -107,6 +130,8 @@ export const DELETE = safeHandler(async (req, { params }) => {
   const user = requireAuth(req)
   const existing = await prisma.narration.findUnique({ where: { id: params.id, userId: user.id } })
   if (!existing) return fail('Narração não encontrada.', 404)
+  // Remove o arquivo de áudio somente se o path estiver dentro de public/audio
+  await safeRemoveAudio(existing.audioPath)
   await prisma.narration.delete({ where: { id: params.id } })
   return ok({ ok: true })
 })

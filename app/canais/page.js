@@ -5,8 +5,8 @@ import { ToastHost, useToast } from '@/components/UI'
 import { I } from '@/components/Icons'
 import { ChannelOverview } from '@/components/ChannelOverview'
 
-const STATUS_TABS = ['Todos', 'Planejamento', 'Ativo', 'Pausado']
-const STATUS_MAP = { planejamento: 'planejamento', ativo: 'Ativo', pausado: 'Pausado' }
+const STATUS_TABS = ['All', 'Planning', 'Active', 'Paused']
+const STATUS_MAP = { planejamento: '', ativo: 'lime', pausado: 'amber' }
 const STATUS_BADGE = { planejamento: '', ativo: 'lime', pausado: 'amber' }
 
 const emptyForm = { name:'', youtubeUrl:'', youtubeId:'', niche:'', description:'', language:'pt-BR', status:'planejamento' }
@@ -17,7 +17,7 @@ export default function Canais(){
   const [canais, setCanais] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [aba, setAba] = useState('Todos')
+  const [aba, setAba] = useState('All')
   const [newId, setNewId] = useState(null)
   const [modal, setModal] = useState(false)
   const [form, setForm] = useState(emptyForm)
@@ -26,7 +26,7 @@ export default function Canais(){
   const [oauthConfigured, setOauthConfigured] = useState(true)
   const oauthProcessedRef = useRef(false)
 
-  const statusFilter = aba === 'Todos' ? '' : aba === 'Ativo' ? 'ativo' : aba === 'Pausado' ? 'pausado' : 'planejamento'
+  const statusFilter = aba === 'All' ? '' : aba === 'Active' ? 'active' : aba === 'Paused' ? 'paused' : 'planning'
 
   // Load
   useEffect(() => {
@@ -35,7 +35,7 @@ export default function Canais(){
     fetch('/api/channels?status=' + (statusFilter || ''), { signal: controller.signal })
       .then(r => r.json())
       .then(data => { setCanais(Array.isArray(data) ? data : []); setLoading(false) })
-      .catch(err => { if (err.name !== 'AbortError') { setCanais([]); setLoading(false); setError('Falha ao carregar canais. Verifique sua conexão e tente novamente.') } })
+      .catch(err => { if (err.name !== 'AbortError') { setCanais([]); setLoading(false); setError('Unable to load channels. Check your connection and try again.') } })
     return () => controller.abort()
   }, [statusFilter])
 
@@ -81,7 +81,7 @@ export default function Canais(){
 
     if (google === 'connected') {
       const channelId = params.get('channel')
-      notify('Canal conectado', 'O canal foi vinculado ao Google com sucesso.')
+      notify('Channel connected', 'The channel was successfully linked to Google.')
       fetch('/api/channels')
         .then(r => r.json())
         .then(data => { if (Array.isArray(data)) setCanais(data) })
@@ -89,45 +89,45 @@ export default function Canais(){
       if (channelId) setDetalheId(channelId)
     } else {
       const reasons = {
-        config: 'OAuth do Google não configurado no servidor. Defina as credenciais no .env.local.',
-        denied: 'A autorização foi cancelada.',
-        state_missing: 'Estado de autorização ausente. Inicie o fluxo novamente.',
-        state_invalid: 'Estado de autorização inválido.',
-        state_expired: 'A sessão de autorização expirou. Tente novamente.',
-        state_used: 'Este estado de autorização já foi utilizado.',
-        code: 'O Google não retornou um código de autorização válido.',
-        invalid_grant: 'O código de autorização expirou ou é inválido. Tente novamente.',
-        redirect_uri_mismatch: 'A URL de retorno não está cadastrada no Google Cloud Console.',
-        invalid_client: 'As credenciais do aplicativo são inválidas.',
-        unauthorized_client: 'O cliente não está autorizado a usar este fluxo.',
-        unsupported_grant_type: 'Tipo de grant não suportado.',
-        invalid_scope: 'Escopo de autorização inválido.',
-        token_exchange_failed: 'O Google recusou a troca do código de autorização.',
+        config: 'Google OAuth is not configured on the server. Set the credentials in .env.local.',
+        denied: 'Authorization was cancelled.',
+        state_missing: 'Authorization state is missing. Start the flow again.',
+        state_invalid: 'Invalid authorization state.',
+        state_expired: 'The authorization session expired. Try again.',
+        state_used: 'This authorization state has already been used.',
+        code: 'Google did not return a valid authorization code.',
+        invalid_grant: 'The authorization code expired or is invalid. Try again.',
+        redirect_uri_mismatch: 'The callback URL is not registered in Google Cloud Console.',
+        invalid_client: 'The application credentials are invalid.',
+        unauthorized_client: 'The client is not authorized to use this flow.',
+        unsupported_grant_type: 'Grant type is not supported.',
+        invalid_scope: 'Invalid authorization scope.',
+        token_exchange_failed: 'Google rejected the authorization code exchange.',
         no_access_token: 'Resposta do Google sem access_token.',
-        no_refresh_token: 'Refresh token não recebido. Revogue o acesso e tente novamente.',
-        pkce_invalid: 'Verificador PKCE inválido.',
-        pkce_mismatch: 'Challenge PKCE não confere com o verifier.',
-        no_channel: 'A conta Google autorizada não possui um canal do YouTube.',
-        youtube_lookup_failed: 'Não foi possível consultar o canal no YouTube.',
+        no_refresh_token: 'Refresh token was not received. Revoke access and try again.',
+        pkce_invalid: 'Invalid PKCE verifier.',
+        pkce_mismatch: 'The PKCE challenge does not match the verifier.',
+        no_channel: 'The authorized Google account has no YouTube channel.',
+        youtube_lookup_failed: 'Unable to look up the channel on YouTube.',
         quota_exceeded: 'A API do YouTube atingiu o limite de uso.',
-        youtube_unauthorized: 'Token de acesso inválido ou expirado.',
-        youtube_forbidden: 'Permissão insuficiente para acessar o canal.',
-        channel_private: 'O canal é privado ou indisponível.',
-        database_error: 'Não foi possível salvar a conexão no banco.',
+        youtube_unauthorized: 'Access token is invalid or expired.',
+        youtube_forbidden: 'Insufficient permission to access the channel.',
+        channel_private: 'The channel is private or unavailable.',
+        database_error: 'Unable to save the connection.',
         encryption_error: 'Falha ao criptografar os tokens.',
         decryption_error: 'Falha ao descriptografar os tokens.',
-        channel_not_found: 'Canal informado não encontrado.',
-        channel_ownership_mismatch: 'O canal informado não pertence ao usuário atual.',
-        user_not_found: 'Usuário local não encontrado.',
-        unauthorized: 'Não autorizado. Faça login.',
-        network_error: 'Erro de rede ao comunicar com o Google.',
-        http_error: 'Erro HTTP ao comunicar com o Google.',
-        authorization: 'A autorização não foi concluída no Google.',
-        unknown: 'Não foi possível concluir a autorização com o Google.',
+        channel_not_found: 'The specified channel was not found.',
+        channel_ownership_mismatch: 'The specified channel does not belong to the current user.',
+        user_not_found: 'Local user not found.',
+        unauthorized: 'Unauthorized. Please sign in.',
+        network_error: 'Network error while communicating with Google.',
+        http_error: 'HTTP error while communicating with Google.',
+        authorization: 'Authorization was not completed on Google.',
+        unknown: 'Unable to complete authorization with Google.',
       }
       const reason = params.get('reason')
       const message = reasons[reason] || reasons.unknown
-      notify('Não foi possível conectar', message, 'warn')
+      notify('Unable to connect', message, 'warn')
     }
     // Limpa a URL sem recarregar a página
     window.history.replaceState({}, '', '/canais')
@@ -135,7 +135,7 @@ export default function Canais(){
 
   const conectarGoogle = channelId => {
     if (!oauthConfigured) {
-      notify('Google não configurado', 'Defina GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET (ou YOUTUBE_OAUTH_CLIENT_ID/SECRET) no servidor.', 'warn')
+      notify('Google not configured', 'Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET (or YOUTUBE_OAUTH_CLIENT_ID/SECRET) on the server.', 'warn')
       return
     }
     const params = new URLSearchParams({ returnTo: '/canais' })
@@ -152,7 +152,7 @@ export default function Canais(){
 
   const submit = e => {
     e.preventDefault()
-    if (!form.name.trim()) return notify('Nome obrigatório', 'Informe o nome do canal.', 'warn')
+    if (!form.name.trim()) return notify('Name is required', 'Enter the channel name.', 'warn')
     const payload = {
       name: form.name.trim(),
       youtubeUrl: form.youtubeUrl?.trim() || '',
@@ -170,16 +170,56 @@ export default function Canais(){
     }).then(async r => {
       try {
         const data = await r.json()
-        if (!r.ok) { const errs = await r.text(); return notify('Não foi possível salvar o canal', errs || 'Verifique os dados e tente novamente.', 'warn') }
+        if (!r.ok) { const errs = await r.text(); return notify('Unable to save the channel', errs || 'Check the details and try again.', 'warn') }
+        let ytFailed = false
+
+        // Sincroniza a descrição com o YouTube sempre que o canal salvo tiver youtubeId
+        // (vale para criação e edição). Nome/título não é gravável via API do YouTube.
+        const savedId = newId || data?.id
+        const savedYoutubeId = data?.youtubeId || payload.youtubeId
+        if (savedId && savedYoutubeId && payload.description !== '') {
+          try {
+            const ytRes = await fetch(`/api/channels/${savedId}/youtube`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ description: payload.description })
+            })
+            const ytText = await ytRes.text()
+            let ytData = null
+            try { ytData = JSON.parse(ytText) } catch { ytData = null }
+            if (!ytRes.ok) {
+              ytFailed = true
+              const errMsg = ytData?.message || ytData?.error || ytText || 'Unable to save to YouTube'
+              if (ytRes.status === 409 || ytData?.code === 'AUTH_REQUIRED') {
+                notify('YouTube: reconecte o canal', errMsg, 'warn')
+              } else if (ytRes.status === 429) {
+                notify('YouTube: limite de requisições', errMsg, 'warn')
+              } else if (ytRes.status === 422) {
+                notify('YouTube rejected the change', errMsg, 'warn')
+              } else {
+                notify('YouTube: ' + errMsg, null, 'warn')
+              }
+            } else if (ytData?.pendingPropagation) {
+              notify('Description sent to YouTube', 'A propagação pode levar até ~1 minuto.', 'ok')
+            } else if (ytData?.descriptionChanged) {
+              notify('Description confirmed on YouTube', null, 'ok')
+            } else {
+              notify('Description was already synchronized', null, 'ok')
+            }
+          } catch (e) {
+            notify('Unable to sync with YouTube', e.message || 'Network error', 'warn')
+          }
+        }
+
         if (newId) {
           setCanais(cs => cs.map(c => (c.id === newId ? data : c)))
-          notify('Canal atualizado', data.name)
+          if (!ytFailed) notify('Channel updated', data.name)
         } else {
           setCanais(cs => [...cs, data])
-          notify('Canal criado', data.name)
+          notify('Channel created', data.name)
         }
         setForm(emptyForm); setModal(false)
-      } catch (e) { notify('Não foi possível salvar o canal', e.message || 'Erro de rede', 'warn') }
+      } catch (e) { notify('Unable to save the channel', e.message || 'Network error', 'warn') }
     })
   }
 
@@ -194,11 +234,11 @@ export default function Canais(){
     fetch(`/api/channels/${id}`, { method: 'DELETE' }).then(async r => {
       try {
         const d = await r.json()
-        if (!r.ok) return notify('Não foi possível excluir o canal', d.error || 'Verifique se há dados dependentes.', 'warn')
+        if (!r.ok) return notify('Unable to delete the channel', d.error || 'Check whether dependent data exists.', 'warn')
         setCanais(cs => cs.filter(c => c.id !== id))
         if (detalheId === id) { setDetalheId(null); setModal(false) }
-        notify('Canal excluído', '')
-      } catch (e) { notify('Não foi possível excluir o canal', e.message || 'Erro de rede', 'warn') }
+        notify('Channel deleted', '')
+      } catch (e) { notify('Unable to delete the channel', e.message || 'Network error', 'warn') }
     })
   }
 
@@ -209,26 +249,26 @@ export default function Canais(){
 
   const contagem = canais.reduce((acc, c) => { acc[c.status] = (acc[c.status]||0)+1; return acc }, {})
 
-  if (loading) return <Shell notify={()=>{}}><ToastHost toasts={[]} /><div className="content"><div style={{ padding:'80px 0', textAlign:'center', color:'var(--txt3)' }}><span className="spin" />Carregando canais…</div></div></Shell>
-  if (error) return <Shell notify={notify}><ToastHost toasts={toasts} /><div className="content"><div style={{ padding:'80px 0', textAlign:'center' }}><div style={{ color:'var(--red)', marginBottom:12 }}><I.alert /> {error}</div><button className="btn btn-primary" onClick={()=>window.location.reload()}>Tentar novamente</button></div></div></Shell>
+  if (loading) return <Shell notify={()=>{}}><ToastHost toasts={[]} /><div className="content"><div style={{ padding:'80px 0', textAlign:'center', color:'var(--txt3)' }}><span className="spin" />Loading channels…</div></div></Shell>
+  if (error) return <Shell notify={notify}><ToastHost toasts={toasts} /><div className="content"><div style={{ padding:'80px 0', textAlign:'center' }}><div style={{ color:'var(--red)', marginBottom:12 }}><I.alert /> {error}</div><button className="btn btn-primary" onClick={()=>window.location.reload()}>Try again</button></div></div></Shell>
 
   return (
     <Shell notify={notify}>
       <ToastHost toasts={toasts} />
       {detalheId ? <ChannelOverview key={`${detalheId}-${modal ? 'editing' : 'view'}`} channelId={detalheId} onClose={closeDetail} onEdit={() => { const c = canais.find(x => x.id === detalheId); if (c) editar(c) }} notify={notify} /> : <>
       <div className="page-head">
-        <div><h1>Canais</h1><p className="sub">Gerencie seus canais de forma segura.</p></div>
+        <div><h1>Canais</h1><p className="sub">Manage your channels securely.</p></div>
         <div style={{ display:'flex', gap:10, flexWrap:'wrap', justifyContent:'flex-end' }}>
-          <button className="btn" onClick={()=>conectarGoogle()} title="Autorizar um canal do YouTube com a conta Google">
-            <I.google /> Conectar com Google
+          <button className="btn" onClick={()=>conectarGoogle()} title="Authorize a YouTube channel with your Google account">
+            <I.google /> Connect with Google
           </button>
-          <button className="btn btn-primary" onClick={()=>{ setForm(emptyForm); setNewId(null); setModal(true) }}><I.plus /> Adicionar canal</button>
+          <button className="btn btn-primary" onClick={()=>{ setForm(emptyForm); setNewId(null); setModal(true) }}><I.plus /> Add channel</button>
         </div>
       </div>
 
       {!oauthConfigured && (
         <div className="data-note" style={{ marginBottom:14 }}>
-          OAuth do Google não configurado. Defina <code>GOOGLE_CLIENT_ID</code> e <code>GOOGLE_CLIENT_SECRET</code> no <code>.env.local</code> do servidor.
+          OAuth do Google not configured. Set <code>GOOGLE_CLIENT_ID</code> e <code>GOOGLE_CLIENT_SECRET</code> no <code>.env.local</code> do servidor.
         </div>
       )}
 
@@ -238,14 +278,14 @@ export default function Canais(){
         ))}
       </div>
 
-      <input className="input" value={searchQ} onChange={e=>setSearchQ(e.target.value)} placeholder="Buscar por nome…" style={{ marginBottom:14, maxWidth:'60%' }} />
+      <input className="input" value={searchQ} onChange={e=>setSearchQ(e.target.value)} placeholder="Search by name…" style={{ marginBottom:14, maxWidth:'60%' }} />
 
       <div className="grid" style={{ gridTemplateColumns:'repeat(auto-fill,minmax(300px,1fr))' }}>
         {all.length===0 && <div className="card empty" style={{ gridColumn:'1/-1' }}>
-          <b>Nenhum canal registrado</b>
-          <span>Conecte um canal do YouTube com o Google ou adicione manualmente.</span>
+          <b>No channels registered</b>
+          <span>Connect a YouTube channel with Google or add one manually.</span>
           <div style={{ display:'flex', gap:8, justifyContent:'center', flexWrap:'wrap', marginTop:16 }}>
-            <button className="btn btn-primary" onClick={()=>conectarGoogle()}><I.google /> Conectar com Google</button>
+            <button className="btn btn-primary" onClick={()=>conectarGoogle()}><I.google /> Connect with Google</button>
             <button className="btn" onClick={()=>{ setForm(emptyForm); setNewId(null); setModal(true) }}><I.plus /> Adicionar manualmente</button>
           </div>
         </div>}
@@ -260,23 +300,23 @@ export default function Canais(){
                 </div>
                 <div style={{ minWidth:0, flex:1 }}>
                   <b style={{ display:'block', whiteSpace:'nowrap', overflow:'hidden', textOverflow:'ellipsis' }}>{c.name}</b>
-                  <span className="dim">{c.niche || 'Sem nicho'}</span>
+                  <span className="dim">{c.niche || 'No niche'}</span>
                 </div>
                 <span className={`badge ${badgeClass(c)}`}>{STATUS_MAP[c.status] || c.status}</span>
               </div>
               <div style={{ display:'flex', gap:6, flexWrap:'wrap', fontSize:12, color:'var(--txt2)', marginBottom:12 }}>
-                {c.youtubeUrl && <span style={{ display:'flex', alignItems:'center', gap:4 }}><I.arrow style={{ width:13, height:13 }} /> YouTube</span>}
+                {c.youtubeUrl && <span style={{ display:'flex', alignItems:'center', gap:4 }}><I.external style={{ width:13, height:13 }} /> YouTube</span>}
                 <span style={{ display:'flex', alignItems:'center', gap:4 }}><I.search style={{ width:13, height:13 }} /> {c.language || 'pt-BR'}</span>
                 {c.platform === 'youtube' && (
                   c.connectionStatus === 'connected'
                     ? <span className="badge green" style={{ display:'flex', alignItems:'center', gap:4 }}><I.checkCircle style={{ width:12, height:12 }} /> Google conectado</span>
-                    : <button type="button" className="badge" style={{ cursor:'pointer', display:'flex', alignItems:'center', gap:4 }} onClick={()=>conectarGoogle(c.id)} title="Conectar este canal com o Google">
+                    : <button type="button" className="badge" style={{ cursor:'pointer', display:'flex', alignItems:'center', gap:4 }} onClick={()=>conectarGoogle(c.id)} title="Connect this channel to Google">
                         <I.google style={{ width:12, height:12 }} /> Conectar Google
                       </button>
                 )}
               </div>
               <div style={{ display:'flex', gap:6 }}>
-                <button className="btn" style={{ flex:1, justifyContent:'center' }} onClick={()=>openDetail(c.id)}>Visão geral</button>
+                <button className="btn" style={{ flex:1, justifyContent:'center' }} onClick={()=>openDetail(c.id)}>Overview</button>
                 <button className="btn" style={{ justifyContent:'center' }} onClick={()=>editar(c)}><I.edit /> Editar</button>
                 <button className="icon-btn" aria-label="Excluir canal" onClick={()=>excluir(c.id)}><I.trash /></button>
               </div>
@@ -289,8 +329,8 @@ export default function Canais(){
       <div className="modal-bg" style={{ display: modal ? 'flex' : 'none', alignItems:'center' }} onClick={()=>setModal(false)}>
         <div className="modal" onClick={e=>e.stopPropagation()}>
           <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:18 }}>
-            <h3>{newId ? 'Editar canal' : 'Adicionar novo canal'}</h3>
-            <button className="icon-btn" aria-label="Fechar" onClick={()=>setModal(false)}><I.x /></button>
+            <h3>{newId ? 'Edit channel' : 'Add new channel'}</h3>
+            <button className="icon-btn" aria-label="Close" onClick={()=>setModal(false)}><I.x /></button>
           </div>
           <form onSubmit={submit}>
             {!newId && (
@@ -299,16 +339,16 @@ export default function Canais(){
                   <I.google /> Preencher automaticamente com o Google
                 </button>
                 <p className="dim" style={{ fontSize:11.5, textAlign:'center', marginTop:8 }}>
-                  Importa nome, foto, ID do YouTube e já deixa o canal conectado.
+                  Imports the name, photo and YouTube ID, then connects the channel.
                 </p>
               </div>
             )}
-            <div className="field"><label>Nome do canal</label><input className="input" value={form.name} onChange={e=>setForm(f=>({ ...f, name:e.target.value }))} placeholder="Ex.: Meu Canal Dark..." required /></div>
-            <div className="field"><label>Categoria / Nicho</label><input className="input" value={form.niche} onChange={e=>setForm(f=>({ ...f, niche:e.target.value }))} placeholder="Ex.: True Crime, Histórias de Terror" /></div>
-            <div className="field"><label>URL do canal no YouTube</label><input className="input" value={form.youtubeUrl} onChange={e=>setForm(f=>({ ...f, youtubeUrl:e.target.value }))} placeholder="https://youtube.com/@canal" /></div>
-            <div className="field"><label>Identificador do canal (ID do YouTube)</label><input className="input" value={form.youtubeId} onChange={e=>setForm(f=>({ ...f, youtubeId:e.target.value }))} placeholder="Ex.: uc5XXX" /></div>
-            <div className="field"><label>Descrição</label><textarea className="input" rows={3} value={form.description} onChange={e=>setForm(f=>({ ...f, description:e.target.value }))} placeholder="Breve descrição do canal" /></div>
-            <div className="field"><label>Idioma</label>
+            <div className="field"><label>Channel name</label><input className="input" value={form.name} onChange={e=>setForm(f=>({ ...f, name:e.target.value }))} placeholder="Ex.: My Dark Channel..." required /></div>
+            <div className="field"><label>Category / Niche</label><input className="input" value={form.niche} onChange={e=>setForm(f=>({ ...f, niche:e.target.value }))} placeholder="Ex.: True Crime, Histórias de Terror" /></div>
+            <div className="field"><label>YouTube channel URL</label><input className="input" value={form.youtubeUrl} onChange={e=>setForm(f=>({ ...f, youtubeUrl:e.target.value }))} placeholder="https://youtube.com/@canal" /></div>
+            <div className="field"><label>Channel identifier (YouTube ID)</label><input className="input" value={form.youtubeId} onChange={e=>setForm(f=>({ ...f, youtubeId:e.target.value }))} placeholder="Ex.: uc5XXX" /></div>
+            <div className="field"><label>Description</label><textarea className="input" rows={3} value={form.description} onChange={e=>setForm(f=>({ ...f, description:e.target.value }))} placeholder="Short channel description" /></div>
+            <div className="field"><label>Language</label>
               <select className="input" value={form.language} onChange={e=>setForm(f=>({ ...f, language:e.target.value }))}>
                 {['pt-BR','en-US','es','fr','de','it'].map(l=> <option key={l} value={l}>{l}</option>)}
               </select>
@@ -319,7 +359,7 @@ export default function Canais(){
               </select>
             </div>
             <div style={{ display:'flex', gap:10, justifyContent:'flex-end' }}>
-              <button type="button" className="btn btn-ghost" onClick={()=>setModal(false)}>Cancelar</button>
+              <button type="button" className="btn btn-ghost" onClick={()=>setModal(false)}>Cancel</button>
               <button className="btn btn-primary" type="submit">{newId ? 'Save Changes' : 'Add Channel'}</button>
             </div>
           </form>

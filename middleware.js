@@ -10,7 +10,7 @@
  * Usa lib/auth-parse.js (sem dependências nativas) por rodar em Edge.
  */
 import { NextResponse } from 'next/server'
-import { parseSessionCookie, parseTokenPayload } from '@/lib/auth-parse'
+import { parseSessionCookie, verifyTokenEdge } from '@/lib/auth-parse'
 
 // ── Configuração Single-User ──
 
@@ -68,8 +68,10 @@ function maybeCleanupRateLimit() {
 // ── Rotas ├──
 
 // Rotas que NÃO exigem autenticação
+// /api/cron/ é pública mas protegida por CRON_SECRET dentro da rota.
 const PUBLIC_PATHS = [
   '/api/oauth/',
+  '/api/cron/',
   '/api/health',
   '/api/diagnose',
   '/login',
@@ -125,7 +127,7 @@ function securityHeaders(isProductionHttps) {
   return headers
 }
 
-export function middleware(request) {
+export async function middleware(request) {
   maybeCleanupRateLimit()
   const { pathname } = request.nextUrl
   const isProductionHttps = process.env.NODE_ENV === 'production' && request.headers.get('x-forwarded-proto') === 'https'
@@ -156,7 +158,7 @@ export function middleware(request) {
   // Extrai cookie de sessão
   const cookieHeader = request.headers.get('cookie') || ''
   const rawToken = parseSessionCookie(cookieHeader)
-  const user = rawToken ? parseTokenPayload(rawToken) : null
+  const user = rawToken ? await verifyTokenEdge(rawToken) : null
 
   // Cria response modificado com dados do auth
   const response = NextResponse.next()

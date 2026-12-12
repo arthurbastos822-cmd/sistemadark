@@ -5,11 +5,11 @@ import { ToastHost, useToast } from '@/components/UI'
 import { I } from '@/components/Icons'
 import { IdeaForm, PillSelect } from '@/components/IdeaForm'
 
-const COLS = ['ideas', 'roteiro', 'narracao', 'edicao', 'revisao', 'publicado']
-const COL_LABELS = ['Ideias', 'Roteiro', 'Narração', 'Edição', 'Revisão', 'Publicado']
-const PRIOR_LIST = ['baixa', 'media', 'alta']
-const PRIOR_LABELS = ['Baixa', 'Média', 'Alta']
-const PRIORITY = [{v:'baixa',l:'Baixa',c:'#71717A'},{v:'media',l:'Média',c:'#FBBF24'},{v:'alta',l:'Alta',c:'#F87171'}]
+const COLS = ['ideas', 'roteiro', 'narration', 'editing', 'review', 'published']
+const COL_LABELS = ['Ideas', 'Script', 'Narration', 'Editing', 'Review', 'Published']
+const PRIOR_LIST = ['low', 'medium', 'high']
+const PRIOR_LABELS = ['Low', 'Medium', 'High']
+const PRIORITY = [{v:'baixa',l:'Low',c:'#71717A'},{v:'media',l:'Medium',c:'#FBBF24'},{v:'alta',l:'High',c:'#F87171'}]
 const EMPTY_EMPTY = { title: '', description: '', status: 'ideas', priority: 'media', dueDate: null }
 
 const DEFAULT_FORM = () => ({
@@ -44,7 +44,7 @@ export default function Ideias() {
         limit: '100',
       })
       const res = await fetch('/api/ideas?' + params.toString(), { signal })
-      if (!res.ok) throw new Error('Erro ao carregar ideias')
+      if (!res.ok) throw new Error('Unable to load ideas')
       const list = await res.json()
       setIdeias(list?.items || [])
       try { const cr = await fetch('/api/channels?status=ativo', { signal }); setChannels((await cr.json()) || []) } catch {}
@@ -69,13 +69,13 @@ export default function Ideias() {
 
   const saveForm = async (e) => {
     e?.preventDefault()
-    if (!form.title || !form.title.trim()) return notify('Título obrigatório','Informe um título para a ideia.','warn')
+    if (!form.title || !form.title.trim()) return notify('Title is required','Enter a title for the idea.','warn')
     if (editingId) {
       await fetch(`/api/ideas/${editingId}`, { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify(form) })
-      notify('Ideia salva','Status mudado ou campo alterado.')
+      notify('Idea saved','Status or field updated.')
     } else {
       await fetch('/api/ideas', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(form) })
-      notify('Ideia criada','Ideia salva no banco de dados.')
+      notify('Idea created','Idea saved to the database.')
     }
     closeForm(); fetchAll()
   }
@@ -88,27 +88,27 @@ export default function Ideias() {
     if (!confirmDeleteId) return
     try {
       await fetch(`/api/ideas/${confirmDeleteId}`, { method:'DELETE' })
-      notify('Ideia excluída','Deletada do banco de dados.')
+      notify('Idea deleted','Deleted from the database.')
       setConfirmDeleteId(null)
       fetchAll()
-    } catch (e) { notify('Erro', e.message, 'warn') }
+    } catch (e) { notify('Error', e.message, 'warn') }
   }
 
   return (
     <Shell notify={notify}>
       <ToastHost toasts={toasts} />
       <div className="page-head">
-        <div><h1>Ideias</h1><p className="sub">Gerenciamento de ideias, roteiros e prazos para os canais.</p></div>
-        <button className="btn btn-primary" onClick={openCreate}><I.plus /> New Idea</button>
+        <div><h1>Ideas</h1><p className="sub">Manage ideas, scripts, and deadlines for your channels.</p></div>
+        <button className="btn btn-primary" onClick={openCreate}><I.plus /> New idea</button>
       </div>
 
       <div style={{display:'flex',gap:8,marginBottom:16,alignItems:'flex-start',flexWrap:'wrap'}}>
-        <div style={{minWidth:'0',flex:'1 1 220px'}}><div className="form-section-label" style={{marginBottom:6}}>Canal</div><PillSelect headerLabel="Qualquer canal" items={[{v:'',l:'Todos os canais'},...channels.map(c=>({v:c.id,l:(c.name||'').slice(0,38)}))]} selectedLabel={channelFilter} onChange={v=>{ setChannelFilter(v); fetchAll({ channelId:v }) }} ariaLabel="Filtrar por canal"/></div>
-        <div style={{minWidth:'0',flex:'1 1 180px'}}><div className="form-section-label" style={{marginBottom:6}}>Status</div><PillSelect headerLabel="Qualquer status" items={[{v:'',l:'Qualquer status'},...COLS.map((c,i)=>({v:c,l:COL_LABELS[i]}))]} selectedLabel={statusFilter} onChange={v=>{ setStatusFilter(v); fetchAll({ status:v }) }} ariaLabel="Filtrar por status"/></div>
-      <div style={{minWidth:'0',flex:'1 1 180px'}}><div className="form-section-label" style={{marginBottom:6}}>Prioridade</div><PillSelect headerLabel="Qualquer prioridade" items={[{v:'',l:'Qualquer prioridade'},...PRIORITY.map(p=>({v:p.v,l:p.l}))]} selectedLabel={priorityFilter} onChange={v=>{ setPriorityFilter(v); fetchAll({ priority:v }) }} ariaLabel="Filtrar por prioridade"/></div>
+        <div style={{minWidth:'0',flex:'1 1 220px'}}><div className="form-section-label" style={{marginBottom:6}}>Channel</div><PillSelect headerLabel="Any channel" items={[{v:'',l:'All channels'},...channels.map(c=>({v:c.id,l:(c.name||'').slice(0,38)}))]} selectedLabel={channelFilter} onChange={v=>{ setChannelFilter(v); fetchAll({ channelId:v }) }} ariaLabel="Filter by channel"/></div>
+        <div style={{minWidth:'0',flex:'1 1 180px'}}><div className="form-section-label" style={{marginBottom:6}}>Status</div><PillSelect headerLabel="Any status" items={[{v:'',l:'Any status'},...COLS.map((c,i)=>({v:c,l:COL_LABELS[i]}))]} selectedLabel={statusFilter} onChange={v=>{ setStatusFilter(v); fetchAll({ status:v }) }} ariaLabel="Filter by status"/></div>
+      <div style={{minWidth:'0',flex:'1 1 180px'}}><div className="form-section-label" style={{marginBottom:6}}>Priority</div><PillSelect headerLabel="Any priority" items={[{v:'',l:'Any priority'},...PRIORITY.map(p=>({v:p.v,l:p.l}))]} selectedLabel={priorityFilter} onChange={v=>{ setPriorityFilter(v); fetchAll({ priority:v }) }} ariaLabel="Filter by priority"/></div>
       </div>
 
-      {loading && <div className="card" style={{ textAlign:'center', color:'var(--txt2)', marginBottom:16 }}><span className="spin" /> Carregando ideias…</div>}
+      {loading && <div className="card" style={{ textAlign:'center', color:'var(--txt2)', marginBottom:16 }}><span className="spin" /> Loading ideas…</div>}
 
       <div className="kanban">
         {COLS.map((col, idx)=> (
@@ -125,21 +125,21 @@ export default function Ideias() {
             {ideias.filter(i=>i.status===col).map(i=>(
               <article className="idea" key={i.id} draggable onDragStart={e=>e.dataTransfer.setData('text/plain', i.id)}>
                 <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', gap:10 }}>
-                  <a href={i.channel?.youtubeUrl||'#'} target="_blank" rel="noopener noreferrer" style={{ fontSize:13, fontWeight:700, textDecoration:'none' }}>{i.channel?.name || 'Sem canal'}</a>
-                  <button className="icon-btn" aria-label="Editar" title="Editar" onClick={(e)=>{ e.preventDefault(); openEdit(i) }}><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" width="15" height="15"><path d="M19 12H5a2 2 0 0 0-2 2v7a3 3 0 1 0 3 3h9.5l3-3L19 12z" /></svg></button>
-                  <button className="icon-btn" aria-label="Excluir" title="Excluir" onClick={(e)=>{ e.preventDefault(); setConfirmDeleteId(i.id) }}><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" width="15" height="15"><path d="M19 7m-2 0c-2.385 0-4 1.654-4 4s1.615 4 4 4 4-1.654 4-4-1.615-4-4-4zm-4 6H5c-1.103 0-2-.897-2-2s.897-2 2-2h14c1.103 0 2 .897 2 2s-.897 2-2 2z" /></svg></button>
+                  <a href={i.channel?.youtubeUrl||'#'} target="_blank" rel="noopener noreferrer" style={{ fontSize:13, fontWeight:700, textDecoration:'none' }}>{i.channel?.name || 'No channel'}</a>
+                  <button className="icon-btn" aria-label="Edit" title="Edit" onClick={(e)=>{ e.preventDefault(); openEdit(i) }}><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" width="15" height="15"><path d="M19 12H5a2 2 0 0 0-2 2v7a3 3 0 1 0 3 3h9.5l3-3L19 12z" /></svg></button>
+                  <button className="icon-btn" aria-label="Delete" title="Delete" onClick={(e)=>{ e.preventDefault(); setConfirmDeleteId(i.id) }}><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" width="15" height="15"><path d="M19 7m-2 0c-2.385 0-4 1.654-4 4s1.615 4 4 4 4-1.654 4-4-1.615-4-4-4zm-4 6H5c-1.103 0-2-.897-2-2s.897-2 2-2h14c1.103 0 2 .897 2 2s-.897 2-2 2z" /></svg></button>
                 </div>
                 <b style={{ display:'block', fontSize:13, marginTop:8, lineHeight:1.2 }}>{i.title}</b>
-                {i.script && <div className="mini green" style={{ marginTop:8 }}>Cópia do roteiro</div>}
+                {i.script && <div className="mini green" style={{ marginTop:8 }}>Script available</div>}
                 <div className="meta" style={{ marginTop:6 }}>
-                  {i.priority==='baixa' && <span className="mini red">Baixa</span>}
-                  {i.priority==='media' && <span className="mini lime">Média</span>}
-                  {i.priority==='alta' && <span className="mini amber">Alta</span>}
+                  {i.priority==='baixa' && <span className="mini red">Low</span>}
+                  {i.priority==='media' && <span className="mini lime">Medium</span>}
+                  {i.priority==='alta' && <span className="mini amber">High</span>}
                   {i.dueDate && <span className="mini">{fmtDate(i.dueDate.toISOString())}</span>}
                 </div>
                 <div style={{ display:'flex', gap:6, marginTop:8 }}>
-                  <button className="btn" type="button" disabled={col===COLS[0]} onClick={()=>moveCard(i.id, COLS[COLS.indexOf(col)-1])}>← voltar</button>
-                  <button className="btn" type="button" disabled={col===COLS[COLS.length-1]} onClick={()=>moveCard(i.id, COLS[COLS.indexOf(col)+1])}>avançar →</button>
+                  <button className="btn" type="button" disabled={col===COLS[0]} onClick={()=>moveCard(i.id, COLS[COLS.indexOf(col)-1])}>← back</button>
+                  <button className="btn" type="button" disabled={col===COLS[COLS.length-1]} onClick={()=>moveCard(i.id, COLS[COLS.indexOf(col)+1])}>Next</button>
                 </div>
               </article>
             ))}
@@ -150,11 +150,11 @@ export default function Ideias() {
       {confirmDeleteId && (
         <div className="modal-bg" style={{ display:'flex', alignItems:'center' }} onClick={()=>setConfirmDeleteId(null)}>
           <div className="modal" onClick={e=>e.stopPropagation()} style={{ maxWidth:420 }}>
-            <h3 style={{ fontSize:16, fontWeight:700 }}>Excluir ideia?</h3>
-            <p className="small dim" style={{ margin:14 }}>Esta ação não pode ser desfeita. A ideia será removida permanentemente.</p>
+            <h3 style={{ fontSize:16, fontWeight:700 }}>Delete idea?</h3>
+            <p className="small dim" style={{ margin:14 }}>This action cannot be undone. The idea will be permanently removed.</p>
             <div style={{ display:'flex', gap:10, justifyContent:'flex-end', marginTop:16 }}>
-              <button className="btn btn-ghost" onClick={()=>setConfirmDeleteId(null)}>Cancelar</button>
-              <button className="btn" style={{ background:'#2a2a2a' }} onClick={deleteConfirm}>Excluir</button>
+              <button className="btn btn-ghost" onClick={()=>setConfirmDeleteId(null)}>Cancel</button>
+              <button className="btn" style={{ background:'#2a2a2a' }} onClick={deleteConfirm}>Delete</button>
             </div>
           </div>
         </div>
@@ -164,8 +164,8 @@ export default function Ideias() {
         <div className="modal-bg" style={{ display:'flex', alignItems:'center' }} onClick={closeForm}>
           <div className="modal" onClick={e=>e.stopPropagation()} style={{ maxWidth:580 }}>
             <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:18 }}>
-              <h3>{editingId ? 'Editar ideia' : 'New Idea'}</h3>
-              <button className="icon-btn" aria-label="Fechar" onClick={closeForm}><I.x /></button>
+              <h3>{editingId ? 'Edit idea' : 'New idea'}</h3>
+              <button className="icon-btn" aria-label="Close" onClick={closeForm}><I.x /></button>
             </div>
             <IdeaForm form={form} channels={channels} editingId={editingId} onChange={set} onClose={closeForm} onSubmit={saveForm} />
           </div>

@@ -4,7 +4,7 @@ import { ok, fail, readJson, text, dateOrNull, safeHandler } from '@/lib/api'
 import { publishPublication } from '@/lib/publications'
 import { requiredString, optionalString, enumValue, maxLength } from '@/lib/validators'
 
-const STATUSES = ['scheduled', 'publishing', 'published', 'failed', 'cancelled']
+const STATUSES = ['scheduled', 'publishing', 'published', 'simulated', 'failed', 'cancelled', 'needs_auth']
 const FREQUENCIES = ['once', 'daily', 'weekly', 'monthly']
 
 export const GET = safeHandler(async (req, { params }) => {
@@ -26,8 +26,22 @@ export const PUT = safeHandler(async (req, { params }) => {
 
   if (action === 'publish') {
     const result = await publishPublication(params.id)
+    if (result.needsAuth) return fail(result.error, 409, { code: 'AUTH_REQUIRED', publication: result.publication })
+    if (result.retry) return ok({ publication: result.publication, retry: true, simulated: false, message: result.message || 'Falha transitória: próxima tentativa automática em breve.' })
     if (result.error) return fail(result.error, 502, { publication: result.publication })
     return ok({ publication: result.publication, simulated: result.simulated, message: result.message })
+  }
+
+  if (action === 'retry') {
+    // Repõe na fila: agendados/needs_auth/failed voltam a 'scheduled' com retry imediato.
+    if (existing.status === 'published') return fail('Este agendamento já foi publicado.', 409)
+    if (existing.status === 'cancelled') return fail('Agendamento cancelado não pode ser retomado. Crie um novo agendamento.', 409)
+    const publication = await prisma.publication.update({
+      where: { id: params.id },
+      data: { status: 'scheduled', nextRetryAt: new Date(), error: null, progress: null },
+      include: { video: true, channel: true },
+    })
+    return ok({ ...publication, message: 'Agendamento reposto na fila para nova tentativa.' })
   }
 
   if (action === 'cancel') {

@@ -1,22 +1,14 @@
 import './globals.css'
 import './system.css'
 import './ops-ui.css'
-import { Plus_Jakarta_Sans } from 'next/font/google'
+import './design-system.css'
 
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800'],
-  variable: '--jakarta',
-  display: 'swap',
-  fallback: ['Arial', 'sans-serif'],
-})
-
-export const metadata = { title: 'Crouton Alpha · Dark Channels SaaS', description: 'Gerencie, produza e escale canais dark.' }
+export const metadata = { title: 'Crouton Alpha · Dark Channels SaaS', description: 'Manage, produce and scale dark channels.' }
 
 export default function RootLayout({ children }){
   return (
-    <html lang="pt-BR" className={jakarta.variable}>
-      <body className={jakarta.className}>{children}</body>
+    <html lang="en">
+      <body style={{fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif'}}>{children}</body>
     </html>
   )
 }

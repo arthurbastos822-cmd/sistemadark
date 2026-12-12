@@ -76,7 +76,7 @@ export const GET = safeHandler(async req => {
 
   const agents = await prisma.aiAgent.findMany({
     where,
-    include: { channel: true, _count: { select: { conversations: true } } },
+    include: { channel: true, avatars: true, _count: { select: { conversations: true } } },
     orderBy: sort === 'name' ? { name: order } : { [sort]: order },
     take,
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : { skip: (page - 1) * limit }),

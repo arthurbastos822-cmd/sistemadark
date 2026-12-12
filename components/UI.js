@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 export function ToastHost({ toasts }){
   return (
-    <div className="toast-wrap" role="region" aria-live="polite" aria-label="Notificações">
+    <div className="toast-wrap" role="region" aria-live="polite" aria-label="Notifications">
       {toasts.map(t=>(
         <div key={t.id} className={`toast ${t.kind==='warn'?'warn':''}`} role="status" aria-live="polite">
           <b>{t.title}</b>{t.msg&&<span>{t.msg}</span>}
@@ -13,7 +13,7 @@ export function ToastHost({ toasts }){
   )
 }
 
-export function Chart({ data, labels, title = 'Gráfico' }){
+export function Chart({ data, labels, title = 'Chart' }){
   if(!data || !data.length) return null
   const max = Math.max(...data, 1)
   const chartId = useRef(`chart-${Math.random().toString(36).slice(2)}`).current
@@ -21,7 +21,7 @@ export function Chart({ data, labels, title = 'Gráfico' }){
     <div className="chart" role="img" aria-labelledby={`${chartId}-title`} aria-describedby={`${chartId}-desc`}>
       <div id={`${chartId}-title`} className="sr-only">{title}</div>
       <div id={`${chartId}-desc`} className="sr-only">
-        {`Gráfico de barras com ${data.length} pontos de dados. Valores: ${data.map((v,i)=> `${labels?.[i] || `Ponto ${i+1}`}: ${v}`).join(', ')}`}
+        {`Bar chart with ${data.length} data points. Values: ${data.map((v,i)=> `${labels?.[i] || `Point ${i+1}`}: ${v}`).join(', ')}`}
       </div>
       <svg viewBox="0 0 60 130" preserveAspectRatio="none" style={{ position:'absolute', inset:0, width:'100%', height:'100%' }} aria-hidden="true">
         <line x1="4" y1="20" x2="56" y2="20" stroke="#242424" strokeWidth=".6" />
@@ -123,7 +123,7 @@ export function Modal({ open, onClose, title, children }){
       >
         <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:18 }}>
           <h3 id="modal-title">{title}</h3>
-          <button className="icon-btn" onClick={onClose} aria-label="Fechar">✕</button>
+          <button className="icon-btn" onClick={onClose} aria-label="Close">✕</button>
         </div>
         {children}
       </div>

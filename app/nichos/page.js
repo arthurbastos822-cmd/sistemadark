@@ -30,7 +30,7 @@ function fmtDate(iso) {
   if (!iso) return '—'
   const d = new Date(iso)
   if (!isFinite(d.getTime())) return '—'
-  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })
+  return d.toLocaleDateString('en-US', { day: '2-digit', month: '2-digit', year: 'numeric' })
 }
 
 function timeAgo(iso) {
@@ -38,23 +38,23 @@ function timeAgo(iso) {
   const ts = new Date(iso).getTime()
   if (!isFinite(ts)) return '—'
   const sec = Math.floor((Date.now() - ts) / 1000)
-  if (sec < 60) return 'há ' + Math.max(sec, 0) + ' s'
+  if (sec < 60) return '' + Math.max(sec, 0) + ' s'
   const min = Math.floor(sec / 60)
-  if (min < 60) return 'há ' + min + ' min'
+  if (min < 60) return '' + min + ' min'
   const hr = Math.floor(min / 60)
-  if (hr < 24) return 'há ' + hr + (hr === 1 ? ' hora' : ' horas')
+  if (hr < 24) return '' + hr + (hr === 1 ? ' hour' : ' hours')
   const day = Math.floor(hr / 24)
-  if (day < 7) return 'há ' + day + (day === 1 ? ' dia' : ' dias')
+  if (day < 7) return '' + day + (day === 1 ? ' dia' : ' days')
   if (day < 30) {
     const sem = Math.floor(day / 7)
-    return 'há ' + sem + (sem === 1 ? ' semana' : ' semanas')
+    return '' + sem + (sem === 1 ? ' semana' : ' semanas')
   }
   if (day < 365) {
     const mon = Math.floor(day / 30)
-    return 'há ' + mon + (mon === 1 ? ' mês' : ' meses')
+    return '' + mon + (mon === 1 ? ' mês' : ' meses')
   }
   const ano = Math.floor(day / 365)
-  return 'há ' + ano + (ano === 1 ? ' ano' : ' anos')
+  return '' + ano + (ano === 1 ? ' ano' : ' anos')
 }
 
 const DAY_MS = 86400000
@@ -62,16 +62,16 @@ const FAV_KEY = 'crouton:favoritos'
 
 const CATS = [
   { key: 'explodindo', label: 'Explodindo Agora', emoji: '🔥' },
-  { key: 'subindo', label: 'Subindo Rápido', emoji: '📈' },
-  { key: 'atracao', label: 'Alta Tração', emoji: '🚀' },
+  { key: 'subindo', label: 'Rising Fast', emoji: '📈' },
+  { key: 'atracao', label: 'High Traction', emoji: '🚀' },
   { key: 'potencial', label: 'Potencial Forte', emoji: '🌱' },
-  { key: 'recente', label: 'Tração Recente', emoji: '📊' },
+  { key: 'recente', label: 'Recent Traction', emoji: '📊' },
   { key: 'outliers', label: 'Outliers', emoji: '⚡' },
-  { key: 'novos', label: 'Vídeos Novos', emoji: '✨' },
+  { key: 'novos', label: 'New videos', emoji: '✨' },
 ]
 
-/* Métricas calculáveis: média histórica views/dia (views ÷ idade em dias).
-   NÃO é velocidade atual de crescimento — sem histórico temporal da API. */
+/* Metrics calculáveis: média histórica views/dia (views ÷ idade em days).
+   This is not current growth speed — the API provides no time-series history. */
 function idadeDias(v) {
   if (!v.pubTs) return null
   const d = (Date.now() - v.pubTs) / DAY_MS
@@ -121,15 +121,15 @@ function catPredicate(key, v, ctx) {
 
 const EMPTY_ADV = { minViews: '', maxViews: '', minLikes: '', minDur: '', maxDur: '', pub: '', canal: '' }
 
-export default function Nichos() {
+export default function Niches() {
   const [toasts, setToasts] = useState([])
   const notify = useToast(toasts, setToasts)
   const [query, setQuery] = useState('')
-  const [idioma, setIdioma] = useState('pt-BR')
+  const [idioma, setLanguage] = useState('pt-BR')
   const [regiao, setRegiao] = useState('BR')
   const [loading, setLoading] = useState(false)
   const [live, setLive] = useState(null)
-  const [erro, setErro] = useState('')
+  const [erro, setError] = useState('')
   const [loadingMore, setLoadingMore] = useState(false)
   const [selectedChannel, setSelectedChannel] = useState(null)
 
@@ -234,20 +234,20 @@ export default function Nichos() {
 
   const buscar = async (e) => {
     e?.preventDefault()
-    if (!query.trim()) { notify('Atenção', 'Digite um termo para pesquisar no YouTube.', 'warn'); return }
-    setLoading(true); setErro(''); setLive(null)
+    if (!query.trim()) { notify('Attention', 'Enter a term to search YouTube.', 'warn'); return }
+    setLoading(true); setError(''); setLive(null)
     try {
-      const res = await fetch('/api/nichos?query=' + encodeURIComponent(query.trim()) + '&language=' + idioma + '&region=' + regiao)
+      const res = await fetch('/api/niches?query=' + encodeURIComponent(query.trim()) + '&language=' + idioma + '&region=' + regiao)
       if (!res.ok) {
         const err = await res.json().catch(() => ({ error: res.statusText }))
-        throw new Error(err.error || 'Falha na pesquisa')
+        throw new Error(err.error || 'Search failed')
       }
       const data = await res.json()
       setLive(data)
-      notify('Resultado obtido', `${data.totals?.channels || 0} canais · ${data.totals?.videos || 0} vídeos encontrados`)
+      notify('Results loaded', `${data.totals?.channels || 0} channels · ${data.totals?.videos || 0} videos found`)
     } catch (err) {
-      setErro(err.message)
-      notify('Erro', err.message, 'warn')
+      setError(err.message)
+      notify('Error', err.message, 'warn')
     } finally { setLoading(false) }
   }
 
@@ -255,12 +255,12 @@ export default function Nichos() {
     setSelectedChannel({ id: channelId, name: channelName })
     setLoadingAnalysis(true)
     try {
-      const res = await fetch('/api/nichos/channel?id=' + encodeURIComponent(channelId))
-      if (!res.ok) throw new Error('Não foi possível analisar o canal.')
+      const res = await fetch('/api/niches/channel?id=' + encodeURIComponent(channelId))
+      if (!res.ok) throw new Error('Unable to analyze the channel.')
       const items = await res.json()
       setChannelAnalysis(items)
     } catch (err) {
-      notify('Erro', err.message, 'warn')
+      notify('Error', err.message, 'warn')
     } finally { setLoadingAnalysis(false) }
   }
 
@@ -271,10 +271,10 @@ export default function Nichos() {
     if (!channelsToken && !videosToken) return
     setLoadingMore(true)
     try {
-      const res = await fetch('/api/nichos?query=' + encodeURIComponent(query.trim()) + '&language=' + idioma + '&region=' + regiao + '&channelsToken=' + (channelsToken || '') + '&videosToken=' + (videosToken || ''))
+      const res = await fetch('/api/niches?query=' + encodeURIComponent(query.trim()) + '&language=' + idioma + '&region=' + regiao + '&channelsToken=' + (channelsToken || '') + '&videosToken=' + (videosToken || ''))
       if (!res.ok) {
         const err = await res.json().catch(() => ({ error: res.statusText }))
-        throw new Error(err.error || 'Falha ao carregar mais')
+        throw new Error(err.error || 'Unable to load more')
       }
       const data = await res.json()
       setLive(prev => {
@@ -296,7 +296,7 @@ export default function Nichos() {
         }
       })
     } catch (err) {
-      notify('Erro', err.message, 'warn')
+      notify('Error', err.message, 'warn')
     } finally { setLoadingMore(false) }
   }
 
@@ -315,7 +315,7 @@ export default function Nichos() {
       setFavStore(store)
       notify(idx >= 0 ? 'Removido dos favoritos' : 'Salvo nos favoritos', v.title || id)
     } catch {
-      notify('Erro', 'Não foi possível salvar o favorito.', 'warn')
+      notify('Error', 'Unable to save favorite.', 'warn')
     }
   }
 
@@ -329,41 +329,41 @@ export default function Nichos() {
       <div className="page-head" style={{ flexWrap: 'wrap', gap: 14 }}>
         <div>
           <h1>Niche Finder</h1>
-          <p className="sub">Exploração de vídeos e oportunidades de conteúdo no YouTube</p>
+          <p className="sub">YouTube video exploration and content opportunities</p>
         </div>
       </div>
 
-      <form onSubmit={buscar} className="card" style={{ marginBottom: 16, display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'flex-end' }}>
+      <form onSubmit={buscar} className="card" style={{ marginBottom: 16, display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'flex-end' }} aria-label="Niche search">
         <div style={{ flex: '1 1 260px' }}>
-          <label style={{ fontSize: 12, color: 'var(--txt2)' }}>Palavra-chave (YouTube Data API v3)</label>
-          <input className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Ex.: true crime, terror, investigação…" />
+          <label htmlFor="niches-query" style={{ fontSize: 12, color: 'var(--txt2)' }}>Keyword (YouTube Data API v3)</label>
+          <input id="niches-query" className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Ex.: true crime, terror, investigation" />
         </div>
         <div style={{ flex: '0 1 150px' }}>
-          <label style={{ fontSize: 12, color: 'var(--txt2)' }}>Idioma</label>
-          <select className="input" value={idioma} onChange={(e) => setIdioma(e.target.value)}>
+          <label htmlFor="niches-idioma" style={{ fontSize: 12, color: 'var(--txt2)' }}>Language</label>
+          <select id="niches-idioma" className="input" value={idioma} onChange={(e) => setLanguage(e.target.value)}>
             {['pt-BR', 'en-US', 'es', 'fr', 'de'].map((l) => <option key={l} value={l}>{l}</option>)}
           </select>
         </div>
         <div style={{ flex: '0 1 120px' }}>
-          <label style={{ fontSize: 12, color: 'var(--txt2)' }}>Região</label>
-          <select className="input" value={regiao} onChange={(e) => setRegiao(e.target.value)}>
+          <label htmlFor="niches-regiao" style={{ fontSize: 12, color: 'var(--txt2)' }}>Region</label>
+          <select id="niches-regiao" className="input" value={regiao} onChange={(e) => setRegiao(e.target.value)}>
             {['BR', 'US', 'PT', 'ES', 'FR', 'DE', 'MX'].map((r) => <option key={r} value={r}>{r}</option>)}
           </select>
         </div>
         <button className="btn btn-primary" disabled={loading} style={{ alignSelf: 'stretch', minWidth: 120 }}>
-          {loading ? 'Pesquisando…' : <><I.search /> Pesquisar</>}
+          {loading ? 'Searching…' : <><I.search /> Search</>}
         </button>
       </form>
 
-      {erro && <div className="card" style={{ borderColor: '#7f1d1d', background: '#1f1013', color: '#fca5a5', marginBottom: 16 }}>{erro}</div>}
+      {erro && <div className="card" role="alert" style={{ borderColor: '#7f1d1d', background: '#1f1013', color: '#fca5a5', marginBottom: 16 }}>{erro}</div>}
 
-      {loading && <div className="card" style={{ textAlign: 'center', color: 'var(--txt2)', marginBottom: 16 }}><span className="spin" /> Carregando vídeos reais do YouTube…</div>}
+      {loading && <div className="card" role="status" style={{ textAlign: 'center', color: 'var(--txt2)', marginBottom: 16 }}><span className="spin" /> Loading videos reais do YouTube…</div>}
 
       {live && (
         <div style={{ marginBottom: 20 }}>
           <div className="refine-section">
             <div className="dim" style={{ fontSize: 10, color: 'var(--txt3)', textTransform: 'uppercase', letterSpacing: '.06em', marginBottom: 8, textAlign: 'center' }}>Descoberta inteligente</div>
-            <div className="cat-bar" role="tablist" aria-label="Categorias inteligentes">
+            <div className="cat-bar" role="tablist" aria-label="Categorys inteligentes">
               {CATS.map((c) => {
                 const count = base.filter((v) => catPredicate(c.key, v, ctx)).length
                 return (
@@ -371,6 +371,7 @@ export default function Nichos() {
                     key={c.key}
                     role="tab"
                     aria-selected={catKey === c.key}
+                    tabIndex={catKey === c.key ? 0 : -1}
                     className={`cat-chip ${catKey === c.key ? 'on' : ''}`}
                     onClick={() => setCatKey(catKey === c.key ? '' : c.key)}
                     type="button"
@@ -384,93 +385,93 @@ export default function Nichos() {
           </div>
 
           <div className="refine-section">
-            <div className="refine-title">Refinamento</div>
+            <div className="refine-title">Refinement</div>
             <div className="refine-row">
               <div className="refine-item">
-                <label style={{ fontSize: 10, color: 'var(--txt3)', letterSpacing: '.02em', display: 'block' }}>Buscar</label>
-                <input className="input" style={{ maxWidth: 260 }} value={buscaLocal} onChange={(e) => setBuscaLocal(e.target.value)} placeholder="Título ou canal…" />
+                              <label htmlFor="niches-buscar-local" style={{ fontSize: 10, color: 'var(--txt3)', letterSpacing: '.02em', display: 'block' }}>Search</label>
+                              <input id="niches-buscar-local" className="input" style={{ maxWidth: 260 }} value={buscaLocal} onChange={(e) => setBuscaLocal(e.target.value)} placeholder="Title or channel…" aria-label="Search locally by title or channel" />
               </div>
               <div className="refine-item">
-                <label style={{ fontSize: 10, color: 'var(--txt3)', letterSpacing: '.02em', display: 'block' }}>Favoritos</label>
+                <label style={{ fontSize: 10, color: 'var(--txt3)', letterSpacing: '.02em', display: 'block' }}>Favorites</label>
                 <button className="pill btn-ghost" type="button" onClick={() => setFavOnly(!favOnly)}>♥ {favIds.length}</button>
               </div>
               <div className="refine-item">
-                <label style={{ fontSize: 10, color: 'var(--txt3)', letterSpacing: '.02em', display: 'block' }}>Filtros avançados</label>
-                <button className={`pill ${advOpen ? 'on' : ''}`} type="button" onClick={() => setAdvOpen(!advOpen)}>Avançado{advCount ? ` (${advCount})` : ''}</button>
+                <label style={{ fontSize: 10, color: 'var(--txt3)', letterSpacing: '.02em', display: 'block' }}>Advanced filters</label>
+                <button className={`pill ${advOpen ? 'on' : ''}`} type="button" onClick={() => setAdvOpen(!advOpen)}>Advanced{advCount ? ` (${advCount})` : ''}</button>
               </div>
             </div>
             <div className="refine-row">
               <div className="refine-item" style={{ flex: '1 1 160px' }}>
-                <label style={{ fontSize: 10, color: 'var(--txt3)', letterSpacing: '.02em', display: 'block' }}>Ordenar</label>
-                <select className="input refine-select" value={ordenacao} onChange={(e) => setOrdenacao(e.target.value)}>
-                  <option value="popular">Mais visualizados</option>
-                  <option value="recent">Mais recentes</option>
-                  <option value="liked">Mais curtidos</option>
-                </select>
-              </div>
-              <div className="refine-item" style={{ flex: '1 1 160px' }}>
-                <label style={{ fontSize: 10, color: 'var(--txt3)', letterSpacing: '.02em', display: 'block' }}>Período</label>
-                <select className="input refine-select" value={periodo} onChange={(e) => setPeriodo(e.target.value)}>
-                  <option value="qualquer">Qualquer</option>
-                  <option value="7d">Últimos 7 dias</option>
-                  <option value="30d">Últimos 30 dias</option>
-                  <option value="90d">Últimos 90 dias</option>
-                </select>
-              </div>
-              <div className="refine-item" style={{ flex: '1 1 160px' }}>
-                <label style={{ fontSize: 10, color: 'var(--txt3)', letterSpacing: '.02em', display: 'block' }}>Formato</label>
-                <select className="input refine-select" value={formato} onChange={(e) => setFormato(e.target.value)}>
-                  <option value="todos">Todos</option>
-                  <option value="long">Longos (mais de 15 min)</option>
-                  <option value="curto">Curtos</option>
-                  <option value="shorts">Shorts (candidatos ≤ 60s)</option>
-                </select>
-              </div>
+                              <label htmlFor="niches-ordenar" style={{ fontSize: 10, color: 'var(--txt3)', letterSpacing: '.02em', display: 'block' }}>Ordenar</label>
+                              <select id="niches-ordenar" className="input refine-select" value={ordenacao} onChange={(e) => setOrdenacao(e.target.value)}>
+                                <option value="popular">Most viewed</option>
+                                <option value="recent">Most recent</option>
+                                <option value="liked">Most liked</option>
+                              </select>
+                            </div>
+                            <div className="refine-item" style={{ flex: '1 1 160px' }}>
+                              <label htmlFor="niches-periodo" style={{ fontSize: 10, color: 'var(--txt3)', letterSpacing: '.02em', display: 'block' }}>Period</label>
+                              <select id="niches-periodo" className="input refine-select" value={periodo} onChange={(e) => setPeriodo(e.target.value)}>
+                                <option value="any">Any</option>
+                                <option value="7d">Last 7 days</option>
+                                <option value="30d">Last 30 days</option>
+                                <option value="90d">Last 90 days</option>
+                              </select>
+                            </div>
+                            <div className="refine-item" style={{ flex: '1 1 160px' }}>
+                              <label htmlFor="niches-formato" style={{ fontSize: 10, color: 'var(--txt3)', letterSpacing: '.02em', display: 'block' }}>Format</label>
+                              <select id="niches-formato" className="input refine-select" value={formato} onChange={(e) => setFormato(e.target.value)}>
+                                <option value="all">All</option>
+                                <option value="long">Long (&gt;15 min)</option>
+                                <option value="short">Short</option>
+                                <option value="shorts">Shorts (&le; 60s)</option>
+                              </select>
+                            </div>
             </div>
           </div>
 
           <div className="summary-line">
-            <span>Carregados <b>{base.length}</b> · Após filtro <b>{lista.length}</b> · Favoritos <b>{favIds.length}</b></span>
+            <span>Loaded <b>{base.length}</b> · After filtering <b>{lista.length}</b> · Favorites <b>{favIds.length}</b></span>
             <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              {(live.videosToken || live.channelsToken || live.nextPageToken || live.pageToken) && <button className="btn" type="button" disabled={loadingMore} onClick={carregarMais}>{loadingMore ? 'Carregando…' : 'Carregar mais vídeos'}</button>}
-              <span className="summary-hint">Limpar filtros</span>
+              {(live.videosToken || live.channelsToken || live.nextPageToken || live.pageToken) && <button className="btn" type="button" disabled={loadingMore} onClick={carregarMais}>{loadingMore ? 'Loading…' : 'Load more videos'}</button>}
+              <span className="summary-hint">Clear filters</span>
             </span>
           </div>
 
-          <p className="summary-note">Filtros aplicados sobre os vídeos carregados da API — não representam todos os vídeos do YouTube. Categorias são heurísticas sobre médias históricas (visualizações ÷ idade); velocidade atual de crescimento não pode ser afirmada.</p>
+          <p className="summary-note">Filters apply only to videos loaded from the API — they do not represent all YouTube videos. Categories are heuristics based on historical averages (views ÷ age); current growth speed cannot be inferred.</p>
 
           {advOpen && (
             <div className="card adv-panel">
               <div className="adv-grid">
-                <div className="field">
-                  <label>Mín. visualizações</label>
-                  <input className="input" type="number" min="0" value={adv.minViews} onChange={(e) => setAdv({ ...adv, minViews: e.target.value })} placeholder="Ex.: 100000" />
-                </div>
-                <div className="field">
-                  <label>Máx. visualizações</label>
-                  <input className="input" type="number" min="0" value={adv.maxViews} onChange={(e) => setAdv({ ...adv, maxViews: e.target.value })} placeholder="Ex.: 1000000" />
-                </div>
-                <div className="field">
-                  <label>Mín. curtidas</label>
-                  <input className="input" type="number" min="0" value={adv.minLikes} onChange={(e) => setAdv({ ...adv, minLikes: e.target.value })} placeholder="Ex.: 1000" />
-                </div>
-                <div className="field">
-                  <label>Duração mínima (s)</label>
-                  <input className="input" type="number" min="0" value={adv.minDur} onChange={(e) => setAdv({ ...adv, minDur: e.target.value })} placeholder="Ex.: 60" />
-                </div>
-                <div className="field">
-                  <label>Duração máxima (s)</label>
-                  <input className="input" type="number" min="0" value={adv.maxDur} onChange={(e) => setAdv({ ...adv, maxDur: e.target.value })} placeholder="Ex.: 900" />
-                </div>
-                <div className="field">
-                  <label>Publicado desde</label>
-                  <input className="input" type="date" value={adv.pub} onChange={(e) => setAdv({ ...adv, pub: e.target.value })} />
-                </div>
-                <div className="field">
-                  <label>Nome do canal</label>
-                  <input className="input" type="text" value={adv.canal} onChange={(e) => setAdv({ ...adv, canal: e.target.value })} placeholder="Ex.: Canal…" />
-                </div>
-              </div>
+                              <div className="field">
+                                <label htmlFor="adv-min-views">Min. views</label>
+                                <input id="adv-min-views" className="input" type="number" min="0" value={adv.minViews} onChange={(e) => setAdv({ ...adv, minViews: e.target.value })} placeholder="Ex.: 100000" />
+                              </div>
+                              <div className="field">
+                                <label htmlFor="adv-max-views">Max. views</label>
+                                <input id="adv-max-views" className="input" type="number" min="0" value={adv.maxViews} onChange={(e) => setAdv({ ...adv, maxViews: e.target.value })} placeholder="Ex.: 1000000" />
+                              </div>
+                              <div className="field">
+                                <label htmlFor="adv-min-likes">Min. likes</label>
+                                <input id="adv-min-likes" className="input" type="number" min="0" value={adv.minLikes} onChange={(e) => setAdv({ ...adv, minLikes: e.target.value })} placeholder="Ex.: 1000" />
+                              </div>
+                              <div className="field">
+                                <label htmlFor="adv-min-dur">Minimum duration (s)</label>
+                                <input id="adv-min-dur" className="input" type="number" min="0" value={adv.minDur} onChange={(e) => setAdv({ ...adv, minDur: e.target.value })} placeholder="Ex.: 60" />
+                              </div>
+                              <div className="field">
+                                <label htmlFor="adv-max-dur">Maximum duration (s)</label>
+                                <input id="adv-max-dur" className="input" type="number" min="0" value={adv.maxDur} onChange={(e) => setAdv({ ...adv, maxDur: e.target.value })} placeholder="Ex.: 900" />
+                              </div>
+                              <div className="field">
+                                <label htmlFor="adv-pub">Published desde</label>
+                                <input id="adv-pub" className="input" type="date" value={adv.pub} onChange={(e) => setAdv({ ...adv, pub: e.target.value })} />
+                              </div>
+                              <div className="field">
+                                <label htmlFor="adv-canal">Channel name</label>
+                                <input id="adv-canal" className="input" type="text" value={adv.canal} onChange={(e) => setAdv({ ...adv, canal: e.target.value })} placeholder="Ex.: Channel…" />
+                              </div>
+                            </div>
               <div style={{ display: 'flex', gap: 8, marginTop: 4, flexWrap: 'wrap', alignItems: 'center' }}>
                 <button className="btn" type="button" onClick={() => setAdvOpen(false)}>Aplicar</button>
                 {advCount > 0 && <span className="badge">{advCount} ativo</span>}
@@ -479,7 +480,7 @@ export default function Nichos() {
           )}
 
           <section>
-            <h3 style={{ fontSize: 14, marginBottom: 8 }}>Vídeos ({lista.length})</h3>
+            <h3 style={{ fontSize: 14, marginBottom: 8 }}>Videos ({lista.length})</h3>
             <div className="grid video-grid">
               {lista.map((v) => {
                 const watchUrl = v.watchUrl || ('https://www.youtube.com/watch?v=' + v.id)
@@ -488,12 +489,12 @@ export default function Nichos() {
                 const isFav = favIds.includes(v.id)
                 return (
                   <article className="video-card" key={v.id}>
-                    <a href={watchUrl} target="_blank" rel="noopener noreferrer" aria-label={'Assistir ' + (v.title || 'vídeo')} className="video-media-link">
+                    <a href={watchUrl} target="_blank" rel="noopener noreferrer" aria-label={'Watch ' + (v.title || 'video')} className="video-media-link">
                       <span className="video-media">
                         {v.thumbnail ? (
-                          <img className="thumb-video" src={v.thumbnail} alt={v.title || 'Thumbnail do vídeo'} loading="lazy" />
+                          <img className="thumb-video" src={v.thumbnail} alt={v.title || 'Video thumbnail'} loading="lazy" />
                         ) : (
-                          <span className="thumb-video thumb-fallback">Sem thumbnail</span>
+                          <span className="thumb-video thumb-fallback">No thumbnail</span>
                         )}
                         <span className="video-duration">{fmtDuration(v.durationSeconds)}</span>
                       </span>
@@ -501,7 +502,7 @@ export default function Nichos() {
                     <button
                       type="button"
                       className={`fav-btn ${isFav ? 'on' : ''}`}
-                      aria-label={isFav ? 'Remover dos favoritos' : 'Salvar nos favoritos'}
+                      aria-label={isFav ? 'Remover dos favoritos' : 'Save nos favoritos'}
                       aria-pressed={isFav}
                       onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleFav(v) }}
                     >
@@ -511,49 +512,49 @@ export default function Nichos() {
                     </button>
                     <div className="video-body">
                       <a href={watchUrl} target="_blank" rel="noopener noreferrer" className="video-title" title={v.title}>
-                        {v.title || 'Sem título'}
+                        {v.title || 'No title'}
                       </a>
                       <div className="video-author">
                         {v.channelAvatar && (
-                          <a href={v.channelUrl || '#'} target="_blank" rel="noopener noreferrer" aria-label={'Canal ' + (v.channelName || '')} onClick={(e) => e.stopPropagation()}>
-                            <img className="channel-avatar" src={v.channelAvatar} alt={v.channelName || 'Avatar do canal'} loading="lazy" />
+                          <a href={v.channelUrl || '#'} target="_blank" rel="noopener noreferrer" aria-label={'Channel ' + (v.channelName || '')} onClick={(e) => e.stopPropagation()}>
+                            <img className="channel-avatar" src={v.channelAvatar} alt={v.channelName || 'Channel avatar'} loading="lazy" />
                           </a>
                         )}
                         <span style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                           {v.channelUrl ? (
                             <a href={v.channelUrl} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
-                              {v.channelName || 'Sem canal'}
+                              {v.channelName || 'No channel'}
                             </a>
                           ) : (
-                            <span className="muted small">Sem canal — indisponível</span>
+                            <span className="muted small">No channel — unavailable</span>
                           )}
                           {isShortCandidate && <span className="badge">Short candidato</span>}
                           {isLong && <span className="badge">Longo</span>}
-                          {v.darkScore >= 70 && <span className="badge" style={{ color: '#fff', borderColor: '#555', background: '#222' }}>Alta relevância dark</span>}
+                          {v.darkScore >= 70 && <span className="badge" style={{ color: '#fff', borderColor: '#555', background: '#222' }}>High dark relevance</span>}
                         </span>
                       </div>
                       <div className="video-meta">
-                        <span>{fmtCount(v.viewCount)} visualizações</span>
+                        <span>{fmtCount(v.viewCount)} views</span>
                         <span className="meta-dot">·</span>
                         <span title={fmtDate(v.publishedAt)}>{timeAgo(v.publishedAt)}</span>
                       </div>
                       <div className="dim small video-stats">
                         {(v.likeCount != null && v.likeCount !== '') && (
-                          <span style={{ display: 'flex', gap: 8, justifyContent: 'space-between' }}><span style={{ color: 'var(--txt2)' }}>Curtidas</span><span>{fmtCount(v.likeCount)}</span></span>
+                          <span style={{ display: 'flex', gap: 8, justifyContent: 'space-between' }}><span style={{ color: 'var(--txt2)' }}>Likes</span><span>{fmtCount(v.likeCount)}</span></span>
                         )}
                         {(v.commentCount != null && v.commentCount !== '') && (
-                          <span style={{ display: 'flex', gap: 8, justifyContent: 'space-between' }}><span style={{ color: 'var(--txt2)' }}>Comentários</span><span>{fmtCount(v.commentCount)}</span></span>
+                          <span style={{ display: 'flex', gap: 8, justifyContent: 'space-between' }}><span style={{ color: 'var(--txt2)' }}>Comments</span><span>{fmtCount(v.commentCount)}</span></span>
                         )}
-                        <span style={{ display: 'flex', gap: 8, justifyContent: 'space-between' }}><span style={{ color: 'var(--txt2)' }}>Publicado em</span><span title={v.publishedAt}>{fmtDate(v.publishedAt)}</span></span>
+                        <span style={{ display: 'flex', gap: 8, justifyContent: 'space-between' }}><span style={{ color: 'var(--txt2)' }}>Published em</span><span title={v.publishedAt}>{fmtDate(v.publishedAt)}</span></span>
                       </div>
-                      <button className="btn" type="button" style={{ width: '100%', justifyContent: 'center', marginTop: 8, fontSize: 12 }} onClick={(e) => { e.preventDefault(); analyzeChannel(v.channelId, v.channelName) }}>Analisar canal</button>
+                      <button className="btn" type="button" style={{ width: '100%', justifyContent: 'center', marginTop: 8, fontSize: 12 }} onClick={(e) => { e.preventDefault(); analyzeChannel(v.channelId, v.channelName) }}>Analyze channel</button>
                     </div>
                   </article>
                 )
               })}
               {!lista.length && base.length > 0 && (
                 <div className="card" style={{ textAlign: 'center', color: 'var(--txt2)', fontSize: 12, gridColumn: '1/-1' }}>
-                  Nenhum vídeo corresponde aos filtros aplicados. Filtros se aplicam apenas aos resultados carregados.
+                  No video matches the selected filters. Filters apply only to loaded results.
                 </div>
               )}
             </div>
@@ -561,7 +562,7 @@ export default function Nichos() {
 
           {channels.length > 0 && (
             <section style={{ marginTop: 20 }}>
-              <h3 style={{ fontSize: 14, marginBottom: 8 }}>Canais</h3>
+              <h3 style={{ fontSize: 14, marginBottom: 8 }}>Channels</h3>
               <div className="grid channel-grid">
                 {channels.map((c) => (
                   <article className="channel-card" key={c.id}>
@@ -570,14 +571,14 @@ export default function Nichos() {
                       <b style={{ display: 'block', marginBottom: 6, fontSize: 14 }}>{c.title || '—'}</b>
                     </a>
                     <div className="dim small" style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 6 }}>
-                      <span style={{ display: 'flex', gap: 8, justifyContent: 'space-between' }}><span style={{ color: 'var(--txt2)' }}>Inscritos</span><span>{c.hiddenSubscriberCount ? 'Oculto' : (c.subscriberCount ? fmtCount(c.subscriberCount) : '—')}</span></span>
-                      <span style={{ display: 'flex', gap: 8, justifyContent: 'space-between' }}><span style={{ color: 'var(--txt2)' }}>Visualizações</span><span>{c.viewCount ? fmtCount(c.viewCount) : '—'}</span></span>
-                      <span style={{ display: 'flex', gap: 8, justifyContent: 'space-between' }}><span style={{ color: 'var(--txt2)' }}>Vídeos</span><span>{c.videoCount ? fmtCount(c.videoCount) : '—'}</span></span>
+                      <span style={{ display: 'flex', gap: 8, justifyContent: 'space-between' }}><span style={{ color: 'var(--txt2)' }}>Subscribers</span><span>{c.hiddenSubscriberCount ? 'Oculto' : (c.subscriberCount ? fmtCount(c.subscriberCount) : '—')}</span></span>
+                      <span style={{ display: 'flex', gap: 8, justifyContent: 'space-between' }}><span style={{ color: 'var(--txt2)' }}>Views</span><span>{c.viewCount ? fmtCount(c.viewCount) : '—'}</span></span>
+                      <span style={{ display: 'flex', gap: 8, justifyContent: 'space-between' }}><span style={{ color: 'var(--txt2)' }}>Videos</span><span>{c.videoCount ? fmtCount(c.videoCount) : '—'}</span></span>
                       <span style={{ minHeight: 24 }}>{(c.description || '').slice(0, 120)}</span>
                     </div>
                     <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-                      <a className="muted small" style={{ fontSize: 11 }} target="_blank" rel="noopener noreferrer" href={c.youtubeUrl}>→ Abrir canal</a>
-                      <button className="btn" type="button" style={{ fontSize: 11, padding: '6px 10px' }} onClick={() => analyzeChannel(c.id, c.title)}>Analisar canal</button>
+                      <a className="muted small" style={{ fontSize: 11 }} target="_blank" rel="noopener noreferrer" href={c.youtubeUrl}><I.external /> Open channel</a>
+                      <button className="btn" type="button" style={{ fontSize: 11, padding: '6px 10px' }} onClick={() => analyzeChannel(c.id, c.title)}>Analyze channel</button>
                     </div>
                   </article>
                 ))}
@@ -587,46 +588,46 @@ export default function Nichos() {
 
           {(selectedChannel || loadingAnalysis) && (
             <section className="card" style={{ marginTop: 20 }}>
-              <h3 style={{ fontSize: 14, marginBottom: 12 }}>Análise do canal{selectedChannel ? `: ${selectedChannel.name}` : ''}</h3>
-              {loadingAnalysis ? <div className="dim"><span className="spin" /> Carregando análise…</div> : channelAnalysis ? (
+              <h3 style={{ fontSize: 14, marginBottom: 12 }}>Channel analysis{selectedChannel ? `: ${selectedChannel.name}` : ''}</h3>
+              {loadingAnalysis ? <div className="dim"><span className="spin" /> Loading analysis…</div> : channelAnalysis ? (
                 <div>
                   <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: 12, marginBottom: 14 }}>
-                    <div className="mini-card">Inscritos<b>{channelAnalysis.subscriberCount ? fmtCount(channelAnalysis.subscriberCount) : '—'}</b></div>
-                    <div className="mini-card">Visualizações totais<b>{channelAnalysis.viewCount ? fmtCount(channelAnalysis.viewCount) : '—'}</b></div>
-                    <div className="mini-card">Vídeos publicados<b>{channelAnalysis.videoCount ? fmtCount(channelAnalysis.videoCount) : '—'}</b></div>
-                    <div className="mini-card">Média por vídeo (amostra)<b>{channelAnalysis.recentAverageViews ? fmtCount(channelAnalysis.recentAverageViews) : '—'}</b></div>
-                    <div className="mini-card">Frequência recente<b>{channelAnalysis.recentFrequencyDays ? channelAnalysis.recentFrequencyDays + ' dias' : '—'}</b></div>
-                    <div className="mini-card">Idade do canal<b>{channelAnalysis.ageDays ? channelAnalysis.ageDays + ' dias' : '—'}</b></div>
-                    <div className="mini-card">Desempenho relativo<b>{channelAnalysis.relPerformance ? Math.round(channelAnalysis.relPerformance * 100) + '%' : '—'}</b></div>
+                    <div className="mini-card">Subscribers<b>{channelAnalysis.subscriberCount ? fmtCount(channelAnalysis.subscriberCount) : '—'}</b></div>
+                    <div className="mini-card">Views totais<b>{channelAnalysis.viewCount ? fmtCount(channelAnalysis.viewCount) : '—'}</b></div>
+                    <div className="mini-card">Published videos<b>{channelAnalysis.videoCount ? fmtCount(channelAnalysis.videoCount) : '—'}</b></div>
+                    <div className="mini-card">Average per video (sample)<b>{channelAnalysis.recentAverageViews ? fmtCount(channelAnalysis.recentAverageViews) : '—'}</b></div>
+                    <div className="mini-card">Recent frequency<b>{channelAnalysis.recentFrequencyDays ? channelAnalysis.recentFrequencyDays + ' days' : '—'}</b></div>
+                    <div className="mini-card">Channel age<b>{channelAnalysis.ageDays ? channelAnalysis.ageDays + ' days' : '—'}</b></div>
+                    <div className="mini-card">Performance relativo<b>{channelAnalysis.relPerformance ? Math.round(channelAnalysis.relPerformance * 100) + '%' : '—'}</b></div>
                   </div>
-                  <h4 style={{ fontSize: 12, marginBottom: 8 }}>Últimos vídeos analisados</h4>
+                  <h4 style={{ fontSize: 12, marginBottom: 8 }}>Last videos analisados</h4>
                   <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: 10 }}>
                     {(channelAnalysis.recentThumbnails || []).map((t, idx) => (
                       <a key={idx} href={t.watchUrl} target="_blank" rel="noopener noreferrer" title={t.title}>
                         <img className="thumb-video" src={t.thumbnail} alt={t.title} loading="lazy" style={{ marginBottom: 6 }} />
                         <div className="dim small" style={{ display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.title}</div>
-                        <div className="dim small">{fmtCount(t.viewCount)} visualizações · {fmtDuration(t.durationSeconds)}</div>
+                        <div className="dim small">{fmtCount(t.viewCount)} views · {fmtDuration(t.durationSeconds)}</div>
                       </a>
                     ))}
                   </div>
                 </div>
-              ) : <div className="dim">Nenhuma análise disponível.</div>}
-              <button className="btn" type="button" style={{ marginTop: 12 }} onClick={() => { setSelectedChannel(null); setChannelAnalysis(null) }}>Fechar</button>
+              ) : <div className="dim">Noa analysis available.</div>}
+              <button className="btn" type="button" style={{ marginTop: 12 }} onClick={() => { setSelectedChannel(null); setChannelAnalysis(null) }}>Close</button>
             </section>
           )}
 
           {favOnly && favoritosVisiveis.length > 0 && (
             <section style={{ marginTop: 20 }}>
-              <h3 style={{ fontSize: 14, marginBottom: 8 }}>Favoritos salvos ({favoritosVisiveis.length})</h3>
+              <h3 style={{ fontSize: 14, marginBottom: 8 }}>Favorites salvos ({favoritosVisiveis.length})</h3>
               <div className="grid video-grid">
                 {favoritosVisiveis.map((v) => {
                   const v2 = filtrar(v)
                   const watchUrl = v2.watchUrl || ('https://www.youtube.com/watch?v=' + v2.id)
                   return (
                     <article className="video-card" key={v2.id}>
-                      <a href={watchUrl} target="_blank" rel="noopener noreferrer" aria-label={'Assistir ' + (v2.title || 'vídeo')} className="video-media-link">
+                      <a href={watchUrl} target="_blank" rel="noopener noreferrer" aria-label={'Watch ' + (v2.title || 'video')} className="video-media-link">
                         <span className="video-media">
-                          {v2.thumbnail ? <img className="thumb-video" src={v2.thumbnail} alt={v2.title || 'Thumbnail do vídeo'} loading="lazy" /> : <span className="thumb-video thumb-fallback">Sem thumbnail</span>}
+                          {v2.thumbnail ? <img className="thumb-video" src={v2.thumbnail} alt={v2.title || 'Video thumbnail'} loading="lazy" /> : <span className="thumb-video thumb-fallback">No thumbnail</span>}
                           <span className="video-duration">{fmtDuration(v2.durationSeconds)}</span>
                         </span>
                       </a>
@@ -634,16 +635,16 @@ export default function Nichos() {
                         <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" width="18" height="18"><path d="M19.5 12.6 12 20l-7.5-7.4A5 5 0 1 1 12 5.8a5 5 0 1 1 7.5 6.8z" /></svg>
                       </button>
                       <div className="video-body">
-                        <a href={watchUrl} target="_blank" rel="noopener noreferrer" className="video-title" title={v2.title}>{v2.title || 'Sem título'}</a>
+                        <a href={watchUrl} target="_blank" rel="noopener noreferrer" className="video-title" title={v2.title}>{v2.title || 'No title'}</a>
                         <div className="video-author">
                           {v2.channelAvatar && <a href={v2.channelUrl || '#'} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}><img className="channel-avatar" src={v2.channelAvatar} alt="" loading="lazy" /></a>}
                           <span style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                            {v2.channelUrl ? <a href={v2.channelUrl} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>{v2.channelName || 'Sem canal'}</a> : <span className="muted small">{v2.channelName || 'Sem canal'}</span>}
+                            {v2.channelUrl ? <a href={v2.channelUrl} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>{v2.channelName || 'No channel'}</a> : <span className="muted small">{v2.channelName || 'No channel'}</span>}
                             {(v2.isShortCandidate || (v2.durationSeconds != null && v2.durationSeconds <= 60)) && <span className="badge">Short candidato</span>}
                             {v2.durationSeconds != null && v2.durationSeconds > 900 && <span className="badge">Longo</span>}
                           </span>
                         </div>
-                        <div className="video-meta"><span>{fmtCount(v2.viewCount)} visualizações</span><span className="meta-dot">·</span><span title={fmtDate(v2.publishedAt)}>{timeAgo(v2.publishedAt)}</span></div>
+                        <div className="video-meta"><span>{fmtCount(v2.viewCount)} views</span><span className="meta-dot">·</span><span title={fmtDate(v2.publishedAt)}>{timeAgo(v2.publishedAt)}</span></div>
                       </div>
                     </article>
                   )
@@ -656,10 +657,10 @@ export default function Nichos() {
 
       {!live && !erro && !loading && (
         <div className="card" style={{ textAlign: 'center', color: 'var(--txt2)' }}>
-          Pesquise por palavra-chave para ver vídeos reais do YouTube.
+          Pesquise por palavra-chave para ver videos reais do YouTube.
           {favIds.length > 0 && (
             <div style={{ marginTop: 12 }}>
-              <button className="pill" type="button" onClick={() => setFavOnly(!favOnly)}>♥ Favoritos ({favIds.length})</button>
+              <button className="pill" type="button" onClick={() => setFavOnly(!favOnly)}>♥ Favorites ({favIds.length})</button>
             </div>
           )}
         </div>

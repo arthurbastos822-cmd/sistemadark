@@ -43,6 +43,13 @@ function requireAuth(req) {
 }
 
 async function runTests() {
+  // These tests delete rows on purpose. Never allow them to run against the
+  // application's real database by accident.
+  const testDatabaseUrl = process.env.TEST_DATABASE_URL
+  if (!testDatabaseUrl) {
+    throw new Error('TEST_DATABASE_URL nÃ£o configurada. Os testes foram interrompidos para proteger o banco real.')
+  }
+  process.env.DATABASE_URL = testDatabaseUrl
   const prisma = new PrismaClient()
   console.log('\n=== FASE 1 - Testes ===\n')
   

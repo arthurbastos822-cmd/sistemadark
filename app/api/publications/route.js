@@ -4,7 +4,7 @@ import { ok, fail, readJson, text, bool, dateOrNull, safeHandler } from '@/lib/a
 import { publishPublication, channelPublishReadiness } from '@/lib/publications'
 import { requiredString, optionalString, positiveInt, paginationParams, validUrl, enumValue, maxLength } from '@/lib/validators'
 
-const STATUSES = ['scheduled', 'publishing', 'published', 'failed', 'cancelled']
+const STATUSES = ['scheduled', 'publishing', 'published', 'simulated', 'failed', 'cancelled', 'needs_auth']
 const FREQUENCIES = ['once', 'daily', 'weekly', 'monthly']
 
 const MAX_LIMIT = 100
@@ -68,6 +68,11 @@ export const POST = safeHandler(async req => {
   const channel = await prisma.channel.findUnique({ where: { id: channelId, userId: user.id } })
   if (!channel) return fail('Canal não encontrado.', 404)
 
+  // Impede publicar no canal errado: o vídeo tem dono (canal de origem).
+  if (video.channelId && video.channelId !== channel.id) {
+    return fail('Este vídeo pertence a outro canal. Selecione o canal de origem do vídeo ou outro vídeo da biblioteca.', 400, { code: 'CHANNEL_MISMATCH' })
+  }
+
   const scheduledAt = dateOrNull(body.scheduledAt)
   const publishNow = bool(body.publishNow)
   const allowSimulation = bool(body.allowSimulation)
@@ -75,6 +80,19 @@ export const POST = safeHandler(async req => {
   if (!publishNow) {
     if (!scheduledAt) return fail('Informe a data e o horário do agendamento.', 400)
     if (scheduledAt.getTime() < Date.now() - 60_000) return fail('A data do agendamento deve estar no futuro.', 400)
+    // Antiduplicidade: mesmo vídeo + canal no mesmo horário (mesmo minuto).
+    const duplicate = await prisma.publication.findFirst({
+      where: {
+        videoId,
+        channelId,
+        status: 'scheduled',
+        scheduledAt: { gte: new Date(scheduledAt.getTime() - 60_000), lte: new Date(scheduledAt.getTime() + 60_000) },
+      },
+      select: { id: true },
+    })
+    if (duplicate) {
+      return fail('Já existe um agendamento deste vídeo neste canal nesse horário.', 409, { code: 'DUPLICATE_SCHEDULE', existingId: duplicate.id })
+    }
   }
 
   // Validar timezone
@@ -106,6 +124,9 @@ export const POST = safeHandler(async req => {
       timezone,
       frequency,
       userId: user.id,
+      videoTitle: video.title,
+      attempts: 0,
+      nextRetryAt: null,
     },
     include: { video: true, channel: true },
   })
@@ -116,6 +137,8 @@ export const POST = safeHandler(async req => {
   }
 
   const result = await publishPublication(publication.id)
+  if (result.needsAuth) return fail(result.error, 409, { code: 'AUTH_REQUIRED', publication: result.publication, retry: false })
+  if (result.retry) return ok({ publication: result.publication, simulated: false, retry: true, message: result.message || 'Falha transitória: próxima tentativa automática em breve.' }, { status: 201 })
   if (result.error) return fail(result.error, 502, { publication: result.publication })
   return ok({ publication: result.publication, simulated: result.simulated, message: result.message }, { status: 201 })
 })

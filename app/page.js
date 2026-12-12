@@ -1,38 +1,38 @@
 'use client'
-import { useEffect, useMemo, useState } from 'react'
+import { useLayoutEffect, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
+import gsap from 'gsap'
 import { Shell } from '@/components/Shell'
 import { ToastHost, useToast } from '@/components/UI'
 import { I } from '@/components/Icons'
 import { summarizeDashboard } from '@/lib/dashboard.mjs'
 import { SectionCard, StatCard, StatusBadge, EmptyState, ErrorState, Skeleton } from '@/components/system'
 
-/* ── pipeline canônico (mesmas chaves de /api/ideas) ─────────────────────── */
-const PIPELINE = [
-  { key: 'ideas', label: 'Ideia', icon: I.idea, hint: 'Temas capturados e ainda não trabalhados.' },
-  { key: 'roteiro', label: 'Roteiro', icon: I.edit, hint: 'Textos em escrita ou revisão de conteúdo.' },
-  { key: 'narracao', label: 'Narração', icon: I.wave, hint: 'Voz sendo gerada em Text to Speech.' },
-  { key: 'edicao', label: 'Edição', icon: I.film, hint: 'Cortes, cenas e montagem final.' },
-  { key: 'revisao', label: 'Revisão', icon: I.checkCircle, hint: 'Aguardando sua aprovação antes de publicar.' },
-  { key: 'publicado', label: 'Publicado', icon: I.upload, hint: 'Concluído e disponível no canal.' },
+/* ── pipeline Cinematic Field: timeline contínuo ciano-viridiano ──────────── */
+const STAGE_ORDER = [
+  { key: 'ideas', label: 'Idea', icon: I.idea, hint: 'Topics captured and not worked yet.', color: '#06d6a0' },
+  { key: 'roteiro', label: 'Script', icon: I.edit, hint: 'Texts being written or reviewed.', color: '#0891b2' },
+  { key: 'narracao', label: 'Voiceover', icon: I.wave, hint: 'Voice being generated with text to speech.', color: '#0e7490' },
+  { key: 'edicao', label: 'Editing', icon: I.film, hint: 'Cuts, scenes, and final assembly.', color: '#109aa2' },
+  { key: 'revisao', label: 'Review', icon: I.checkCircle, hint: 'Waiting for your approval before publishing.', color: '#38bdf8' },
+  { key: 'publicado', label: 'Published', icon: I.upload, hint: 'Complete and available on the channel.', color: '#67e8f9' },
 ]
 
-const STAGE_LABEL = Object.fromEntries(PIPELINE.map(stage => [stage.key, stage.label]))
-const OPEN_STAGES = PIPELINE.filter(stage => stage.key !== 'publicado')
-
-function greeting() {
-  const hour = new Date().getHours()
-  return hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite'
-}
+const STAGE_LABEL = Object.fromEntries(STAGE_ORDER.map(stage => [stage.key, stage.label]))
+const OPEN_STAGES = STAGE_ORDER.filter(stage => stage.key !== 'publicado')
 
 function useCollection(url) {
   const [state, setState] = useState({ status: 'loading', data: [], pagination: null })
   const [reloadKey, setReloadKey] = useState(0)
+
   useEffect(() => {
     const controller = new AbortController()
     setState({ status: 'loading', data: [], pagination: null })
     fetch(url, { signal: controller.signal })
-      .then(response => { if (!response.ok) throw new Error('Falha na consulta'); return response.json() })
+      .then(response => {
+        if (!response.ok) throw new Error('Query failed')
+        return response.json()
+      })
       .then(data => {
         const paginated = !Array.isArray(data) && Array.isArray(data?.items)
         const items = paginated ? data.items : Array.isArray(data) ? data : []
@@ -41,36 +41,51 @@ function useCollection(url) {
       .catch(error => {
         if (error.name !== 'AbortError') setState({ status: 'error', data: [], pagination: null })
       })
+
     return () => controller.abort()
   }, [url, reloadKey])
+
   return { ...state, reload: () => setReloadKey(value => value + 1) }
 }
 
 function relativeDate(value) {
-  if (!value) return 'nunca'
+  if (!value) return 'Never'
   const diff = Date.now() - new Date(value).getTime()
   if (Number.isNaN(diff)) return '—'
   const minutes = Math.round(diff / 60000)
-  if (minutes < 1) return 'agora'
-  if (minutes < 60) return `há ${minutes} min`
+  if (minutes < 1) return 'Just now'
+  if (minutes < 60) return minutes + ' min ago'
   const hours = Math.round(minutes / 60)
-  if (hours < 24) return `há ${hours} h`
+  if (hours < 24) return hours + ' hr ago'
   const days = Math.round(hours / 24)
-  if (days < 30) return `há ${days} ${days === 1 ? 'dia' : 'dias'}`
-  return new Date(value).toLocaleDateString('pt-BR')
+  if (days < 30) return days + (days === 1 ? ' day' : ' days') + ' ago'
+  return new Date(value).toLocaleDateString('en-US')
 }
 
 export default function Dashboard(){
   const [toasts, setToasts] = useState([])
   const notify = useToast(toasts, setToasts)
+  const opsRef = useRef(null)
+
+  /* Entrada orquestrada: os blocos do painel sobem em sequência curta.
+     Só transform/opacity; reduced-motion mantém tudo estático. */
+  useLayoutEffect(() => {
+    const root = opsRef.current
+    if (!root) return undefined
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined
+    const blocks = Array.from(root.children)
+    const tween = gsap.fromTo(blocks,
+      { opacity: 0, y: 14 },
+      { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out', stagger: 0.06, overwrite: true }
+    )
+    return () => { tween.kill() }
+  }, [])
   const channels = useCollection('/api/channels')
   const ideas = useCollection('/api/ideas?limit=100')
   const agents = useCollection('/api/agents?limit=100')
   const videos = useCollection('/api/videos?limit=100')
   const publications = useCollection('/api/publications?limit=100')
   const projects = useCollection('/api/video-projects?limit=100')
-  const [greetingText, setGreetingText] = useState('Olá')
-  useEffect(() => { setGreetingText(greeting()) }, [])
 
   const summary = useMemo(() => summarizeDashboard(channels.data, ideas.data), [channels.data, ideas.data])
   const loading = channels.status === 'loading' || ideas.status === 'loading'
@@ -99,103 +114,128 @@ export default function Dashboard(){
   /* Próximo passo — sempre uma única ação concreta, derivada do estado real. */
   const nextStep = (() => {
     if (channels.status === 'ready' && channels.data.length === 0) {
-      return { tone: 'warn', kicker: 'Comece pelo canal', title: 'Conecte seu primeiro canal', body: 'Ideias, vídeos e publicações ficam vinculados a um canal.', label: 'Ir para Canais', href: '/canais' }
+      return { tone: 'warn', kicker: 'Start with a channel', title: 'Connect your first channel', body: 'Ideas, videos, and publications are linked to a channel.', label: 'Go to Channels', href: '/canais' }
     }
     if (reviewCount > 0) {
-      return { tone: 'warn', kicker: 'Aguardando você', title: `${reviewCount} ${reviewCount === 1 ? 'item precisa' : 'itens precisam'} de revisão`, body: 'Produções prontas esperando aprovação antes de agendar ou publicar.', label: 'Revisar agora', href: '/ideias' }
+      return { tone: 'warn', kicker: 'Waiting for you', title: reviewCount + (reviewCount === 1 ? ' item needs review' : ' items need review'), body: 'Finished work waiting for approval before scheduling or publishing.', label: 'Review now', href: '/ideias' }
     }
     if (ideas.status === 'ready' && openIdeas.length === 0) {
-      return { tone: 'accent', kicker: 'Pipeline vazio', title: 'Crie sua primeira ideia', body: 'Uma ideia percorre roteiro, narração, edição e revisão até a publicação.', label: 'Criar ideia', href: '/ideias' }
+      return { tone: 'accent', kicker: 'Empty pipeline', title: 'Create your first idea', body: 'An idea moves through script, voiceover, editing, and review until publication.', label: 'Create idea', href: '/ideias' }
     }
     if (focusIdea) {
-      return { tone: 'accent', kicker: 'Em andamento', title: `Levar “${focusIdea.title}” adiante`, body: `Parada na etapa de ${(STAGE_LABEL[focusIdea.status] || focusIdea.status).toLowerCase()}.`, label: 'Abrir ideia', href: '/ideias' }
+      return { tone: 'accent', kicker: 'In progress', title: 'Move ' + focusIdea.title + ' forward', body: 'Paused at the ' + (STAGE_ORDER.find(s => s.key === focusIdea.status)?.label || focusIdea.status).toLowerCase() + ' stage.', label: 'Open idea', href: '/ideias' }
     }
-    return { tone: 'accent', kicker: 'Próximo passo', title: 'Planeje a próxima produção', body: 'Escolha um tema no pipeline e avance a etapa atual.', label: 'Abrir pipeline', href: '/ideias' }
+    return { tone: 'accent', kicker: 'Next step', title: 'Plan the next production', body: 'Choose a topic in the pipeline and move it to the next stage.', label: 'Open pipeline', href: '/ideias' }
   })()
+
+  /* ── Pipeline visual: etapa atual + próxima ────────────────────────────── */
+  const pipelineStageMap = useMemo(() => {
+    const map = {}
+    OPEN_STAGES.forEach(s => { map[s.key] = (summary.stages[s.key] || 0) })
+    return map
+  }, [summary.stages])
+
+  const currentStageKey = useMemo(() => {
+    if (!focusIdea) return null
+    return focusIdea.status || 'ideas'
+  }, [focusIdea])
+
+  const nextUpKey = useMemo(() => {
+    const active = OPEN_STAGES.filter(k => k !== 'publicado')
+    const idx = active.findIndex(k => k === currentStageKey)
+    return active[idx + 1] || null
+  }, [currentStageKey])
+
+  /* ── Estado de carregamento por stage ──────────────────────────────────── */
+  const stageLoadings = useMemo(() => {
+    const m = {}
+    OPEN_STAGES.forEach(k => { m[k] = ideas.status === 'loading' })
+    return m
+  }, [ideas.status])
+
+  const stageFailures = useMemo(() => {
+    const m = {}
+    OPEN_STAGES.forEach(k => { m[k] = ideas.status === 'error' })
+    return m
+  }, [ideas.status])
 
   return (
     <Shell notify={notify}>
       <ToastHost toasts={toasts} />
-      <div className="dash-ops">
+      <div className="dash-ops" ref={opsRef}>
 
         {/* ── 1. cabeçalho contextual ───────────────────────────────────── */}
         <header className="ops-head">
           <div>
-            <span className="ops-eyebrow"><b>{greetingText}</b><span aria-hidden="true">·</span>{new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' })}</span>
-            <h1>Centro de comando</h1>
-            <p>Produção de conteúdo com agentes de IA, do tema à publicação.</p>
+            <h1>Command center</h1>
+            <p>Content production with AI agents, from idea to publication.</p>
           </div>
           <div className="ops-head-actions">
-            <Link href="/ideias" className="btn btn-primary"><I.plus /> Nova ideia</Link>
-            <Link href="/videos/agendar" className="btn"><I.calendar /> Calendário</Link>
+            <Link href="/ideias" className="btn btn-primary"><I.plus /> New idea</Link>
+            <Link href="/videos/agendar" className="btn"><I.calendar /> Calendar</Link>
           </div>
         </header>
 
-        {failed && <ErrorState title="Alguns dados não carregaram" message="Canais e ideias são necessários para montar o panorama. Tente novamente." onRetry={() => { channels.reload(); ideas.reload(); agents.reload() }} />}
+        {failed && <ErrorState title="Some data failed to load" message="Channels and ideas are needed to build the overview. Try again." onRetry={() => { channels.reload(); ideas.reload(); agents.reload() }} />}
 
-        {/* ── 2. próximo passo + situação ──────────────────────────────── */}
+        {/* ── 2. próximo passo + situação ───────────────────────────────────────────────────────────── */}
         <div className="ops-top">
           <section className={`ops-next is-${nextStep.tone}`} aria-labelledby="ops-next-title">
-            <span className="ops-next-kicker"><I.zap /> {nextStep.kicker}</span>
+            <span className="ops-next-kicker">{nextStep.kicker}</span>
             <h2 id="ops-next-title">{nextStep.title}</h2>
             <p>{nextStep.body}</p>
-            <Link href={nextStep.href} className="btn btn-primary">{nextStep.label} <I.arrow /></Link>
+            <Link href={nextStep.href} className="btn btn-primary">{nextStep.label}</Link>
           </section>
 
           <div className="ops-signals">
             <Signal
               icon={I.checkCircle}
               tone="good"
-              label="Revisões pendentes"
+              label="Pending reviews"
               value={loading ? '…' : reviewCount}
-              hint={reviewCount ? 'Precisam da sua aprovação' : 'Nada esperando você'}
+              hint={reviewCount ? 'Need your approval' : 'Nothing waiting for you'}
               href="/ideias"
             />
             <Signal
               icon={I.bot}
               tone={agents.status === 'error' ? 'bad' : workingAgents.length ? 'accent' : 'idle'}
-              label="Agentes ativos"
+              label="Active agents"
               value={agents.status === 'loading' ? '…' : agents.status === 'error' ? '—' : workingAgents.length}
-              hint={agents.status === 'error' ? 'Não foi possível consultar' : workingAgents.length ? 'Prontos para executar' : 'Nenhum agente configurado'}
+              hint={agents.status === 'error' ? 'Could not query' : workingAgents.length ? 'Ready to execute' : 'No agents configured'}
               href="/agentes"
             />
             <Signal
               icon={I.alert}
               tone="idle"
-              label="Erros nas últimas 24h"
+              label="Errors last 24h"
               value={agents.status === 'loading' ? '…' : agents.status === 'error' ? '—' : '?'}
-              hint={agents.status === 'error' ? 'Não disponível no momento' : 'Indisponível — métrica não coletada pela API'}
+              hint={agents.status === 'error' ? 'Not available now' : 'Unavailable — metric not collected by API'}
               href="/agentes"
             />
           </div>
         </div>
 
-        {/* ── 3. métricas secundárias ──────────────────────────────────── */}
-        <section className="ops-metrics" aria-label="Números do sistema">
-          <StatCard icon={I.channel} label="Canais ativos" value={channels.status === 'loading' ? '…' : channels.status === 'error' ? '—' : summary.activeChannels} hint={mainChannel ? mainChannel.name : 'Nenhum canal conectado'} />
-          <StatCard icon={I.idea} label="No pipeline" value={ideas.status === 'loading' ? '…' : ideas.status === 'error' ? '—' : summary.pipeline} hint="Ideias fora de publicado" />
-          <StatCard icon={I.film} label="Em edição" value={loading ? '…' : summary.stages.edicao + summary.stages.narracao} hint="Narração + edição" />
-          <StatCard icon={I.upload} label="Publicações" value={publications.status === 'loading' ? '…' : publications.status === 'error' ? '—' : publications.data.length} hint="Vídeos agendados ou publicados" />
-          <StatCard icon={I.video} label="Vídeos" value={videos.status === 'loading' ? '…' : videos.status === 'error' ? '—' : videos.data.length} hint="Total de vídeos criados" />
-          <StatCard icon={I.layers} label="Projetos" value={projects.status === 'loading' ? '…' : projects.status === 'error' ? '—' : totalProjects} hint="Projetos de vídeo em andamento" />
-        </section>
-
-        {/* ── 4. pipeline operacional ──────────────────────────────────── */}
+        {/* ── 3. pipeline operacional — timeline ciano-viridiano ───────────────────────────────────── */}
         <SectionCard
-          title="Pipeline de produção"
+          title="Production pipeline"
           icon={I.layers}
           className="ops-pipeline"
-          actions={<Link href="/ideias" className="sys-link">Abrir quadro completo <I.arrow /></Link>}
+           actions={<Link href="/ideias" className="sys-link">Open full board</Link>}
         >
           {loading && <Skeleton rows={2} />}
-          {!loading && failed && <ErrorState title="Pipeline indisponível" message="Não recebemos as ideias a tempo." onRetry={ideas.reload} />}
+          {!loading && failed && <ErrorState title="Pipeline unavailable" message="Ideas did not arrive in time." onRetry={ideas.reload} />}
           {!loading && !failed && (
-            <ol className="ops-stages">
-              {PIPELINE.map((stage, index) => {
-                const count = summary.stages[stage.key] || 0
-                const tone = stage.key === 'revisao' && count ? 'is-warn' : stage.key === 'publicado' && count ? 'is-good' : count ? 'is-accent' : 'is-idle'
+            <ol className="ops-stages cinematic-timeline">
+              {STAGE_ORDER.map((stage, index) => {
+                const count = pipelineStageMap[stage.key] || 0
+                const isCurrent = stage.key === currentStageKey
+                const isNext = stage.key === nextUpKey
+                const tone = isCurrent ? 'is-active' : isNext ? 'is-accent' : (stage.key === 'revisao' && count ? 'is-warn' : stage.key === 'publicado' && count ? 'is-good' : count ? 'is-accent' : 'is-idle')
+                const color = stage.color
                 return (
                   <li key={stage.key} className={`ops-stage ${tone}`}>
+                    <div className="ops-stage-line" style={{ borderColor: color }} aria-hidden="true" />
+                    <div className="ops-stage-dot" style={{ backgroundColor: color }} aria-hidden="true" />
                     <Link href={`/ideias?status=${stage.key}`} className="ops-stage-btn" title={stage.hint}>
                       <span className="ops-stage-index">{String(index + 1).padStart(2, '0')}</span>
                       <span className="ops-stage-icon"><stage.icon /></span>
@@ -203,7 +243,7 @@ export default function Dashboard(){
                       <span className="ops-stage-count">{count}</span>
                       <span className="ops-stage-hint">{stage.hint}</span>
                     </Link>
-                    {index < PIPELINE.length - 1 && <span className="ops-stage-arrow" aria-hidden="true"><I.chevronRight /></span>}
+                    {index < STAGE_ORDER.length - 1 && <span className="ops-stage-arrow" aria-hidden="true"><I.chevronRight /></span>}
                   </li>
                 )
               })}
@@ -211,37 +251,38 @@ export default function Dashboard(){
           )}
         </SectionCard>
 
-        {/* ── 5. produções em andamento + agentes ──────────────────────── */}
+        {/* ── 4. produção em andamento — sequência editorial ──────────────────────────────────────────── */}
         <div className="ops-split">
           <SectionCard
-            title="Em produção"
+            title="In production"
             icon={I.film}
-            actions={<Link href="/edicao-video" className="sys-link">Abrir editor <I.arrow /></Link>}
+            actions={<Link href="/edicao-video" className="sys-link">Open editor</Link>}
           >
             {loading && <Skeleton rows={3} />}
             {!loading && openIdeas.length === 0 && (
               <EmptyState
                 icon={I.film}
-                title="Nenhum vídeo está em produção"
-                description="Quando uma ideia sai da etapa “Ideia”, ela aparece aqui com a etapa atual e o próximo passo."
-                action={<Link href="/ideias" className="btn"><I.plus /> Criar ideia</Link>}
+                title="No videos in production"
+                description='When an idea leaves the "Idea" stage, it appears here with its current stage and next step.'
+                action={<Link href="/ideias" className="btn"><I.plus /> Create idea</Link>}
               />
             )}
             {!loading && openIdeas.length > 0 && (
-              <ul className="ops-items">
+              <ul className="ops-items cinematic-sequence">
                 {openIdeas.slice(0, 5).map(idea => {
-                  const index = PIPELINE.findIndex(stage => stage.key === idea.status)
-                  const progress = Math.round(((index + 1) / PIPELINE.length) * 100)
+                  const fromIdx = STAGE_ORDER.findIndex(stage => stage.key === idea.status)
+                  const progress = Math.round(((fromIdx >= 0 ? fromIdx + 1 : 1) / STAGE_ORDER.length) * 100)
+                  const stage = STAGE_ORDER[fromIdx] || { label: idea.status, hint: '', icon: I.idea, color: '#a855f6' }
                   return (
                     <li key={idea.id}>
                       <span className="ops-item-av" aria-hidden="true">{idea.title?.slice(0, 1).toUpperCase() || '?'}</span>
                       <div className="ops-item-main">
                         <strong>{idea.title}</strong>
-                        <small>{idea.channel?.name || mainChannel?.name || 'Sem canal vinculado'} · {STAGE_LABEL[idea.status] || idea.status}</small>
-                        <div className="progress" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label="Progresso do pipeline"><i style={{ width: `${progress}%` }} /></div>
+                        <small>{idea.channel?.name || mainChannel?.name || 'No linked channel'} · {stage.label || idea.status}</small>
+                        <div className="progress" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label="Pipeline progress"><i style={{ width: `${progress}%` }} /></div>
                       </div>
                       <StatusBadge status={idea.status === 'revisao' ? 'scheduled' : 'generating'} kind="idea" />
-                      <Link href="/ideias" className="sys-link">Abrir <I.arrow /></Link>
+                        <Link href="/ideias" className="sys-link">Open</Link>
                     </li>
                   )
                 })}
@@ -250,18 +291,18 @@ export default function Dashboard(){
           </SectionCard>
 
           <SectionCard
-            title="Agentes de IA"
+            title="AI agents"
             icon={I.bot}
-            actions={<Link href="/agentes" className="sys-link">Gerenciar <I.arrow /></Link>}
+            actions={<Link href="/agentes" className="sys-link">Manage</Link>}
           >
             {agents.status === 'loading' && <Skeleton rows={3} />}
-            {agents.status === 'error' && <ErrorState title="Agentes indisponíveis" message="A consulta aos agentes falhou." onRetry={agents.reload} />}
+            {agents.status === 'error' && <ErrorState title="Agents unavailable" message="The agent query failed." onRetry={agents.reload} />}
             {agents.status === 'ready' && agents.data.length === 0 && (
               <EmptyState
                 icon={I.bot}
-                title="Nenhum agente configurado"
-                description="Agentes executam roteiro, narração e revisão. Crie o primeiro e vincule a um canal."
-                action={<Link href="/agentes" className="btn"><I.plus /> Criar agente</Link>}
+                title="No agents configured"
+                description="Agents handle scripts, voiceover and review. Create your first one and link it to a channel."
+                action={<Link href="/agentes" className="btn"><I.plus /> Create agent</Link>}
               />
             )}
             {agents.status === 'ready' && agents.data.length > 0 && (
@@ -273,7 +314,7 @@ export default function Dashboard(){
                       <strong>{agent.name}</strong>
                       <small>{agent.role || 'Sem função definida'}{agent.model ? ` · ${agent.model}` : ''}</small>
                     </div>
-                    <span className="ops-agent-meta">{agent.lastActivityAt ? relativeDate(agent.lastActivityAt) : 'nunca executou'}</span>
+                    <span className="ops-agent-meta">{agent.lastActivityAt ? relativeDate(agent.lastActivityAt) : 'Never ran'}</span>
                     <StatusBadge status={agent.status} />
                   </li>
                 ))}
@@ -282,34 +323,34 @@ export default function Dashboard(){
           </SectionCard>
         </div>
 
-        {/* ── 6. publicações + canais ──────────────────────────────────── */}
+        {/* ── 5. publicações + canais ───────────────────────────────────────────────────────────────── */}
         <div className="ops-split">
           <SectionCard
-            title="Próximas publicações"
+            title="Upcoming publications"
             icon={I.calendar}
-            actions={<Link href="/videos/agendar" className="sys-link">Abrir calendário <I.arrow /></Link>}
+            actions={<Link href="/videos/agendar" className="sys-link">Open schedule</Link>}
           >
             <EmptyState
               icon={I.calendar}
-              title="Não há publicações agendadas"
-              description="Agende um vídeo no calendário editorial para ver a fila de publicação aqui, com data, canal e status."
-              action={<Link href="/videos/agendar" className="btn"><I.calendar /> Agendar vídeo</Link>}
+              title="No scheduled publications"
+              description="Schedule a video in the editorial calendar to see its date, channel and status here."
+              action={<Link href="/videos/agendar" className="btn"><I.calendar /> Schedule video</Link>}
             />
           </SectionCard>
 
           <SectionCard
-            title="Canais"
+            title="Channels"
             icon={I.channel}
-            actions={<Link href="/canais" className="sys-link">Ver todos <I.arrow /></Link>}
+            actions={<Link href="/canais" className="sys-link">View all</Link>}
           >
             {channels.status === 'loading' && <Skeleton rows={2} />}
-            {channels.status === 'error' && <ErrorState title="Canais indisponíveis" message="Não foi possível carregar os canais." onRetry={channels.reload} />}
+            {channels.status === 'error' && <ErrorState title="Channels unavailable" message="We could not load the channels." onRetry={channels.reload} />}
             {channels.status === 'ready' && channels.data.length === 0 && (
               <EmptyState
                 icon={I.channel}
-                title="Você ainda não conectou um canal"
-                description="Cadastre um canal do YouTube, TikTok ou Instagram para vincular ideias, vídeos e publicações."
-                action={<Link href="/canais" className="btn btn-primary"><I.plus /> Conectar canal</Link>}
+                title="No channel connected yet"
+                description="Add a YouTube, TikTok or Instagram channel to connect ideas, videos and publications."
+                action={<Link href="/canais" className="btn btn-primary"><I.plus /> Connect channel</Link>}
               />
             )}
             {channels.status === 'ready' && channels.data.length > 0 && (
@@ -319,15 +360,15 @@ export default function Dashboard(){
                     <span className="ops-item-av" aria-hidden="true">{channel.name?.slice(0, 1).toUpperCase()}</span>
                     <div>
                       <strong>{channel.name}</strong>
-                      <small>{channel.niche || 'Nicho não informado'}</small>
+                        <small>{channel.niche || 'Niche not provided'}</small>
                     </div>
                     <StatusBadge status={channel.status} kind="channel" />
-                    <Link href="/canais" className="sys-link">Abrir <I.arrow /></Link>
+                    <Link href="/canais" className="sys-link">Open</Link>
                   </li>
                 ))}
               </ul>
             )}
-            <p className="ops-footnote">Métricas de terceiros (views, inscritos) só aparecem quando a integração do canal está conectada.</p>
+            <p className="ops-footnote">Third-party metrics (views, subscribers) appear after a channel integration is connected.</p>
           </SectionCard>
         </div>
       </div>
@@ -348,3 +389,4 @@ function Signal({ icon: Icon, tone, label, value, hint, href }){
     </Link>
   )
 }
+

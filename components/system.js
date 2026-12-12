@@ -45,35 +45,47 @@ export function SectionCard({ title, icon: Icon, actions, children, className, i
   )
 }
 
-export function StatusBadge({ status, kind = 'agent' }) {
+export function StatusBadge({ status, kind = 'agent', label }) {
   const map = {
-    active: ['Ativo', 'green'],
-    inactive: ['Inativo', ''],
-    draft: ['Rascunho', 'amber'],
-    scheduled: ['Agendado', 'amber'],
-    publishing: ['Publicando', 'blue'],
-    published: ['Publicado', 'green'],
-    failed: ['Falhou', 'red'],
-    cancelled: ['Cancelado', ''],
-    done: ['Concluído', 'green'],
-    generating: ['Gerando', 'blue'],
-    analyzing: ['Analisando', 'blue'],
-    connected: ['Conectado', 'green'],
-    disconnected: ['Desconectado', 'red'],
-    planejamento: ['Planejamento', ''],
-    ativo: ['Ativo', 'green'],
-    pausado: ['Pausado', 'amber'],
-    draft_video: ['Rascunho', 'amber'],
+    active: ['Active', 'green'],
+    inactive: ['Inactive', ''],
+    draft: ['Draft', 'amber'],
+    scheduled: ['Scheduled', 'amber'],
+    publishing: ['Publishing', 'blue'],
+    published: ['Published', 'green'],
+    failed: ['Failed', 'red'],
+    cancelled: ['Cancelled', ''],
+    done: ['Complete', 'green'],
+    generating: ['Generating', 'blue'],
+    analyzing: ['Analyzing', 'blue'],
+    connected: ['Connected', 'green'],
+    disconnected: ['Disconnected', 'red'],
+    expired: ['Token expired', 'amber'],
+    simulated: ['Simulated', 'amber'],
+    needs_auth: ['Authentication required', 'red'],
+    planejamento: ['Planning', ''],
+    ativo: ['Active', 'green'],
+    pausado: ['Paused', 'amber'],
+    draft_video: ['Draft', 'amber'],
+    pending: ['Pending', 'amber'],
   }
-  const [label, tone] = map[status] || [status || '—', '']
-  return <span className={cx('badge', tone, 'sys-status')}>{label}</span>
+  const [defaultLabel, tone] = map[status] || [status || '—', '']
+  const text = label || defaultLabel
+  // role="status" faz assistentes técnicos anunciarem mudanças de estado.
+  // O texto visível (não apenas cor) garante conformidade WCAG 1.4.1.
+  return (
+    <span className={cx('badge', tone, 'sys-status')} role="status" aria-label={`Status: ${text}`}>
+      {text}
+    </span>
+  )
 }
 
 export function ConnectionIndicator({ connected, label, compact = false }) {
+  const text = label || (connected ? 'Conectado' : 'API desconectada')
   return (
-    <span className={cx('sys-conn', connected ? 'is-on' : 'is-off')} title={label || (connected ? 'Conectado' : 'API desconectada')}>
-      {connected ? <I.wifi /> : <I.wifiOff />}
-      {!compact && <span>{label || (connected ? 'Conectado' : 'API desconectada')}</span>}
+    <span className={cx('sys-conn', connected ? 'is-on' : 'is-off')} role="status" aria-label={text} title={text}>
+      <span aria-hidden="true">{connected ? <I.wifi /> : <I.wifiOff />}</span>
+      {!compact && <span>{text}</span>}
     </span>
   )
 }
@@ -103,14 +115,14 @@ export function EmptyState({ icon: Icon = I.grid, title, description, action, ch
   )
 }
 
-export function ErrorState({ title = 'Não foi possível carregar', message, onRetry, className }) {
+export function ErrorState({ title = 'Unable to load', message, onRetry, className }) {
   return (
     <div className={cx('sys-error', className)} role="alert">
       <span className="sys-error-icon"><I.alert /></span>
       <div>
         <strong>{title}</strong>
         {message && <p>{message}</p>}
-        {onRetry && <button type="button" className="btn" onClick={onRetry}><I.refresh /> Tentar novamente</button>}
+        {onRetry && <button type="button" className="btn" onClick={onRetry}><I.refresh /> Try again</button>}
       </div>
     </div>
   )
@@ -151,7 +163,7 @@ export function InfoNote({ children, tone = 'default', icon: Icon = I.shield, cl
   )
 }
 
-export function ConfirmDialog({ open, title, message, confirmLabel = 'Confirmar', cancelLabel = 'Cancelar', onConfirm, onCancel, danger = false, busy = false, children }) {
+export function ConfirmDialog({ open, title, message, confirmLabel = 'Confirm', cancelLabel = 'Cancel', onConfirm, onCancel, danger = false, busy = false, children }) {
   if (!open) return null
   return (
     <div className="modal-bg" onClick={onCancel} role="presentation">
@@ -222,7 +234,7 @@ export function Modal({ open, onClose, title, subtitle, children, wide = false, 
             <h3>{title}</h3>
             {subtitle && <p>{subtitle}</p>}
           </div>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Fechar"><I.x /></button>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close"><I.x /></button>
         </div>
         <div className="sys-modal-body">{children}</div>
         {footer && <div className="sys-modal-foot">{footer}</div>}
@@ -235,11 +247,24 @@ export function FilterBar({ children, className }) {
   return <div className={cx('sys-filter-bar', className)}>{children}</div>
 }
 
-export function SelectField({ label, value, onChange, options, placeholder, required, error, hint, className, ...rest }) {
+export function SelectField({ label, value, onChange, options, placeholder, required, error, hint, className, id, ...rest }) {
+  const selectId = id || (label ? `select-${String(label).toLowerCase().replace(/\s+/g, '-')}` : undefined)
+  const errorId = selectId ? `${selectId}-error` : undefined
+  const hintId = selectId ? `${selectId}-hint` : undefined
+  const describedBy = [error ? errorId : undefined, hint ? hintId : undefined].filter(Boolean).join(' ') || undefined
   return (
-    <label className={cx('field', className)}>
-      {label && <span>{label}{required && <b className="sys-req">*</b>}</span>}
-      <select className={cx('input', error && 'error')} value={value} onChange={onChange} {...rest}>
+    <label className={cx('field', className)} htmlFor={selectId}>
+      {label && <span>{label}{required && <b className="sys-req" aria-hidden="true">*</b>}</span>}
+      <select
+        className={cx('input', error && 'error')}
+        value={value}
+        onChange={onChange}
+        id={selectId}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy}
+        aria-required={required || undefined}
+        {...rest}
+      >
         {placeholder && <option value="">{placeholder}</option>}
         {options.map(option => (
           <option key={option.id ?? option.value ?? option} value={option.id ?? option.value ?? option}>
@@ -247,32 +272,76 @@ export function SelectField({ label, value, onChange, options, placeholder, requ
           </option>
         ))}
       </select>
-      {hint && <small className="sys-hint">{hint}</small>}
-      {error && <small className="sys-field-error">{error}</small>}
+      {hint && <small className="sys-hint" id={hintId}>{hint}</small>}
+      {error && <small className="sys-field-error" id={errorId} role="alert">{error}</small>}
     </label>
   )
 }
 
-export function TextField({ label, value, onChange, placeholder, required, error, hint, className, as = 'input', rows = 3, ...rest }) {
+export function TextField({ label, value, onChange, placeholder, required, error, hint, className, as = 'input', rows = 3, id, ...rest }) {
   const Tag = as === 'textarea' ? 'textarea' : 'input'
+  // Gerar id único para associação label/field se o caller não passar um id.
+  const fieldId = id || (label ? `field-${String(label).toLowerCase().replace(/\s+/g, '-')}` : undefined)
+  const errorId = fieldId ? `${fieldId}-error` : undefined
+  const hintId = fieldId ? `${fieldId}-hint` : undefined
+  const describedBy = [error ? errorId : undefined, hint ? hintId : undefined].filter(Boolean).join(' ') || undefined
   return (
-    <label className={cx('field', className)}>
-      {label && <span>{label}{required && <b className="sys-req">*</b>}</span>}
-      <Tag className={cx('input', error && 'error')} value={value ?? ''} onChange={onChange} placeholder={placeholder} rows={as === 'textarea' ? rows : undefined} {...rest} />
-      {hint && <small className="sys-hint">{hint}</small>}
-      {error && <small className="sys-field-error">{error}</small>}
+    <label className={cx('field', className)} htmlFor={fieldId}>
+      {label && <span id={fieldId ? `${fieldId}-label` : undefined}>{label}{required && <b className="sys-req" aria-hidden="true">*</b>}</span>}
+      <Tag
+        id={fieldId}
+        className={cx('input', error && 'error')}
+        value={value ?? ''}
+        onChange={onChange}
+        placeholder={placeholder}
+        rows={as === 'textarea' ? rows : undefined}
+        aria-required={required || undefined}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy}
+        aria-label={fieldId ? undefined : label}
+        {...rest}
+      />
+      {hint && <small className="sys-hint" id={hintId}>{hint}</small>}
+      {error && <small className="sys-field-error" id={errorId} role="alert">{error}</small>}
     </label>
   )
 }
 
-export function Segmented({ options, value, onChange, ariaLabel }) {
+export function Segmented({ options, value, onChange, ariaLabel, label, className }) {
+  const ref = useRef(null)
+  const handleKey = (e) => {
+    if (!ref.current) return
+    const tabs = Array.from(ref.current.querySelectorAll('[role="tab"]'))
+    const currentIdx = tabs.findIndex(t => t.getAttribute('aria-selected') === 'true')
+    let nextIdx = -1
+    switch (e.key) {
+      case 'ArrowRight': nextIdx = (currentIdx + 1) % tabs.length; break
+      case 'ArrowLeft': nextIdx = (currentIdx - 1 + tabs.length) % tabs.length; break
+      case 'Home': nextIdx = 0; break
+      case 'End': nextIdx = tabs.length - 1; break
+      default: return
+    }
+    e.preventDefault()
+    tabs[nextIdx]?.focus()
+    tabs[nextIdx]?.click()
+  }
+  const selectedLabel = options.find(o => o.id === value)?.label
   return (
-    <div className="sys-segmented" role="tablist" aria-label={ariaLabel}>
+    <div ref={ref} className={cx('sys-segmented', className)} role="tablist" aria-label={ariaLabel || label || 'Alternar seção'} onKeyDown={handleKey}>
       {options.map(option => (
-        <button key={option.id} type="button" role="tab" aria-selected={value === option.id} className={value === option.id ? 'on' : ''} onClick={() => onChange(option.id)}>
+        <button
+          key={option.id}
+          type="button"
+          role="tab"
+          aria-selected={value === option.id}
+          tabIndex={value === option.id ? 0 : -1}
+          className={value === option.id ? 'on' : ''}
+          onClick={() => onChange(option.id)}
+        >
           {option.label}
         </button>
       ))}
+      {selectedLabel && <span className="sr-only" aria-live="polite">Seção selecionada: {selectedLabel}</span>}
     </div>
   )
 }

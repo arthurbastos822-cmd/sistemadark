@@ -7,12 +7,12 @@ import { formatBytes } from '@/lib/format'
 
 const VISIBILITIES = [
   { id: 'private', label: 'Privado' },
-  { id: 'unlisted', label: 'Não listado' },
-  { id: 'public', label: 'Público' },
+  { id: 'unlisted', label: 'Unlisted' },
+  { id: 'public', label: 'Public' },
 ]
 
-// Card de publicação rápida usado na visão geral e na aba Vídeos.
-// Cria um vídeo de verdade na biblioteca e, se pedido, publica na hora.
+// Card de publicação rápida usado na visão geral e na aba Videos.
+// Cria um video de verdade na library e, se pedido, publica na hora.
 export function ChannelQuickPost({ channel, notify = () => {}, onChanged = () => {}, onOpenSchedule, compact = false }) {
   const fileRef = useRef(null)
   const [file, setFile] = useState(null)
@@ -41,8 +41,8 @@ export function ChannelQuickPost({ channel, notify = () => {}, onChanged = () =>
 
   const save = async ({ publish, allowSimulation = false } = {}) => {
     if (busy) return
-    if (!file) return notify('Selecione um vídeo', 'Envie um arquivo de vídeo para continuar.', 'warn')
-    if (!title.trim()) return notify('Título obrigatório', 'Dê um título ao vídeo antes de salvar.', 'warn')
+    if (!file) return notify('Select a video', 'Upload a video file to continue.', 'warn')
+    if (!title.trim()) return notify('Title required', 'Give the video a title before saving.', 'warn')
 
     setBusy(publish ? 'publish' : 'draft')
     try {
@@ -60,7 +60,7 @@ export function ChannelQuickPost({ channel, notify = () => {}, onChanged = () =>
       })
 
       if (!publish) {
-        notify('Rascunho salvo', 'O vídeo está na biblioteca do canal e pode ser agendado.')
+        notify('Draft saved', 'The video is in the channel library and can be scheduled.')
         reset()
         onChanged()
         return
@@ -74,8 +74,8 @@ export function ChannelQuickPost({ channel, notify = () => {}, onChanged = () =>
           allowSimulation,
         })
         notify(
-          result.simulated ? 'Publicação simulada' : 'Vídeo publicado',
-          result.message || 'A publicação foi processada.',
+          result.simulated ? 'Simulated publishing' : 'Video published',
+          result.message || 'The publication was processed.',
           result.simulated ? 'warn' : 'ok',
         )
         reset()
@@ -83,13 +83,13 @@ export function ChannelQuickPost({ channel, notify = () => {}, onChanged = () =>
       } catch (error) {
         if (error.status === 409 && error.data?.requiresConfirmation) {
           setConfirmSimulation({ video })
-          notify('Canal desconectado', error.message, 'warn')
+          notify('Channel disconnected', error.message, 'warn')
           return
         }
         throw error
       }
     } catch (error) {
-      notify('Não foi possível salvar', formatError(error), 'warn')
+      notify('Unable to save', formatError(error), 'warn')
     } finally {
       setBusy('')
       setProgress(0)
@@ -109,14 +109,14 @@ export function ChannelQuickPost({ channel, notify = () => {}, onChanged = () =>
         allowSimulation: true,
       })
       notify(
-        result.simulated ? 'Publicação simulada' : 'Vídeo publicado',
-        result.message || 'A publicação foi processada.',
+        result.simulated ? 'Simulated publishing' : 'Video published',
+        result.message || 'The publication was processed.',
         result.simulated ? 'warn' : 'ok',
       )
       reset()
       onChanged()
     } catch (error) {
-      notify('Não foi possível publicar', formatError(error), 'warn')
+      notify('Unable to publish', formatError(error), 'warn')
     } finally {
       setBusy('')
     }
@@ -138,7 +138,7 @@ export function ChannelQuickPost({ channel, notify = () => {}, onChanged = () =>
             setDrag(false)
             chooseFile(event.dataTransfer?.files?.[0])
           }}
-          aria-label="Selecionar arquivo de vídeo"
+          aria-label="Select video file"
         >
           <input
             ref={fileRef}
@@ -148,29 +148,29 @@ export function ChannelQuickPost({ channel, notify = () => {}, onChanged = () =>
             onChange={event => chooseFile(event.target.files?.[0])}
           />
           {file ? <I.film /> : <I.upload />}
-          <b>{file ? file.name : 'Thumbnail do vídeo'}</b>
+          <b>{file ? file.name : 'Video thumbnail'}</b>
           <span>{file ? formatBytes(file.size) : 'MP4, MOV ou WEBM'}</span>
         </button>
 
         <div className="channel-quick-fields">
           <label>
-            <span>Título do vídeo *</span>
-            <input className="input" value={title} onChange={event => setTitle(event.target.value)} placeholder="Digite o título do vídeo…" maxLength={100} />
+            <span>Video title *</span>
+            <input className="input" value={title} onChange={event => setTitle(event.target.value)} placeholder="Enter the video title…" maxLength={100} />
           </label>
           <label>
-            <span>Descrição</span>
-            <textarea className="input" rows={compact ? 2 : 3} value={description} onChange={event => setDescription(event.target.value)} placeholder="Digite a descrição do vídeo…" />
+            <span>Description</span>
+            <textarea className="input" rows={compact ? 2 : 3} value={description} onChange={event => setDescription(event.target.value)} placeholder="Enter the video description…" />
           </label>
           <div className="channel-quick-row">
-            <select className="input" value={visibility} onChange={event => setVisibility(event.target.value)} aria-label="Visibilidade do vídeo">
+            <select className="input" value={visibility} onChange={event => setVisibility(event.target.value)} aria-label="Video visibility">
               {VISIBILITIES.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
             </select>
             <div className="channel-quick-actions">
               <button type="button" className="btn" onClick={() => save({ publish: false })} disabled={disabled || busy === 'publish'}>
-                {busy === 'draft' ? <span className="spin" /> : <I.save />} Salvar rascunho
+                {busy === 'draft' ? <span className="spin" /> : <I.save />} Save draft
               </button>
               <button type="button" className="btn btn-primary" onClick={() => save({ publish: true })} disabled={disabled || busy === 'draft'}>
-                {busy === 'publish' ? <span className="spin" /> : <I.send />} Publicar vídeo
+                {busy === 'publish' ? <span className="spin" /> : <I.send />} Publish video
               </button>
             </div>
           </div>
@@ -181,8 +181,8 @@ export function ChannelQuickPost({ channel, notify = () => {}, onChanged = () =>
             </div>
           )}
           <div className="channel-quick-foot">
-            <span className="dim">{channel.connectionStatus === 'connected' ? 'Canal conectado: publicação real habilitada.' : 'Canal desconectado: a publicação será simulada e identificada.'}</span>
-            {onOpenSchedule && <button type="button" className="linklike" onClick={onOpenSchedule}><I.calendar /> Agendar em vez de publicar</button>}
+            <span className="dim">{channel.connectionStatus === 'connected' ? 'Channel conectado: publicação real habilitada.' : 'Channel disconnected: a publicação será simulada e identificada.'}</span>
+            {onOpenSchedule && <button type="button" className="linklike" onClick={onOpenSchedule}><I.calendar /> Schedule em vez de publicar</button>}
           </div>
         </div>
       </div>
@@ -190,7 +190,7 @@ export function ChannelQuickPost({ channel, notify = () => {}, onChanged = () =>
       <ConfirmDialog
         open={Boolean(confirmSimulation)}
         title="Publicar em modo demonstração?"
-        message={`O canal “${channel.name}” não está conectado com credenciais válidas. A publicação será simulada e marcada como demonstração; nenhum vídeo será enviado à plataforma real.`}
+        message={`O canal “${channel.name}” não está conectado com credenciais válidas. A publicação será simulada e marcada como demonstração; nenhum video será enviado à plataforma real.`}
         confirmLabel="Publicar simulado"
         busy={busy === 'publish'}
         onCancel={() => setConfirmSimulation(null)}

@@ -41,14 +41,14 @@ export function ChannelVideosPanel({ channel, videos = [], reload = () => {}, no
           publishNow: true,
           allowSimulation: true,
         })
-        notify(result.simulated ? 'Publicação simulada' : 'Vídeo publicado', result.message, result.simulated ? 'warn' : 'ok')
+        notify(result.simulated ? 'Simulated publishing' : 'Video published', result.message, result.simulated ? 'warn' : 'ok')
       } else {
         await apiDelete(`/api/videos/${video.id}`)
-        notify('Vídeo removido', video.title)
+        notify('Video removed', video.title)
       }
       reload()
     } catch (error) {
-      notify('Ação não concluída', formatError(error), 'warn')
+      notify('Action did not complete', formatError(error), 'warn')
     } finally {
       setBusyId('')
       setConfirm(null)
@@ -62,14 +62,14 @@ export function ChannelVideosPanel({ channel, videos = [], reload = () => {}, no
     <div className="channel-tab-stack">
       <section className="card channel-card">
         <div className="section-title">
-          <h2><I.film /> Biblioteca do canal</h2>
-          <span className="dim">{channelVideos.length} vídeo(s) · {drafts} rascunho(s) · {published} publicado(s)</span>
+          <h2><I.film /> Channel library</h2>
+          <span className="dim">{channelVideos.length} video(s) · {drafts} draft(s) · {published} published</span>
         </div>
 
         {channelVideos.length === 0 && (
           <div className="channel-empty-inline">
             <I.film />
-            <div><b>Nenhum vídeo na biblioteca</b><span>Use o card “Postar vídeo” acima para enviar o primeiro arquivo.</span></div>
+            <div><b>No videos in the library</b><span>Use the “Upload video” card above to upload the first file.</span></div>
           </div>
         )}
 
@@ -84,22 +84,22 @@ export function ChannelVideosPanel({ channel, videos = [], reload = () => {}, no
                 </div>
                 <div className="channel-video-info">
                   <b>{video.title}</b>
-                  <span>{formatDate(video.createdAt)} · {video.visibility === 'public' ? 'Público' : video.visibility === 'unlisted' ? 'Não listado' : 'Privado'}</span>
+                  <span>{formatDate(video.createdAt)} · {video.visibility === 'public' ? 'Public' : video.visibility === 'unlisted' ? 'Unlisted' : 'Private'}</span>
                   <small>
                     <StatusBadge status={video.status} />
-                    {video.simulated && <span className="badge amber">demonstração</span>}
+                    {video.simulated && <span className="badge amber">demo</span>}
                     {video.format && <span className="badge">{video.format}</span>}
                   </small>
                 </div>
                 <div className="channel-row-actions">
-                  {url && <a className="icon-btn" href={url} target="_blank" rel="noopener noreferrer" aria-label="Ver no YouTube"><I.arrow /></a>}
+                  {url && <a className="icon-btn" href={url} target="_blank" rel="noopener noreferrer" aria-label="Ver no YouTube"><I.external /></a>}
                   {video.status !== 'published' && (
                     <>
-                      <button className="icon-btn" aria-label="Agendar vídeo" onClick={() => onSchedule(video.id)} disabled={busyId === video.id}><I.calendar /></button>
+                      <button className="icon-btn" aria-label="Schedule video" onClick={() => onSchedule(video.id)} disabled={busyId === video.id}><I.calendar /></button>
                       <button className="icon-btn" aria-label="Publicar agora" onClick={() => setConfirm({ video, action: 'publish' })} disabled={busyId === video.id}><I.play /></button>
                     </>
                   )}
-                  <button className="icon-btn" aria-label="Excluir vídeo" onClick={() => setConfirm({ video, action: 'delete' })} disabled={busyId === video.id}><I.trash /></button>
+                  <button className="icon-btn" aria-label="Delete video" onClick={() => setConfirm({ video, action: 'delete' })} disabled={busyId === video.id}><I.trash /></button>
                 </div>
               </div>
             )
@@ -109,15 +109,15 @@ export function ChannelVideosPanel({ channel, videos = [], reload = () => {}, no
 
       <section className="card channel-card">
         <div className="section-title">
-          <h2><I.play /> Vídeos no YouTube</h2>
-          <span className="dim">Últimos 12</span>
+          <h2><I.play /> Videos no YouTube</h2>
+          <span className="dim">Last 12</span>
         </div>
         {youtubeLoading && <div className="channel-loading-inline"><span className="spin" /> Consultando YouTube…</div>}
         {!youtubeLoading && youtubeError && (
-          <p className="data-note">{youtubeError} Conecte o canal com o Google para importar os vídeos reais.</p>
+          <p className="data-note">{youtubeError} Connect the channel to Google to import real videos.</p>
         )}
         {!youtubeLoading && !youtubeError && youtube?.videos?.length === 0 && (
-          <p className="dim">O canal ainda não tem vídeos públicos retornados pela API.</p>
+          <p className="dim">The channel has no public videos returned by the API.</p>
         )}
         {!youtubeLoading && !youtubeError && youtube?.videos?.length > 0 && (
           <div className="channel-video-list">
@@ -136,7 +136,7 @@ export function ChannelVideosPanel({ channel, videos = [], reload = () => {}, no
                   </small>
                 </div>
                 <div className="channel-row-actions">
-                  <a className="icon-btn" href={`https://youtu.be/${video.id}`} target="_blank" rel="noopener noreferrer" aria-label="Abrir vídeo no YouTube"><I.arrow /></a>
+                  <a className="icon-btn" href={`https://youtu.be/${video.id}`} target="_blank" rel="noopener noreferrer" aria-label="Open video on YouTube"><I.external /></a>
                 </div>
               </div>
             ))}
@@ -146,13 +146,13 @@ export function ChannelVideosPanel({ channel, videos = [], reload = () => {}, no
 
       <ConfirmDialog
         open={Boolean(confirm)}
-        title={confirm?.action === 'publish' ? 'Publicar vídeo agora?' : 'Excluir vídeo?'}
+        title={confirm?.action === 'publish' ? 'Publish video now?' : 'Delete video?'}
         message={
           confirm?.action === 'publish'
-            ? 'O vídeo será publicado imediatamente. Se o canal não estiver conectado, a publicação será simulada e identificada como demonstração.'
-            : 'O vídeo e seus agendamentos serão removidos permanentemente.'
+            ? 'O video será publicado imediatamente. Se o canal não estiver conectado, a publicação será simulada e identificada como demo.'
+            : 'The video and its schedules will be permanently removed.'
         }
-        confirmLabel={confirm?.action === 'publish' ? 'Publicar' : 'Excluir'}
+        confirmLabel={confirm?.action === 'publish' ? 'Publicar' : 'Delete'}
         danger={confirm?.action !== 'publish'}
         busy={Boolean(busyId)}
         onCancel={() => setConfirm(null)}

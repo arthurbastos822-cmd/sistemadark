@@ -33,17 +33,22 @@ function sanitize(data) {
   }
 }
 
-// GET /api/channels?search=&status=
+// GET /api/channels?search=&status=&platform=&connection=
 export async function GET(req) {
   try {
     const user = requireAuth(req)
     const { searchParams } = new URL(req.url)
     const search = searchParams.get('search') || ''
     const status = searchParams.get('status') || ''
+    const platform = searchParams.get('platform') || ''
+    const connection = searchParams.get('connection') || ''
+    const CONN = ['connected', 'disconnected', 'expired', 'error']
 
     const where = { userId: user.id }
     if (search) where.name = { contains: search, mode: 'insensitive' }
     if (status && VALID_STATUSES.includes(status)) where.status = status
+    if (platform && VALID_PLATFORMS.includes(platform)) where.platform = platform
+    if (connection && CONN.includes(connection)) where.connectionStatus = connection
 
     const channels = await prisma.channel.findMany({
       where,

@@ -66,6 +66,16 @@ async function assertChannelExists(channelId, userId) {
 
 // GET /api/ideas?status=&priority=&channelId=&page=&limit=&cursor=
 export async function GET(req) {
+  try {
+    return await listIdeas(req)
+  } catch (e) {
+    if (e.code === 'UNAUTHORIZED') return Response.json({ error: e.message, code: 'UNAUTHORIZED' }, { status: 401 })
+    console.error(e)
+    return Response.json({ error: 'Erro ao listar ideias.' }, { status: 500 })
+  }
+}
+
+async function listIdeas(req) {
   const user = requireAuth(req)
   const { searchParams } = new URL(req.url)
   const status = searchParams.get('status')

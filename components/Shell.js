@@ -1,35 +1,33 @@
 'use client'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { I } from './Icons'
+import gsap from 'gsap'
 import AnimatedDock from './ui/animated-dock'
 
 /* Navegação agrupada por etapa do fluxo de produção — não por funcionalidade
    solta. A ordem dos grupos é a ordem em que o trabalho acontece. */
 export const NAV = [
-  { href: '/', label: 'Dashboard', icon: I.dash, group: 'Visão geral' },
-  { href: '/canais', label: 'Canais', icon: I.channel, group: 'Visão geral' },
-  { href: '/canais/visao-geral', label: 'Desempenho', icon: I.activity, group: 'Visão geral' },
+  { href: '/', label: 'Overview', icon: I.dash, group: 'Workspace' },
+  { href: '/canais', label: 'Channels', icon: I.channel, group: 'Workspace' },
 
-  { href: '/ideias', label: 'Ideias', icon: I.idea, group: 'Produção' },
-  { href: '/edicao-video', label: 'Edição de vídeos', icon: I.film, group: 'Produção' },
-  { href: '/text-to-speech', label: 'Text to Speech', icon: I.wave, group: 'Produção' },
-  { href: '/audio', label: 'Áudio', icon: I.audio, group: 'Produção' },
+  { href: '/ideias', label: 'Ideas', icon: I.idea, group: 'Production' },
+  { href: '/text-to-speech', label: 'Voiceover', icon: I.wave, group: 'Production' },
 
-  { href: '/agentes', label: 'Agentes de IA', icon: I.bot, group: 'Agentes' },
+  { href: '/videos/agendar', label: 'Schedule', icon: I.calendar, group: 'Publishing' },
+  { href: '/videos/postar', label: 'Publish', icon: I.upload, group: 'Publishing' },
 
-  { href: '/videos/agendar', label: 'Calendário', icon: I.calendar, group: 'Publicação' },
-  { href: '/videos/postar', label: 'Publicar', icon: I.upload, group: 'Publicação' },
-
-  { href: '/analytics', label: 'Analytics', icon: I.trend, group: 'Inteligência' },
-  { href: '/nichos', label: 'Niche Finder', icon: I.niche, group: 'Inteligência' },
+  { href: '/canais/visao-geral', label: 'Performance', icon: I.activity, group: 'Intelligence' },
+  { href: '/analytics', label: 'Metrics', icon: I.trend, group: 'Intelligence' },
+  { href: '/nichos', label: 'Niches', icon: I.niche, group: 'Intelligence' },
+  { href: '/agentes', label: 'Agents', icon: I.bot, group: 'Intelligence' },
 ]
 
 const CREATE_ACTIONS = [
-  { href: '/ideias', label: 'Nova ideia', hint: 'Registre um tema e mande para o pipeline.', icon: I.idea },
-  { href: '/edicao-video', label: 'Novo vídeo', hint: 'Roteiro, narração e edição no mesmo fluxo.', icon: I.film },
-  { href: '/videos/postar', label: 'Publicar vídeo', hint: 'Envie o arquivo final para um canal.', icon: I.upload },
+  { href: '/ideias', label: 'New idea', hint: 'Capture a topic and send it to the pipeline.', icon: I.idea },
+  { href: '/edicao-video', label: 'New video', hint: 'Script, voiceover, and editing in one flow.', icon: I.film },
+  { href: '/videos/postar', label: 'Publish video', hint: 'Send the final file to a channel.', icon: I.upload },
 ]
 
 function useOutsideClose(ref, onOutside) {
@@ -44,10 +42,13 @@ export function Shell({ children, notify }){
   const path = usePathname()
   const router = useRouter()
   const [open, setOpen] = useState(false)
+  const [scrimClosing, setScrimClosing] = useState(false)
   const [compact, setCompact] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
   const [searchInput, setSearchInput] = useState('')
   const [menuOpen, setMenuOpen] = useState(null) // 'create' | 'notif' | null
+  const wasOpen = useRef(false)
+  const contentRef = useRef(null)
   const searchRef = useRef(null)
   const createRef = useRef(null)
   const notifRef = useRef(null)
@@ -104,6 +105,35 @@ export function Shell({ children, notify }){
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
+  useLayoutEffect(() => {
+    const root = contentRef.current
+    if (!root) return undefined
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined
+    if (path === '/') return undefined // home already has its own GSAP stagger
+    const entries = Array.from(root.children)
+    const tween = gsap.fromTo(entries,
+      { opacity: 0, y: 14 },
+      { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out', stagger: 0.06, overwrite: true }
+    )
+    return () => { tween.kill() }
+  }, [path])
+
+  /* Fade-out do scrim ao fechar o drawer: mantém o elemento montado por
+     ~220ms (mesma duração do slide do sidebar, .22s var(--op-ease)) e
+     troca a animação de entrada pela transition .scrim.is-closing. */
+  useEffect(() => {
+    if (open) {
+      wasOpen.current = true
+      setScrimClosing(false)
+      return
+    }
+    if (!wasOpen.current) return
+    wasOpen.current = false
+    setScrimClosing(true)
+    const t = window.setTimeout(() => setScrimClosing(false), 220)
+    return () => window.clearTimeout(t)
+  }, [open])
+
   useOutsideClose(createRef, () => setMenuOpen(m => m === 'create' ? null : m))
   useOutsideClose(notifRef, () => setMenuOpen(m => m === 'notif' ? null : m))
 
@@ -114,7 +144,7 @@ export function Shell({ children, notify }){
   })
 
   const go = href => { setSearchInput(''); setMenuOpen(null); setOpen(false); router.push(href) }
-  const onConfig = () => notify?.('Configurações', 'Painel de configurações indisponível nesta versão.', 'warn')
+  const onConfig = () => notify?.('Settings', 'The settings panel is unavailable in this version.', 'warn')
 
   const search = (
     <div className="topbar-search" role="search">
@@ -124,14 +154,14 @@ export function Shell({ children, notify }){
         value={searchInput}
         onChange={event => setSearchInput(event.target.value)}
         onKeyDown={event => { if (event.key === 'Enter' && searchResults[0]) go(searchResults[0].href) }}
-        placeholder="Pesquisar no sistema"
-        aria-label="Pesquisar no sistema"
+            placeholder="Search the system"
+            aria-label="Search the system"
         autoComplete="off"
       />
       <kbd aria-hidden="true">Ctrl K</kbd>
       {searchInput.trim() !== '' && (
-        <ul className="search-results" role="listbox" aria-label="Resultados da pesquisa">
-          {searchResults.length === 0 && <li className="search-empty">Nenhuma página encontrada.</li>}
+          <ul className="search-results" role="listbox" aria-label="Search results">
+            {searchResults.length === 0 && <li className="search-empty">No pages found.</li>}
           {searchResults.map(item => (
             <li key={item.href}>
               <Link href={item.href} role="option" aria-selected="false" onClick={() => { setSearchInput(''); setOpen(false) }}>
@@ -148,17 +178,20 @@ export function Shell({ children, notify }){
 
   return (
     <div className={`shell ${path === '/' ? 'dashboard-shell' : ''}`}>
-      <a className="skip-link" href="#conteudo">Pular para o conteúdo</a>
-      {open && <div className="scrim" onClick={() => setOpen(false)} aria-hidden="true" />}
-      <aside id="app-sidebar" className={`sidebar ${open ? 'open' : ''} ${collapsed ? 'collapsed' : ''}`} aria-label="Navegação do sistema">
+      <div className="ambient-glow" aria-hidden="true" />
+      <a className="skip-link" href="#conteudo">Skip to content</a>
+      {(open || scrimClosing) && (
+        <div className={`scrim ${scrimClosing ? 'is-closing' : ''}`} onClick={() => setOpen(false)} aria-hidden="true" />
+      )}
+        <aside id="app-sidebar" className={`sidebar ${open ? 'open' : ''} ${collapsed ? 'collapsed' : ''}`} aria-label="System navigation">
         <div className="logo">
           <span className="logo-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span>
-          {!collapsed && <span className="logo-text"><b>Crouton Alpha</b><span>AI Command Center</span></span>}
+          {!collapsed && <span className="logo-text"><b>Crouton Alpha</b><span>Centro de Comando IA</span></span>}
           <button className="sidebar-toggle mini" aria-label={collapsed ? 'Expandir menu lateral' : 'Recolher menu lateral'} onClick={toggleCollapsed}>{collapsed ? <I.arrow /> : <I.menu />}</button>
         </div>
         <AnimatedDock items={NAV} path={path} collapsed={collapsed} onNavigate={() => setOpen(false)} />
         <div className="sidebar-foot">
-          <button className="nav-link foot-link" onClick={onConfig} title="Configurações" aria-label="Configurações (indisponível nesta versão)"><I.gear />{!collapsed && <span>Configurações</span>}</button>
+          <button className="nav-link foot-link" onClick={onConfig} title="Settings" aria-label="Settings (unavailable in this version)"><I.gear />{!collapsed && <span>Settings</span>}</button>
         </div>
       </aside>
 
@@ -167,7 +200,7 @@ export function Shell({ children, notify }){
           <button
             className="burger"
             onClick={() => setOpen(value => !value)}
-            aria-label={open ? 'Fechar menu' : 'Abrir menu'}
+            aria-label={open ? 'Close menu' : 'Open menu'}
             aria-expanded={open}
             aria-controls="app-sidebar"
           ><I.menu /></button>
@@ -187,9 +220,9 @@ export function Shell({ children, notify }){
               onClick={() => setMenuOpen(m => m === 'create' ? null : 'create')}
               aria-expanded={menuOpen === 'create'}
               aria-haspopup="menu"
-            ><I.plus /> <span>Criar</span></button>
+            ><I.plus /> <span>Create</span></button>
             {menuOpen === 'create' && (
-              <div className="create-menu-panel" role="menu" aria-label="Criar">
+              <div className="create-menu-panel" role="menu" aria-label="Create">
                 {CREATE_ACTIONS.map(action => (
                   <Link key={action.href} href={action.href} role="menuitem" onClick={() => setMenuOpen(null)}>
                     <action.icon />
@@ -206,29 +239,29 @@ export function Shell({ children, notify }){
           <div className="create-menu" ref={notifRef}>
             <button
               className="icon-btn"
-              aria-label="Notificações"
+              aria-label="Notifications"
               aria-expanded={menuOpen === 'notif'}
               onClick={() => setMenuOpen(m => m === 'notif' ? null : 'notif')}
             ><I.bell /></button>
             {menuOpen === 'notif' && (
-              <div className="notif-panel" role="dialog" aria-label="Notificações">
+              <div className="notif-panel" role="dialog" aria-label="Notifications">
                 <div className="notif-head">
-                  <b>Notificações</b>
+                  <b>Notifications</b>
                   <span className="badge">0 novas</span>
                 </div>
                 <div className="notif-item is-ok">
                   <I.checkCircle />
-                  <span><strong>Tudo em dia</strong>Nenhuma aprovação, erro ou publicação pendente.</span>
+                  <span><strong>All clear</strong>No approvals, errors, or pending publications.</span>
                 </div>
                 <div className="notif-item">
                   <I.alert />
-                  <span><strong>Sem histórico de eventos</strong>Os avisos aparecem quando agentes, vídeos e publicações mudam de estado.</span>
+                  <span><strong>No event history</strong>Alerts appear when agents, videos, and publications change state.</span>
                 </div>
               </div>
             )}
           </div>
 
-          <button className="avatar" aria-label="Perfil" onClick={() => notify?.('Perfil', 'Área de perfil indisponível nesta versão.', 'warn')}>C</button>
+          <button className="avatar" aria-label="Profile" onClick={() => notify?.('Profile', 'The profile area is unavailable in this version.', 'warn')}>C</button>
         </header>
         <main className="content" id="conteudo" key={path} tabIndex={-1}>{children}</main>
       </div>

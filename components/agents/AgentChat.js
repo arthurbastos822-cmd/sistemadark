@@ -38,9 +38,9 @@ function MessageText({ content }) {
 }
 
 const SUGGESTIONS = [
-  'Sugira 5 ideias de vídeos para este canal.',
-  'Escreva um roteiro curto de 45 segundos.',
-  'Analise o tom e o estilo do canal.',
+  'Suggest 5 video ideas for this channel.',
+  'Write a short 45-second script.',
+  'Analyze the channel\'s tone and style.',
 ]
 
 export function AgentChat({ agentId, notify = () => {} }) {

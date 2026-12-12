@@ -604,7 +604,7 @@
   border-radius: var(--op-r-md);
   background: var(--op-surface-1);
   border: 1px solid var(--op-border);
-  animation: ops-ch-pulse 1.4s ease-in-out infinite;
+  animation: ops-ch-pulse 1.4s var(--ease-in-out) infinite;
 }
 
 @keyframes ops-ch-pulse {

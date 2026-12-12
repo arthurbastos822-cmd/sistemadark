@@ -19,7 +19,7 @@ export default function AgenteChatPage() {
       <div className="sys-page-head" style={{ marginBottom: 14 }}>
         <div className="sys-page-head-main">
           <Link href="/agentes" className="sys-eyebrow" style={{ textDecoration: 'none' }}><I.chevronLeft /> Agentes de IA</Link>
-          <h1>Conversa com agente</h1>
+          <h1>Agent conversation</h1>
         </div>
       </div>
       {id ? <AgentChat agentId={id} notify={notify} /> : null}

@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server'
 
 const VALID_STATUSES = ['planejamento', 'ativo', 'pausado']
 const VALID_PLATFORMS = ['youtube', 'tiktok', 'instagram', 'kwai']
+const VALID_PRIVACY = ['public', 'unlisted', 'private']
 
 // Aceita null (limpa o campo) e string (normaliza espaços) sem estourar no .trim().
 const str = value => (value === undefined ? undefined : value === null ? null : String(value).trim())
@@ -19,6 +20,8 @@ function validate(data) {
   }
   if (data.status && !VALID_STATUSES.includes(data.status)) errors.push('Status inválido')
   if (data.platform && !VALID_PLATFORMS.includes(data.platform)) errors.push('Plataforma inválida')
+  if (data.defaultPrivacy && !VALID_PRIVACY.includes(data.defaultPrivacy)) errors.push('Privacidade padrão inválida')
+  if (data.connectionStatus && !['connected', 'disconnected', 'expired', 'error'].includes(data.connectionStatus)) errors.push('Status de conexão inválido')
   return errors
 }
 
@@ -26,7 +29,20 @@ function validate(data) {
 export async function GET(req, { params }) {
   const user = requireAuth(req)
   try {
-    const channel = await prisma.channel.findUnique({ where: { id: params.id, userId: user.id } })
+    const { searchParams } = new URL(req.url)
+    const includeAgents = searchParams.get('include') === 'agents'
+
+    const channel = await prisma.channel.findUnique({
+      where: { id: params.id, userId: user.id },
+      include: includeAgents
+        ? {
+            agents: {
+              include: { avatars: true },
+              orderBy: [{ isPrimary: 'desc' }, { createdAt: 'asc' }],
+            },
+          }
+        : undefined,
+    })
     if (!channel) return NextResponse.json({ error: 'Canal não encontrado' }, { status: 404 })
     return NextResponse.json(channel)
   } catch (e) {
@@ -58,6 +74,9 @@ export async function PUT(req, { params }) {
     if (body.handle !== undefined) data.handle = str(body.handle) || null
     if (body.avatarUrl !== undefined) data.avatarUrl = str(body.avatarUrl) || null
     if (body.connectionStatus !== undefined) data.connectionStatus = body.connectionStatus
+    if (body.defaultPrivacy !== undefined) data.defaultPrivacy = VALID_PRIVACY.includes(body.defaultPrivacy) ? body.defaultPrivacy : 'private'
+    if (body.defaultCategory !== undefined) data.defaultCategory = str(body.defaultCategory)
+    if (body.defaultTags !== undefined) data.defaultTags = str(body.defaultTags)
 
     const channel = await prisma.channel.update({ where: { id: params.id }, data })
     return NextResponse.json(channel)

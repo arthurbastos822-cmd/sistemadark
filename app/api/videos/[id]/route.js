@@ -14,12 +14,16 @@ function buildUpdate(body) {
   if (body.category !== undefined) data.category = text(body.category)
   if (body.tags !== undefined) data.tags = text(body.tags)
   if (body.visibility !== undefined) data.visibility = VISIBILITIES.includes(body.visibility) ? body.visibility : 'private'
+  if (body.contentType !== undefined) data.contentType = ['normal', 'short'].includes(body.contentType) ? body.contentType : 'normal'
+  if (body.madeForKids !== undefined) data.madeForKids = body.madeForKids === true || body.madeForKids === 'yes'
   if (body.status !== undefined) data.status = STATUSES.includes(body.status) ? body.status : 'draft'
   if (body.channelId !== undefined) data.channelId = text(body.channelId)
   if (body.fileUrl !== undefined) data.fileUrl = text(body.fileUrl)
   if (body.filePath !== undefined) data.filePath = text(body.filePath)
   if (body.thumbnailUrl !== undefined) data.thumbnailUrl = text(body.thumbnailUrl)
   if (body.durationMs !== undefined) data.durationMs = intOrNull(body.durationMs)
+  if (body.width !== undefined) data.width = intOrNull(body.width)
+  if (body.height !== undefined) data.height = intOrNull(body.height)
   if (body.format !== undefined) data.format = text(body.format)
   if (body.sizeBytes !== undefined) data.sizeBytes = intOrNull(body.sizeBytes)
   if (body.publishedAt !== undefined) data.publishedAt = body.publishedAt ? new Date(body.publishedAt) : null

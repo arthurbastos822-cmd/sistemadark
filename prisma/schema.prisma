@@ -1,10 +1,13 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
   directUrl = env("DATABASE_URL_UNPOOLED")
 }
 
@@ -17,22 +20,24 @@ model User {
   email        String   @unique
   name         String?
   role         String   @default("editor") // admin | editor
-  passwordHash String?  // null → OAuth-only
+  passwordHash String? // null → OAuth-only
   tenantId     String?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  channels       Channel[]
-  ideas          Idea[]
-  agents         AiAgent[]
-  conversations  Conversation[]
-  videos         Video[]
-  publications   Publication[]
-  projects       VideoProject[]
-  narrations     Narration[]
-  messages       Message[]
-  metrics        Metric[]
-  logs           IntegrationLog[]
+  channels           Channel[]
+  ideas              Idea[]
+  agents             AiAgent[]
+  conversations      Conversation[]
+  videos             Video[]
+  publications       Publication[]
+  projects           VideoProject[]
+  narrations         Narration[]
+  messages           Message[]
+  metrics            Metric[]
+  logs               IntegrationLog[]
+  automationSessions AutomationSession[]
+  automationMessages AutomationMessage[]
 
   @@index([email])
   @@index([role])
@@ -44,33 +49,40 @@ model User {
 // ─────────────────────────────────────────────────────────────
 
 model Channel {
-  id               String   @id @default(cuid())
+  id               String    @id @default(cuid())
   name             String
   youtubeUrl       String?
   youtubeId        String?
   niche            String?
   description      String?
-  language         String   @default("pt-BR")
-  status           String   @default("planejamento")
-  platform         String   @default("youtube")
+  language         String    @default("pt-BR")
+  status           String    @default("planejamento")
+  platform         String    @default("youtube")
   handle           String?
   avatarUrl        String?
-  connectionStatus String   @default("disconnected")
+  connectionStatus String    @default("disconnected")
+  lastSyncAt       DateTime?
+  lastSyncStatus   String?
+  defaultPrivacy   String    @default("private")
+  defaultCategory  String?
+  defaultTags      String?
   userId           String?
-  user             User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  user             User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
 
-  ideas         Idea[]
-  narrations    Narration[]
-  agents        AiAgent[]
-  conversations Conversation[]
-  videos        Video[]
-  publications  Publication[]
-  metrics       Metric[]
-  videoProjects VideoProject[]
-  style         ChannelStyle?
-  credential    ChannelCredential?
+  ideas              Idea[]
+  narrations         Narration[]
+  agents             AiAgent[]
+  conversations      Conversation[]
+  videos             Video[]
+  publications       Publication[]
+  metrics            Metric[]
+  videoProjects      VideoProject[]
+  style              ChannelStyle?
+  credential         ChannelCredential?
+  automationSessions AutomationSession[]
+  visualProfile      ChannelVisualProfile?
 
   @@index([platform])
   @@index([status])
@@ -92,21 +104,21 @@ model ChannelCredential {
 }
 
 model Idea {
-  id           String   @id @default(cuid())
+  id           String      @id @default(cuid())
   title        String
   description  String?
-  status       String   @default("ideas")
-  priority     String   @default("media")
+  status       String      @default("ideas")
+  priority     String      @default("media")
   userId       String?
-  user         User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  user         User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
   channelId    String?
-  channel      Channel? @relation(fields: [channelId], references: [id], onDelete: SetNull)
+  channel      Channel?    @relation(fields: [channelId], references: [id], onDelete: SetNull)
   script       String?
   notes        String?
   referenceUrl String?
   dueDate      DateTime?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
   narrations   Narration[]
 
   @@index([status])
@@ -116,23 +128,23 @@ model Idea {
 }
 
 model Narration {
-  id           String   @id @default(cuid())
-  title        String
-  text         String
-  voice        String
-  model        String
-  settings     String?
-  status       String   @default("draft")
-  userId       String?
-  user         User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
-  audioPath    String?
-  durationMs   Int?
-  channelId    String?
-  channel      Channel? @relation(fields: [channelId], references: [id], onDelete: SetNull)
-  ideaId       String?
-  idea         Idea?    @relation(fields: [ideaId], references: [id], onDelete: SetNull)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id         String   @id @default(cuid())
+  title      String
+  text       String
+  voice      String
+  model      String
+  settings   String?
+  status     String   @default("draft")
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  audioPath  String?
+  durationMs Int?
+  channelId  String?
+  channel    Channel? @relation(fields: [channelId], references: [id], onDelete: SetNull)
+  ideaId     String?
+  idea       Idea?    @relation(fields: [ideaId], references: [id], onDelete: SetNull)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
   @@index([channelId])
   @@index([ideaId])
@@ -162,36 +174,39 @@ model ApiCache {
 // ─────────────────────────────────────────────────────────────
 
 model AiAgent {
-  id              String   @id @default(cuid())
+  id              String    @id @default(cuid())
   name            String
   description     String?
   channelId       String?
-  channel         Channel? @relation(fields: [channelId], references: [id], onDelete: SetNull)
+  channel         Channel?  @relation(fields: [channelId], references: [id], onDelete: SetNull)
   role            String?
   userId          String?
-  user            User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  user            User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
   instructions    String
   personality     String?
   objective       String?
   tone            String?
-  language        String   @default("pt-BR")
+  language        String    @default("pt-BR")
   rules           String?
   allowedTopics   String?
   forbiddenTopics String?
   responseFormat  String?
-  model           String   @default("claude-3-5-sonnet-latest")
-  apiProvider     String   @default("anthropic")
+  model           String    @default("claude-3-5-sonnet-latest")
+  apiProvider     String    @default("anthropic")
   apiConfig       String?
-  status          String   @default("active")
+  status          String    @default("active")
   rateLimit       Int?
   notes           String?
-  isPrimary       Boolean  @default(false)
-  connected       Boolean  @default(false)
+  isPrimary       Boolean   @default(false)
+  connected       Boolean   @default(false)
   lastActivityAt  DateTime?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
-  conversations   Conversation[]
+  conversations      Conversation[]
+  automationSessions AutomationSession[]
+  automationTasks    AutomationTask[]
+  avatars            AgentAvatar[]       @relation("AgentAvatars")
 
   @@index([channelId])
   @@index([status])
@@ -199,17 +214,17 @@ model AiAgent {
 }
 
 model Conversation {
-  id           String   @id @default(cuid())
-  title        String?
-  agentId      String
-  agent        AiAgent  @relation(fields: [agentId], references: [id], onDelete: Cascade)
-  channelId    String?
-  channel      Channel? @relation(fields: [channelId], references: [id], onDelete: SetNull)
-  userId       String?
-  user         User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-  messages     Message[]
+  id        String    @id @default(cuid())
+  title     String?
+  agentId   String
+  agent     AiAgent   @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  channelId String?
+  channel   Channel?  @relation(fields: [channelId], references: [id], onDelete: SetNull)
+  userId    String?
+  user      User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  messages  Message[]
 
   @@index([agentId])
   @@index([channelId])
@@ -236,31 +251,35 @@ model Message {
 // ─────────────────────────────────────────────────────────────
 
 model Video {
-  id           String   @id @default(cuid())
+  id           String    @id @default(cuid())
   title        String
   description  String?
   caption      String?
   hashtags     String?
   category     String?
   tags         String?
-  visibility   String   @default("private")
-  status       String   @default("draft")
+  visibility   String    @default("private")
+  contentType  String    @default("normal") // normal | short (intent chosen before publishing)
+  madeForKids  Boolean   @default(false)
+  status       String    @default("draft")
   userId       String?
-  user         User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  user         User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
   channelId    String?
-  channel      Channel? @relation(fields: [channelId], references: [id], onDelete: SetNull)
+  channel      Channel?  @relation(fields: [channelId], references: [id], onDelete: SetNull)
   fileUrl      String?
   filePath     String?
   thumbnailUrl String?
   durationMs   Int?
+  width        Int?
+  height       Int?
   format       String?
   sizeBytes    Int?
-  source       String   @default("upload")
+  source       String    @default("upload")
   externalId   String?
-  simulated    Boolean  @default(false)
+  simulated    Boolean   @default(false)
   publishedAt  DateTime?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
   publications Publication[]
   project      VideoProject?
@@ -315,7 +334,11 @@ model VideoProject {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  scenes Scene[]
+  scenes              Scene[]
+  automationSessions  AutomationSession[]
+  automationTasks     AutomationTask[]
+  automationArtifacts AutomationArtifact[]
+  thumbnailVersions   ThumbnailVersion[]
 
   @@index([channelId])
   @@index([status])
@@ -323,18 +346,18 @@ model VideoProject {
 }
 
 model Scene {
-  id             String       @id @default(cuid())
-  projectId      String
-  project        VideoProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  order          Int          @default(0)
-  title          String?
-  description    String?
-  narration      String?
-  videoAssetId   String?
-  videoAsset     VideoAsset?  @relation(fields: [videoAssetId], references: [id], onDelete: SetNull)
-  startMs        Int?
-  endMs          Int?
-  createdAt      DateTime     @default(now())
+  id           String       @id @default(cuid())
+  projectId    String
+  project      VideoProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  order        Int          @default(0)
+  title        String?
+  description  String?
+  narration    String?
+  videoAssetId String?
+  videoAsset   VideoAsset?  @relation(fields: [videoAssetId], references: [id], onDelete: SetNull)
+  startMs      Int?
+  endMs        Int?
+  createdAt    DateTime     @default(now())
 
   @@index([projectId])
 }
@@ -355,49 +378,54 @@ model ChannelStyle {
 // ─────────────────────────────────────────────────────────────
 
 model Publication {
-  id            String   @id @default(cuid())
-  videoId       String
-  video         Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
-  channelId     String?
-  channel       Channel? @relation(fields: [channelId], references: [id], onDelete: SetNull)
-  platform      String   @default("youtube")
-  userId        String?
-  user          User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
-  status        String   @default("scheduled")
-  scheduledAt   DateTime?
-  publishedAt   DateTime?
-  timezone      String   @default("America/Sao_Paulo")
-  frequency     String?
-  externalId    String?
-  error         String?
-  simulated     Boolean  @default(false)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id          String    @id @default(cuid())
+  videoId     String
+  video       Video     @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  channelId   String?
+  channel     Channel?  @relation(fields: [channelId], references: [id], onDelete: SetNull)
+  platform    String    @default("youtube")
+  userId      String?
+  user        User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  status      String    @default("scheduled")
+  scheduledAt DateTime?
+  publishedAt DateTime?
+  timezone    String    @default("America/Sao_Paulo")
+  frequency   String?
+  externalId  String?
+  error       String?
+  simulated   Boolean   @default(false)
+  videoTitle  String?
+  attempts    Int       @default(0)
+  nextRetryAt DateTime?
+  progress    Int?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
   @@index([channelId])
   @@index([status])
   @@index([scheduledAt])
   @@index([userId])
+  @@index([nextRetryAt])
 }
 
 model Metric {
-  id                 String   @id @default(cuid())
-  channelId          String?
-  channel            Channel? @relation(fields: [channelId], references: [id], onDelete: SetNull)
-  videoId            String?
-  date               DateTime
-  views              Int      @default(0)
-  watchTimeMinutes   Int      @default(0)
-  retention          Float?
-  likes              Int      @default(0)
-  comments           Int      @default(0)
-  shares             Int      @default(0)
-  followers          Int      @default(0)
-  engagementRate     Float?
-  source             String   @default("youtube")
-  userId             String?
-  user               User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
-  createdAt          DateTime @default(now())
+  id               String   @id @default(cuid())
+  channelId        String?
+  channel          Channel? @relation(fields: [channelId], references: [id], onDelete: SetNull)
+  videoId          String?
+  date             DateTime
+  views            Int      @default(0)
+  watchTimeMinutes Int      @default(0)
+  retention        Float?
+  likes            Int      @default(0)
+  comments         Int      @default(0)
+  shares           Int      @default(0)
+  followers        Int      @default(0)
+  engagementRate   Float?
+  source           String   @default("youtube")
+  userId           String?
+  user             User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt        DateTime @default(now())
 
   @@index([channelId])
   @@index([videoId])
@@ -412,6 +440,7 @@ model IntegrationLog {
   status     String
   message    String?
   durationMs Int?
+  entityId   String?
   userId     String?
   user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
   createdAt  DateTime @default(now())
@@ -419,21 +448,206 @@ model IntegrationLog {
   @@index([provider])
   @@index([createdAt])
   @@index([userId])
+  @@index([entityId])
 }
 
 model OAuthState {
-  id           String   @id @default(cuid())
-  state        String   @unique
-  verifier     String
-  challenge    String
-  returnTo     String
-  redirectUri  String
-  channelId    String?
-  userId       String?
-  createdAt    DateTime @default(now())
-  expiresAt    DateTime
-  usedAt       DateTime?
+  id          String    @id @default(cuid())
+  state       String    @unique
+  verifier    String
+  challenge   String
+  returnTo    String
+  redirectUri String
+  channelId   String?
+  userId      String?
+  createdAt   DateTime  @default(now())
+  expiresAt   DateTime
+  usedAt      DateTime?
 
   @@index([state])
   @@index([expiresAt])
+}
+
+// ─────────────────────────────────────────────────────────────
+// Automação — orquestração de tarefas por agentes (MVP)
+// ─────────────────────────────────────────────────────────────
+
+model AutomationSession {
+  id             String        @id @default(cuid())
+  title          String?
+  status         String        @default("active") // active | completed | archived
+  context        String? // JSON: snapshot de canal/instruções para o orquestrador
+  userId         String?
+  user           User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  channelId      String?
+  channel        Channel?      @relation(fields: [channelId], references: [id], onDelete: SetNull)
+  agentId        String?
+  agent          AiAgent?      @relation(fields: [agentId], references: [id], onDelete: SetNull)
+  videoProjectId String?
+  videoProject   VideoProject? @relation(fields: [videoProjectId], references: [id], onDelete: SetNull)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  messages          AutomationMessage[]
+  tasks             AutomationTask[]
+  artifacts         AutomationArtifact[]
+  thumbnailVersions ThumbnailVersion[]
+
+  @@index([userId])
+  @@index([channelId])
+  @@index([agentId])
+  @@index([status])
+  @@index([videoProjectId])
+}
+
+model AutomationMessage {
+  id        String            @id @default(cuid())
+  sessionId String
+  session   AutomationSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  role      String // user | orchestrator | agent | system
+  agentName String?
+  content   String
+  meta      String? // JSON: {model, provider, mock, plan, error}
+  userId    String?
+  user      User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt DateTime          @default(now())
+
+  @@index([sessionId])
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model AutomationTask {
+  id             String            @id @default(cuid())
+  sessionId      String
+  session        AutomationSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  agentId        String?
+  agent          AiAgent?          @relation(fields: [agentId], references: [id], onDelete: SetNull)
+  type           String // script | narration | edit | thumbnail | seo | custom
+  title          String
+  status         String            @default("pending") // pending | running | needs_review | approved | rejected | failed | integration_pending
+  context        String? // JSON: entrada/parâmetros da tarefa
+  output         String? // resumo/resultado
+  error          String?
+  videoProjectId String?
+  videoProject   VideoProject?     @relation(fields: [videoProjectId], references: [id], onDelete: SetNull)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  artifacts AutomationArtifact[]
+
+  @@index([sessionId])
+  @@index([agentId])
+  @@index([type])
+  @@index([status])
+  @@index([videoProjectId])
+}
+
+model AutomationArtifact {
+  id             String            @id @default(cuid())
+  sessionId      String
+  session        AutomationSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  taskId         String?
+  task           AutomationTask?   @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  type           String // script | audio | thumbnail | seo | video | text
+  title          String
+  content        String
+  format         String? // json | markdown | text
+  source         String            @default("ai-mock") // ai-mock | ai-live | user
+  videoProjectId String?
+  videoProject   VideoProject?     @relation(fields: [videoProjectId], references: [id], onDelete: SetNull)
+  createdAt      DateTime          @default(now())
+
+  @@index([sessionId])
+  @@index([taskId])
+  @@index([type])
+  @@index([videoProjectId])
+}
+
+// ─────────────────────────────────────────────────────────────
+// Thumbnails: versões, feedback e perfil visual
+// ─────────────────────────────────────────────────────────────
+
+model ThumbnailVersion {
+  id             String              @id @default(cuid())
+  channelId      String
+  sessionId      String?
+  session        AutomationSession?  @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  videoProjectId String?
+  videoProject   VideoProject?       @relation(fields: [videoProjectId], references: [id], onDelete: SetNull)
+  url            String
+  source         String
+  prompt         String?
+  status         String
+  isSelected     Boolean             @default(false)
+  metadata       String?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  feedbacks      ThumbnailFeedback[]
+
+  @@index([channelId])
+  @@index([sessionId])
+  @@index([videoProjectId])
+  @@index([isSelected])
+}
+
+model ThumbnailFeedback {
+  id                 String           @id @default(cuid())
+  channelId          String
+  thumbnailVersionId String
+  thumbnailVersion   ThumbnailVersion @relation(fields: [thumbnailVersionId], references: [id], onDelete: Cascade)
+  action             String
+  comment            String?
+  createdAt          DateTime         @default(now())
+
+  @@index([channelId])
+  @@index([thumbnailVersionId])
+}
+
+// ─────────────────────────────────────────────────────────────
+// Perfil Visual do Canal (aprendizado de preferências)
+// ─────────────────────────────────────────────────────────────
+model ChannelVisualProfile {
+  id        String  @id @default(cuid())
+  channelId String  @unique
+  channel   Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  // Preferências aprendidas
+  preferredColors      String? // JSON array: ["#6366f1", "#8b5cf6", "#06b6d4"]
+  preferredStyle       String? // cartoon | realistic | minimal | pixel | clay
+  preferredExpression  String? // friendly | professional | energetic | calm | curious
+  preferredAccessories String? // JSON array: ["headphones", "glasses", "microphone"]
+  contrastLevel        String? @default("medium") // low | medium | high
+  avoidElements        String? // JSON array: ["sharp angles", "dark colors", "complex patterns"]
+
+  // Estatísticas de feedback
+  totalLikes      Int @default(0)
+  totalDislikes   Int @default(0)
+  totalReferences Int @default(0)
+
+  // Histórico de feedback (JSON)
+  feedbackHistory String? // Array de {avatarId, action, timestamp, comment}
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ─────────────────────────────────────────────────────────────
+// Avatares de agentes de IA
+// ─────────────────────────────────────────────────────────────
+model AgentAvatar {
+  id         String   @id @default(cuid())
+  agentId    String // Vários avatares por agente, apenas um isSelected
+  agent      AiAgent  @relation("AgentAvatars", fields: [agentId], references: [id], onDelete: Cascade)
+  name       String
+  imageUrl   String // PNG ou WebP armazenado no storage público
+  source     String // ai-generated | user-upload | api-provider
+  style      String // leader | creative | audio | video | image | analysis
+  prompt     String? // Prompt usado na geração
+  isSelected Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([agentId])
+  @@index([isSelected])
 }

@@ -7,6 +7,8 @@ import {
   ErrorState, GridSkeleton, InfoNote, ConfirmDialog, Segmented, FilterBar,
 } from '@/components/system'
 import { AgentForm } from './AgentForm'
+import { AgentAvatar } from './AgentAvatar'
+import { AvatarGallery } from './AvatarGallery'
 import { AGENT_STATUSES } from '@/lib/constants'
 import { apiGet, apiPost, apiPut, apiDelete, formatError, readQuery } from '@/lib/client'
 import { relativeTime } from '@/lib/format'
@@ -33,6 +35,11 @@ export function AgentsView({ notify = () => {} }) {
   const [deleting, setDeleting] = useState(null)
   const [busyId, setBusyId] = useState('')
   const [busy, setBusy] = useState(false)
+  const [packageChannelId, setPackageChannelId] = useState('')
+  const [installingPackage, setInstallingPackage] = useState(false)
+  // Avatar gallery
+  const [avatarGalleryAgent, setAvatarGalleryAgent] = useState(null)
+  const [showAvatarGallery, setShowAvatarGallery] = useState(false)
 
   useEffect(() => {
     const query = readQuery()
@@ -68,8 +75,9 @@ export function AgentsView({ notify = () => {} }) {
     if (channelId) params.set('channelId', channelId)
     params.set('sort', sort)
     params.set('order', sort === 'name' ? 'asc' : 'desc')
+    params.set('limit', '100')
     apiGet(`/api/agents?${params.toString()}`)
-      .then(data => { if (alive) { setAgents(Array.isArray(data) ? data : []); setLoading(false) } })
+      .then(data => { if (alive) { setAgents(Array.isArray(data) ? data : (data?.items || [])); setLoading(false) } })
       .catch(err => { if (alive) { setError(formatError(err)); setLoading(false) } })
     return () => { alive = false }
   }, [search, status, channelId, sort])
@@ -88,7 +96,8 @@ export function AgentsView({ notify = () => {} }) {
     if (channelId) params.set('channelId', channelId)
     params.set('sort', sort)
     params.set('order', sort === 'name' ? 'asc' : 'desc')
-    apiGet(`/api/agents?${params.toString()}`).then(data => setAgents(Array.isArray(data) ? data : []))
+    params.set('limit', '100')
+    apiGet(`/api/agents?${params.toString()}`).then(data => setAgents(Array.isArray(data) ? data : (data?.items || [])))
   }
 
   const onSaved = saved => {
@@ -156,16 +165,42 @@ export function AgentsView({ notify = () => {} }) {
   const ai = integrations?.ai
   const channelOptions = channels.map(channel => ({ id: channel.id, label: channel.name }))
 
+  const installStandardPackage = async () => {
+    if (!packageChannelId) {
+      notify('Selecione um canal', 'Escolha o canal que receberá o pacote padrão de agentes.', 'warn')
+      return
+    }
+    setInstallingPackage(true)
+    try {
+      const result = await apiPost('/api/agents/packages', { channelId: packageChannelId, package: 'standard' })
+      setChannelId(packageChannelId)
+      setAgents(current => [...(result.created || []), ...current.filter(agent => agent.channelId !== packageChannelId)])
+      notify('Pacote padrão instalado', `${result.created?.length || 0} agente(s) criado(s); ${result.skipped || 0} já existia(m).`, 'ok')
+    } catch (error) {
+      notify('Não foi possível instalar o pacote', formatError(error), 'warn')
+    } finally {
+      setInstallingPackage(false)
+    }
+  }
+
   return (
     <>
       <PageHeader
-        eyebrow="Inteligência"
         title="Agentes de IA"
         subtitle="Crie agentes com instruções persistentes, associe a canais e converse em histórico salvo."
         actions={(
-          <button className="btn btn-primary" onClick={() => { setEditing(null); setModalOpen(true) }}>
-            <I.plus /> Novo agente
-          </button>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+            <select className="input" value={packageChannelId} onChange={event => setPackageChannelId(event.target.value)} aria-label="Canal do pacote padrão">
+              <option value="">Pacote padrão…</option>
+              {channelOptions.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+            </select>
+            <button className="btn" onClick={installStandardPackage} disabled={installingPackage}>
+              {installingPackage ? <span className="spin" /> : <I.layers />} Instalar pacote
+            </button>
+            <button className="btn btn-primary" onClick={() => { setEditing(null); setModalOpen(true) }}>
+              <I.plus /> Novo agente
+            </button>
+          </div>
         )}
       />
 
@@ -225,16 +260,26 @@ export function AgentsView({ notify = () => {} }) {
 
       {!loading && !error && agents.length > 0 && view === 'grid' && (
         <div className="sys-grid">
-          {agents.map(agent => (
-            <article className={`agent-card ${agent.isPrimary ? 'is-primary' : ''}`} key={agent.id}>
-              <div className="agent-card-head">
-                <Avatar name={agent.name} size="md" />
-                <div className="agent-card-id">
-                  <h3>{agent.name}</h3>
-                  <div className="agent-role">{agent.role || 'Agente de IA'}{agent.channel ? ` · ${agent.channel.name}` : ' · sem canal'}</div>
+          {agents.map(agent => {
+            const selectedAvatar = agent.avatars?.find(a => a.isSelected);
+            return (
+              <article className={`agent-card ${agent.isPrimary ? 'is-primary' : ''}`} key={agent.id}>
+                <div className="agent-card-head">
+                  <AgentAvatar
+                    src={selectedAvatar?.imageUrl}
+                    name={agent.name}
+                    role={agent.role || 'Agente de IA'}
+                    size="md"
+                    showBadge={selectedAvatar?.isSelected}
+                    badgeText="Ativo"
+                    badgeVariant="selected"
+                  />
+                  <div className="agent-card-id">
+                    <h3>{agent.name}</h3>
+                    <div className="agent-role">{agent.role || 'Agente de IA'}{agent.channel ? ` · ${agent.channel.name}` : ' · sem canal'}</div>
+                  </div>
+                  <StatusBadge status={agent.status} />
                 </div>
-                <StatusBadge status={agent.status} />
-              </div>
 
               <div className="agent-card-tags">
                 <ConnectionIndicator connected={agent.connected} label={agent.connected ? 'API conectada' : 'Modo demonstração'} />
@@ -253,6 +298,9 @@ export function AgentsView({ notify = () => {} }) {
               <div className="agent-card-actions">
                 <Link href={`/agentes/${agent.id}`} className="btn btn-primary"><I.send /> Conversar</Link>
                 <button className="btn" onClick={() => { setEditing(agent); setModalOpen(true) }}><I.edit /> Editar</button>
+                <button className="icon-btn" title="Gerenciar avatares" aria-label="Gerenciar avatares" onClick={() => { setAvatarGalleryAgent(agent); setShowAvatarGallery(true); }}>
+                  <I.image />
+                </button>
                 <button className="icon-btn" title="Testar conexão" aria-label="Testar conexão" disabled={busyId === agent.id} onClick={() => test(agent)}>
                   {busyId === agent.id ? <span className="spin" /> : <I.wifi />}
                 </button>
@@ -270,8 +318,9 @@ export function AgentsView({ notify = () => {} }) {
                 <span>{agent.language || 'pt-BR'} · {agent.tone || 'tom livre'}</span>
                 <span>{agent.responseFormat || 'texto livre'}</span>
               </div>
-            </article>
-          ))}
+              </article>
+            )
+          })}
         </div>
       )}
 
@@ -290,17 +339,24 @@ export function AgentsView({ notify = () => {} }) {
               </tr>
             </thead>
             <tbody>
-              {agents.map(agent => (
-                <tr key={agent.id}>
-                  <td>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <Avatar name={agent.name} size="sm" />
-                      <div style={{ minWidth: 0 }}>
-                        <b style={{ display: 'block' }}>{agent.name}</b>
-                        <span className="dim">{agent.role || 'Agente de IA'}</span>
+              {agents.map(agent => {
+                const selectedAvatar = agent.avatars?.find(a => a.isSelected);
+                return (
+                  <tr key={agent.id}>
+                    <td>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <AgentAvatar
+                          src={selectedAvatar?.imageUrl}
+                          name={agent.name}
+                          role={agent.role || 'Agente de IA'}
+                          size="sm"
+                        />
+                        <div style={{ minWidth: 0 }}>
+                          <b style={{ display: 'block' }}>{agent.name}</b>
+                          <span className="dim">{agent.role || 'Agente de IA'}</span>
+                        </div>
                       </div>
-                    </div>
-                  </td>
+                    </td>
                   <td>{agent.channel?.name || <span className="dim">Sem canal</span>}</td>
                   <td><StatusBadge status={agent.status} /></td>
                   <td><ConnectionIndicator connected={agent.connected} compact /></td>
@@ -310,11 +366,13 @@ export function AgentsView({ notify = () => {} }) {
                     <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end' }}>
                       <Link href={`/agentes/${agent.id}`} className="btn" style={{ padding: '6px 9px', fontSize: 11 }}><I.send /> Conversar</Link>
                       <button className="icon-btn" aria-label="Editar" onClick={() => { setEditing(agent); setModalOpen(true) }}><I.edit /></button>
+                      <button className="icon-btn" aria-label="Gerenciar avatares" onClick={() => { setAvatarGalleryAgent(agent); setShowAvatarGallery(true); }}><I.image /></button>
                       <button className="icon-btn" aria-label="Excluir" onClick={() => setDeleting(agent)}><I.trash /></button>
                     </div>
                   </td>
                 </tr>
-              ))}
+                )
+              })}
             </tbody>
           </table>
         </div>
@@ -327,6 +385,14 @@ export function AgentsView({ notify = () => {} }) {
         notify={notify}
         onClose={() => setModalOpen(false)}
         onSaved={onSaved}
+      />
+
+      <AvatarGallery
+        agentId={avatarGalleryAgent?.id}
+        agentName={avatarGalleryAgent?.name}
+        agentRole={avatarGalleryAgent?.role}
+        isOpen={showAvatarGallery}
+        onClose={() => { setShowAvatarGallery(false); setAvatarGalleryAgent(null); }}
       />
 
       <ConfirmDialog

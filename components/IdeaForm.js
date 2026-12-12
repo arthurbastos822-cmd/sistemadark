@@ -24,9 +24,9 @@ export function PillSelect({headerLabel,items,selectedLabel,onChange,ariaLabel})
   </div>
 }
 
-const STATUS=[{v:'ideas',l:'Ideias',c:'#A1A1AA'},{v:'roteiro',l:'Roteiro',c:'#93C5FD'},{v:'narracao',l:'Narração',c:'#C4B5FD'},{v:'edicao',l:'Edição',c:'#FCD34D'},{v:'revisao',l:'Revisão',c:'#FDBA74'},{v:'publicado',l:'Publicado',c:'#86EFAC'}]
-const PRIORITY=[{v:'baixa',l:'Baixa',c:'#71717A'},{v:'media',l:'Média',c:'#FBBF24'},{v:'alta',l:'Alta',c:'#F87171'}]
-const PRIOR_LABELS=['Baixa','Média','Alta']
+const STATUS=[{v:'ideas',l:'Ideas',c:'#A1A1AA'},{v:'roteiro',l:'Script',c:'#93C5FD'},{v:'narracao',l:'Voiceover',c:'#C4B5FD'},{v:'edicao',l:'Editing',c:'#FCD34D'},{v:'revisao',l:'Review',c:'#FDBA74'},{v:'publicado',l:'Published',c:'#86EFAC'}]
+const PRIORITY=[{v:'baixa',l:'Low',c:'#71717A'},{v:'media',l:'Medium',c:'#FBBF24'},{v:'alta',l:'High',c:'#F87171'}]
+const PRIOR_LABELS=['Low','Medium','High']
 
 export function IdeaForm({form,channels,editingId,onChange,onClose,onSubmit}){
   const set=(k,v)=>onChange(k,v)
@@ -37,43 +37,43 @@ export function IdeaForm({form,channels,editingId,onChange,onClose,onSubmit}){
   return <form onSubmit={onSubmit} noValidate>
     <div style={{display:'grid',gap:14}}>
       <div><div className="form-section-label"><span className="pill-dot" style={{background:'#A1A1AA'}}/>Status</div>
-        <PillSelect headerLabel="Qualquer status" items={STATUS} selectedLabel={form.status} onChange={v=>set('status',v)} ariaLabel="Selecionar status"/></div>
-      <div><div className="form-section-label"><span className="pill-dot" style={{background:PRIORITY.find(x=>x.v===form.priority)?.c||'#FBBF24'}}/>Prioridade</div>
-        <PillSelect headerLabel="Qualquer prioridade" items={PRIORITY} selectedLabel={form.priority} onChange={v=>set('priority',v)} ariaLabel="Selecionar prioridade"/></div>
+        <PillSelect headerLabel="Any status" items={STATUS} selectedLabel={form.status} onChange={v=>set('status',v)} ariaLabel="Select status"/></div>
+      <div><div className="form-section-label"><span className="pill-dot" style={{background:PRIORITY.find(x=>x.v===form.priority)?.c||'#FBBF24'}}/>Priority</div>
+        <PillSelect headerLabel="Any priority" items={PRIORITY} selectedLabel={form.priority} onChange={v=>set('priority',v)} ariaLabel="Select priority"/></div>
       <div>
-        <div className="form-section-label"><Cal/>Datas</div>
+        <div className="form-section-label"><Cal/>Dates</div>
         <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:10}}>
-          <div style={{position:'relative'}}><input disabled className="pill-input" aria-label="Data de início" placeholder="Data de início" title="Sem suporte no banco"/><span style={{position:'absolute',right:14,top:'50%',transform:'translateY(-50%)',color:'#A1A1AA'}}><Cal/></span></div>
-          <div style={{position:'relative'}}><input className="pill-input" type="date" aria-label="Prazo final" value={form.dueDate?String(form.dueDate).slice(0,10):''} onChange={e=>set('dueDate',e.target.value||null)}/><span style={{position:'absolute',right:14,top:'50%',transform:'translateY(-50%)',color:'#A1A1AA',pointerEvents:'none'}}><Cal/></span></div>
+          <div style={{position:'relative'}}><input disabled className="pill-input" aria-label="Start date" placeholder="Start date" title="Not supported by the database"/><span style={{position:'absolute',right:14,top:'50%',transform:'translateY(-50%)',color:'#A1A1AA'}}><Cal/></span></div>
+          <div style={{position:'relative'}}><input className="pill-input" type="date" aria-label="Due date" value={form.dueDate?String(form.dueDate).slice(0,10):''} onChange={e=>set('dueDate',e.target.value||null)}/><span style={{position:'absolute',right:14,top:'50%',transform:'translateY(-50%)',color:'#A1A1AA',pointerEvents:'none'}}><Cal/></span></div>
         </div>
       </div>
       <div>
         <div className="form-section-label"><Tag/>Labels</div>
         <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}>
-          {labels.map(l=><span key={l} className="label-tag">{l}<button type="button" aria-label={'Remover '+l} onClick={()=>setLabels(x=>x.filter(v=>v!==l))}>×</button></span>)}
-          <button type="button" className="add-circle" aria-label="Adicionar label" onClick={()=>setShowLabel(v=>!v)}>+</button>
+          {labels.map(l=><span key={l} className="label-tag">{l}<button type="button" aria-label={'Remove '+l} onClick={()=>setLabels(x=>x.filter(v=>v!==l))}>×</button></span>)}
+          <button type="button" className="add-circle" aria-label="Add label" onClick={()=>setShowLabel(v=>!v)}>+</button>
         </div>
-        {showLabel && <div style={{display:'flex',gap:8,marginTop:8}}><input autoFocus className="pill-input" aria-label="Nova label" value={newLabel} onChange={e=>setNewLabel(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();addLabel()}}} placeholder="Nova label"/><button type="button" className="btn" onClick={addLabel}>Adicionar</button></div>}
-        <p className="small dim" style={{marginTop:8}}>Labels: componente visual. Sem persistência no banco nesta etapa.</p>
+        {showLabel && <div style={{display:'flex',gap:8,marginTop:8}}><input autoFocus className="pill-input" aria-label="New label" value={newLabel} onChange={e=>setNewLabel(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();addLabel()}}} placeholder="New label"/><button type="button" className="btn" onClick={addLabel}>Add</button></div>}
+        <p className="small dim" style={{marginTop:8}}>Labels: visual-only component. Not persisted to the database yet.</p>
       </div>
       <div>
-        <div className="form-section-label"><Person/>Canal</div>
+        <div className="form-section-label"><Person/>Channel</div>
         <div style={{display:'flex',gap:8,alignItems:'center'}}>
           <div className="channel-pill" style={{flex:1,minWidth:0}}>
             <span className="channel-avatar" aria-hidden="true">{chan?.name||'C'.charAt(0).toUpperCase()}</span>
-            <span style={{flex:1,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{chan?.name||'Nenhum canal'}</span>
-            {chan && <button type="button" aria-label="Desvincular canal" onClick={()=>{set('channelId',null);set('channel',null)}} style={{background:'transparent',border:0,color:'#A1A1AA'}}>×</button>}
+          <span style={{flex:1,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{chan?.name||'No channel'}</span>
+          {chan && <button type="button" aria-label="Unlink channel" onClick={()=>{set('channelId',null);set('channel',null)}} style={{background:'transparent',border:0,color:'#A1A1AA'}}>×</button>}
           </div>
-          <label className="add-circle" aria-label="Selecionar canal" style={{cursor:'pointer'}}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4"><path d="M5 13 10 18l5-5"/><circle cx="10" cy="13" r="1"/></svg></label>
+          <label className="add-circle" aria-label="Select channel" style={{cursor:'pointer'}}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4"><path d="M5 13 10 18l5-5"/><circle cx="10" cy="13" r="1"/></svg></label>
         </div>
-        <PillSelect headerLabel="Nenhum canal" items={[{v:'',l:'Nenhum canal'},...channels.map(c=>({v:c.id,l:c.name}))]} selectedLabel={form.channelId||''} onChange={v=>{ set('channelId',v||null); set('channel',channels.find(c=>c.id===v)||null) }} ariaLabel="Selecionar canal"/>
+        <PillSelect headerLabel="No channel" items={[{v:'',l:'No channel'},...channels.map(c=>({v:c.id,l:c.name}))]} selectedLabel={form.channelId||''} onChange={v=>{ set('channelId',v||null); set('channel',channels.find(c=>c.id===v)||null) }} ariaLabel="Select channel"/>
       </div>
-      <div><label className="form-section-label" htmlFor="idea-title">Título</label><input id="idea-title" className="pill-input" value={form.title} onChange={e=>set('title',e.target.value)} placeholder="Conceito, gancho ou roteiro completo…" required/></div>
-      <div><label className="form-section-label" htmlFor="idea-desc">Sinopse</label><textarea id="idea-desc" className="pill-input" style={{height:'auto',minHeight:76,padding:'12px 14px',borderRadius:16}} rows="3" value={form.description} onChange={e=>set('description',e.target.value)} placeholder="Resumo breve da ideia…"/></div>
-      <div><label className="form-section-label" htmlFor="idea-script">Roteiro / Notas adicionais</label><textarea id="idea-script" className="pill-input" style={{height:'auto',minHeight:76,padding:'12px 14px',borderRadius:16}} rows="3" value={form.script} onChange={e=>set('script',e.target.value)} placeholder="Roteiro, diálogo ou notas…"/></div>
+      <div><label className="form-section-label" htmlFor="idea-title">Title</label><input id="idea-title" className="pill-input" value={form.title} onChange={e=>set('title',e.target.value)} placeholder="Concept, hook, or full script…" required/></div>
+      <div><label className="form-section-label" htmlFor="idea-desc">Synopsis</label><textarea id="idea-desc" className="pill-input" style={{height:'auto',minHeight:76,padding:'12px 14px',borderRadius:16}} rows="3" value={form.description} onChange={e=>set('description',e.target.value)} placeholder="Brief idea summary…"/></div>
+      <div><label className="form-section-label" htmlFor="idea-script">Script / Additional notes</label><textarea id="idea-script" className="pill-input" style={{height:'auto',minHeight:76,padding:'12px 14px',borderRadius:16}} rows="3" value={form.script} onChange={e=>set('script',e.target.value)} placeholder="Script, dialogue, or notes…"/></div>
       <div style={{display:'flex',gap:10,justifyContent:'flex-end'}}>
-        <button type="button" className="btn btn-ghost" onClick={onClose}>Cancelar</button>
-        <button className="btn btn-primary" type="submit">{editingId?'Salvar':'Criar ideia'}</button>
+        <button type="button" className="btn btn-ghost" onClick={onClose}>Cancel</button>
+        <button className="btn btn-primary" type="submit">{editingId?'Save':'Create idea'}</button>
       </div>
     </div>
   </form>

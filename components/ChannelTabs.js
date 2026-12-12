@@ -1,14 +1,15 @@
 'use client'
 
-// Abas do canal (Vídeos, Agendamento, Ideias, Analytics, Configurações).
-// Todas leem e escrevem pelas APIs existentes do projeto — nenhuma rota nova.
+// Abas do canal (Videos, Schedule, Ideas, Analytics, Settings).
+// Todas leem e escrevem pelas APIs existentes do project — nenhuma rota nova.
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { I } from './Icons'
 import {
   StatusBadge, EmptyState, ErrorState, SectionCard, Modal, Segmented,
 } from './system'
+import { VISIBILITIES, VIDEO_CATEGORIES } from '../lib/constants'
 import { LineChart } from './charts'
 import '../app/channel-tabs.css'
 import { apiGet, apiPost, apiPut, apiDelete, formatError } from '../lib/client'
@@ -18,24 +19,25 @@ import {
 
 const PERIODS = [['7d', '7 dias'], ['30d', '30 dias'], ['90d', '90 dias'], ['365d', '12 meses']]
 const toOpts = pairs => pairs.map(([id, label]) => ({ id, label }))
-const SOURCE_LABEL = { upload: 'Upload', youtube: 'YouTube', demo: 'Demonstração', project: 'Editor de vídeo' }
+const SOURCE_LABEL = { upload: 'Upload', youtube: 'YouTube', demo: 'Demo', project: 'Video editor' }
 
 function FileStatus({ video }) {
   const have = []
-  if (video.fileUrl || video.filePath) have.push(`Arquivo · ${video.format ? video.format.toUpperCase() : 'vídeo'}${video.sizeBytes ? ` · ${formatBytes(video.sizeBytes)}` : ''}`)
-  if (video.thumbnailUrl) have.push('Capa')
-  if (video.title) have.push('Título')
-  return <span className="ops-ch-file">{have.length ? have.join(' · ') : 'Sem arquivo'}</span>
+  if (video.fileUrl || video.filePath) have.push(`File · ${video.format ? video.format.toUpperCase() : 'video'}${video.sizeBytes ? ` · ${formatBytes(video.sizeBytes)}` : ''}`)
+  if (video.thumbnailUrl) have.push('Thumbnail')
+  if (video.title) have.push('Title')
+  return <span className="ops-ch-file">{have.length ? have.join(' · ') : 'No file'}</span>
 }
 
-/* ------------------------------------------------------------------ Vídeos */
+/* ------------------------------------------------------------------ Videos */
 
-const PROJECT_STATUS = { draft: 'Briefing', analyzing: 'Analisando', generating: 'Gerando', done: 'Pronto', failed: 'Falhou', cancelled: 'Cancelado' }
+const PROJECT_STATUS = { draft: 'Briefing', analyzing: 'Analisando', generating: 'Gerando', done: 'Pronto', failed: 'Failed', cancelled: 'Cancelado' }
 
-export function ChannelVideos({ channel, data, notify, onChanged }) {
+export function ChannelVideos({ channel, data, notify, onChanged, shortsOnly = false }) {
   const [busy, setBusy] = useState('')
   const [projects, setProjects] = useState([])
-  const videos = data.videos || []
+  const allVideos = data.videos || []
+  const videos = shortsOnly ? allVideos.filter(video => video.contentType === 'short') : allVideos
 
   useEffect(() => {
     let alive = true
@@ -48,38 +50,38 @@ export function ChannelVideos({ channel, data, notify, onChanged }) {
   const act = async (id, label, fn) => {
     setBusy(id + label)
     try { await fn(); await onChanged() }
-    catch (error) { notify('Falha na ação', formatError(error), 'err') }
+    catch (error) { notify('Action failed', formatError(error), 'err') }
     finally { setBusy('') }
   }
 
   const remove = video => {
-    if (!window.confirm(`Excluir “${video.title}”? Esta ação não pode ser desfeita.`)) return
-    act(video.id, 'del', () => apiDelete(`/api/videos/${video.id}`).then(() => notify('Vídeo excluído', video.title, 'ok')))
+    if (!window.confirm(`Delete “${video.title}”? This action cannot be undone.`)) return
+    act(video.id, 'del', () => apiDelete(`/api/videos/${video.id}`).then(() => notify('Video deleted', video.title, 'ok')))
   }
 
   if (!videos.length) {
     return <div className="ops-ch-panel">
       <EmptyState
         icon={I.play}
-        title="Nenhum vídeo cadastrado neste canal"
-        description="Envie um arquivo de vídeo para gerar um registro e depois agende a publicação. O editor de vídeo também cria projetos que viram vídeos quando finalizados."
+        title={shortsOnly ? 'No Short videos in this channel' : 'No videos in this channel'}
+        description={shortsOnly ? 'Private and published Shorts appear here when uploaded as Short.' : 'Upload a video to create a record and then schedule its publication. The video editor also creates projects that become videos when finished.'}
         action={<div className="ops-ch-empty-actions">
-          <Link className="btn btn-primary" href={`/videos/postar?channelId=${channel.id}`}><I.upload /> Enviar vídeo</Link>
-          <Link className="btn" href={`/edicao-video?channelId=${channel.id}`}><I.film /> Abrir editor</Link>
+          <Link className="btn btn-primary" href={`/videos/postar?channelId=${channel.id}`}><I.upload /> Upload video</Link>
+          <Link className="btn" href={`/edicao-video?channelId=${channel.id}`}><I.film /> Open editor</Link>
         </div>}
       />
     </div>
   }
 
   return <div className="ops-ch-panel">
-    {projects.length ? <SectionCard title="Projetos em produção" icon={I.film} actions={<Link href={`/edicao-video?channelId=${channel.id}`}>Abrir editor →</Link>}>
+    {projects.length ? <SectionCard title="Projects in production" icon={I.film} actions={<Link href={`/edicao-video?channelId=${channel.id}`}>Open editor →</Link>}>
       <ul className="ops-ch-mini">{projects.map(project => <li key={project.id}>
-        <I.clock /><div><b>{project.title || project.idea?.title || 'Projeto sem título'}</b><span>{PROJECT_STATUS[project.status] || project.status}</span></div>
+        <I.clock /><div><b>{project.title || project.idea?.title || 'Project sem title'}</b><span>{PROJECT_STATUS[project.status] || project.status}</span></div>
       </li>)}</ul>
     </SectionCard> : null}
     <div className="ops-ch-toolbar">
-      <span className="ops-ch-count">{videos.length} {videos.length === 1 ? 'vídeo' : 'vídeos'} neste canal</span>
-      <Link className="btn btn-primary" href={`/videos/postar?channelId=${channel.id}`}><I.upload /> Enviar vídeo</Link>
+      <span className="ops-ch-count">{videos.length} {shortsOnly ? (videos.length === 1 ? 'Short' : 'Shorts') : (videos.length === 1 ? 'video' : 'videos')} in this channel</span>
+      <Link className="btn btn-primary" href={`/videos/postar?channelId=${channel.id}`}><I.upload /> Upload video</Link>
     </div>
     <ul className="ops-ch-videos">
       {videos.map(video => {
@@ -92,6 +94,8 @@ export function ChannelVideos({ channel, data, notify, onChanged }) {
             <b>{video.title}</b>
             <div className="ops-ch-video-meta">
               <StatusBadge status={video.status} />
+              {video.contentType === 'short' ? <span className="badge">Short</span> : null}
+              {video.visibility === 'private' ? <span className="badge amber">Privado</span> : null}
               <span>{SOURCE_LABEL[video.source] || video.source}</span>
               {video.durationMs ? <span>{formatDuration(video.durationMs)}</span> : null}
               {video.createdAt ? <span>{relativeTime(video.createdAt)}</span> : null}
@@ -100,9 +104,9 @@ export function ChannelVideos({ channel, data, notify, onChanged }) {
           <FileStatus video={video} />
           <div className="ops-ch-video-actions">
             {video.status === 'scheduled' && next ? <span className="ops-ch-next"><I.clock /> {formatDateTime(next.scheduledAt)}</span> : null}
-            {video.status === 'draft' || video.status === 'failed' ? <a className="btn" href={`/videos/agendar?videoId=${video.id}`}><I.calendar /> Agendar</a> : null}
-            {video.externalId ? <a className="btn btn-ghost" href={`https://www.youtube.com/watch?v=${video.externalId}`} target="_blank" rel="noopener noreferrer"><I.arrow /> YouTube</a> : null}
-            <button className="icon-btn" onClick={() => remove(video)} disabled={busy === video.id + 'del'} aria-label={`Excluir ${video.title}`}>
+            {video.status === 'draft' || video.status === 'failed' ? <a className="btn" href={`/videos/agendar?videoId=${video.id}`}><I.calendar /> Schedule</a> : null}
+            {video.externalId ? <a className="btn btn-ghost" href={`https://www.youtube.com/watch?v=${video.externalId}`} target="_blank" rel="noopener noreferrer"><I.external /> YouTube</a> : null}
+            <button className="icon-btn" onClick={() => remove(video)} disabled={busy === video.id + 'del'} aria-label={`Delete ${video.title}`}>
               {busy === video.id + 'del' ? <span className="spin" /> : <I.trash />}
             </button>
           </div>
@@ -112,7 +116,7 @@ export function ChannelVideos({ channel, data, notify, onChanged }) {
   </div>
 }
 
-/* ------------------------------------------------------------- Agendamento */
+/* ------------------------------------------------------------- Schedule */
 
 function startOfDay(date) { const d = new Date(date); d.setHours(0, 0, 0, 0); return d }
 function addDays(date, n) { const d = new Date(date); d.setDate(d.getDate() + n); return d }
@@ -135,20 +139,20 @@ export function ChannelSchedule({ channel, data, notify, onChanged }) {
     .sort((a, b) => new Date(b.updatedAt || b.scheduledAt || 0) - new Date(a.updatedAt || a.scheduledAt || 0))
 
   const cancel = pub => {
-    if (!window.confirm(`Cancelar o agendamento de “${pub.video?.title || 'vídeo'}”?`)) return
+    if (!window.confirm(`Cancel the schedule for “${pub.video?.title || 'video'}”?`)) return
     setBusy(pub.id)
     apiPut(`/api/publications/${pub.id}`, { action: 'cancel' })
-      .then(() => { notify('Agendamento cancelado', pub.video?.title || 'O vídeo saiu da fila.', 'ok'); return onChanged() })
-      .catch(error => notify('Não foi possível cancelar', formatError(error), 'err'))
+      .then(() => { notify('Schedule canceled', pub.video?.title || 'The video left the queue.', 'ok'); return onChanged() })
+      .catch(error => notify('Unable to cancelar', formatError(error), 'err'))
       .finally(() => setBusy(''))
   }
 
   const publishNow = pub => {
-    if (!window.confirm(`Publicar “${pub.video?.title || 'vídeo'}” agora?`)) return
+    if (!window.confirm(`Publish “${pub.video?.title || 'video'}” now?`)) return
     setBusy(pub.id)
     apiPost('/api/publications', { videoId: pub.videoId, channelId: channel.id, publishNow: true, allowSimulation: true })
-      .then(result => { notify('Publicação concluída', result?.message || 'O vídeo foi publicado.', 'ok'); return onChanged() })
-      .catch(error => notify('Não foi possível publicar', formatError(error), 'err'))
+      .then(result => { notify('Publishing complete', result?.message || 'The video was published.', 'ok'); return onChanged() })
+      .catch(error => notify('Unable to publicar', formatError(error), 'err'))
       .finally(() => setBusy(''))
   }
 
@@ -169,7 +173,7 @@ export function ChannelSchedule({ channel, data, notify, onChanged }) {
     return map
   }, [publications])
 
-  const monthLabel = cursor.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
+  const monthLabel = cursor.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
 
   const calendar = view === 'month'
     ? <div className="ops-cal-month">
@@ -182,7 +186,7 @@ export function ChannelSchedule({ channel, data, notify, onChanged }) {
             <span className="ops-cal-num">{cell.getDate()}</span>
             {items.slice(0, 3).map(pub => (
               <span key={pub.id} className={`ops-cal-chip is-${pub.status}`} title={pub.video?.title}>
-                {new Date(pub.scheduledAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} {pub.video?.title || 'Vídeo'}
+                {new Date(pub.scheduledAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })} {pub.video?.title || 'Video'}
               </span>
             ))}
             {items.length > 3 ? <span className="ops-cal-more">+{items.length - 3}</span> : null}
@@ -199,10 +203,10 @@ export function ChannelSchedule({ channel, data, notify, onChanged }) {
             <span className="ops-cal-num">{day} {cell.getDate()}</span>
             {items.filter(p => p.status === 'scheduled').map(pub => (
               <span key={pub.id} className="ops-cal-chip is-scheduled" title={pub.video?.title}>
-                {new Date(pub.scheduledAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} {pub.video?.title || 'Vídeo'}
+                {new Date(pub.scheduledAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })} {pub.video?.title || 'Video'}
               </span>
             ))}
-            {!items.filter(p => p.status === 'scheduled').length ? <span className="ops-cal-blank">Livre</span> : null}
+            {!items.filter(p => p.status === 'scheduled').length ? <span className="ops-cal-blank">Free</span> : null}
           </div>
         })}
       </div>
@@ -210,17 +214,17 @@ export function ChannelSchedule({ channel, data, notify, onChanged }) {
 
   return <div className="ops-ch-panel">
     <div className="ops-ch-toolbar">
-      <Segmented value={view} onChange={setView} ariaLabel="Modo de visualização da agenda" options={toOpts([
-        ['upcoming', 'Próximos'], ['month', 'Mês'], ['week', 'Semana'], ['history', 'Histórico'],
+      <Segmented value={view} onChange={setView} ariaLabel="Schedule view mode" options={toOpts([
+        ['upcoming', 'Upcoming'], ['month', 'Month'], ['week', 'Noana'], ['history', 'History'],
       ])} />
       <div className="ops-ch-toolbar-right">
         {view === 'month' || view === 'week' ? <div className="ops-cal-nav">
-          <button className="icon-btn" onClick={() => setCursor(view === 'month' ? new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1) : addDays(cursor, -7))} aria-label="Período anterior"><I.chevronLeft /></button>
-          <b>{view === 'month' ? monthLabel : `${startOfWeek(cursor).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })} — ${addDays(startOfWeek(cursor), 6).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}`}</b>
-          <button className="icon-btn" onClick={() => setCursor(view === 'month' ? new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1) : addDays(cursor, 7))} aria-label="Próximo período"><I.chevronRight /></button>
-          <button className="btn btn-ghost" onClick={() => setCursor(startOfDay(new Date()))}>Hoje</button>
+          <button className="icon-btn" onClick={() => setCursor(view === 'month' ? new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1) : addDays(cursor, -7))} aria-label="Previous period"><I.chevronLeft /></button>
+          <b>{view === 'month' ? monthLabel : `${startOfWeek(cursor).toLocaleDateString('en-US', { day: '2-digit', month: 'short' })} — ${addDays(startOfWeek(cursor), 6).toLocaleDateString('en-US', { day: '2-digit', month: 'short' })}`}</b>
+          <button className="icon-btn" onClick={() => setCursor(view === 'month' ? new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1) : addDays(cursor, 7))} aria-label="Next period"><I.chevronRight /></button>
+          <button className="btn btn-ghost" onClick={() => setCursor(startOfDay(new Date()))}>Today</button>
         </div> : null}
-        <Link className="btn btn-primary" href={`/videos/agendar?channelId=${channel.id}`}><I.plus /> Agendar vídeo</Link>
+        <Link className="btn btn-primary" href={`/videos/agendar?channelId=${channel.id}`}><I.plus /> Schedule video</Link>
       </div>
     </div>
 
@@ -228,36 +232,36 @@ export function ChannelSchedule({ channel, data, notify, onChanged }) {
       upcoming.length ? <ul className="ops-ch-pubs">
         {upcoming.map(pub => <li key={pub.id}>
           <div className="ops-ch-pub-when">
-            <b>{new Date(pub.scheduledAt).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}</b>
-            <span>{new Date(pub.scheduledAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>
+            <b>{new Date(pub.scheduledAt).toLocaleDateString('en-US', { day: '2-digit', month: 'short' })}</b>
+            <span>{new Date(pub.scheduledAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</span>
           </div>
           <div className="ops-ch-pub-main">
-            <b>{pub.video?.title || 'Vídeo removido'}</b>
+            <b>{pub.video?.title || 'Video removed'}</b>
             <span>Fuso {pub.timezone} · {pub.platform}</span>
           </div>
           {pub.error ? <span className="ops-ch-pub-error">{pub.error}</span> : null}
           <div className="ops-ch-video-actions">
-            <button className="btn" onClick={() => publishNow(pub)} disabled={busy === pub.id}>{busy === pub.id ? <span className="spin" /> : <I.send />} Publicar agora</button>
-            <button className="btn btn-ghost" onClick={() => cancel(pub)} disabled={busy === pub.id}>Cancelar</button>
+            <button className="btn" onClick={() => publishNow(pub)} disabled={busy === pub.id}>{busy === pub.id ? <span className="spin" /> : <I.send />} Publish now</button>
+            <button className="btn btn-ghost" onClick={() => cancel(pub)} disabled={busy === pub.id}>Cancel</button>
           </div>
         </li>)}
-      </ul> : <EmptyState icon={I.calendar} title="Nenhum vídeo agendado" description="Escolha um vídeo, defina data e horário e a publicação entra na fila do canal." action={<Link className="btn btn-primary" href={`/videos/agendar?channelId=${channel.id}`}><I.plus /> Agendar vídeo</Link>} />
+      </ul> : <EmptyState icon={I.calendar} title="No scheduled video" description="Choose a video, set a date and time, and the publication will enter the channel queue." action={<Link className="btn btn-primary" href={`/videos/agendar?channelId=${channel.id}`}><I.plus /> Schedule video</Link>} />
     ) : view === 'history' ? (
       history.length ? <ul className="ops-ch-pubs">
         {history.map(pub => <li key={pub.id}>
-          <div className="ops-ch-pub-when"><b>{pub.publishedAt || pub.scheduledAt ? new Date(pub.publishedAt || pub.scheduledAt).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }) : '—'}</b><StatusBadge status={pub.status} /></div>
-          <div className="ops-ch-pub-main"><b>{pub.video?.title || 'Vídeo removido'}</b><span>{pub.publishedAt ? `Publicado ${relativeTime(pub.publishedAt)}` : `Atualizado ${relativeTime(pub.updatedAt)}`}</span></div>
+          <div className="ops-ch-pub-when"><b>{pub.publishedAt || pub.scheduledAt ? new Date(pub.publishedAt || pub.scheduledAt).toLocaleDateString('en-US', { day: '2-digit', month: 'short' }) : '—'}</b><StatusBadge status={pub.status} /></div>
+          <div className="ops-ch-pub-main"><b>{pub.video?.title || 'Video removed'}</b><span>{pub.publishedAt ? `Published ${relativeTime(pub.publishedAt)}` : `Updated ${relativeTime(pub.updatedAt)}`}</span></div>
           {pub.error ? <span className="ops-ch-pub-error">{pub.error}</span> : null}
         </li>)}
-      </ul> : <EmptyState icon={I.clock} title="Sem histórico de publicações" description="Publicações concluídas, simuladas ou canceladas aparecem aqui." />
+      </ul> : <EmptyState icon={I.clock} title="No publication history" description="Completed, simulated, or canceled publications appear here." />
     ) : calendar}
   </div>
 }
 
-/* ------------------------------------------------------------------ Ideias */
+/* ------------------------------------------------------------------ Ideas */
 
-const IDEA_STAGES = [['ideas', 'Ideias'], ['roteiro', 'Roteiro'], ['narracao', 'Narração'], ['edicao', 'Edição'], ['revisao', 'Revisão'], ['publicado', 'Publicado']]
-const PRIORITIES = { alta: 'Alta', media: 'Média', baixa: 'Baixa' }
+const IDEA_STAGES = [['ideas', 'Ideas'], ['script', 'Script'], ['narracao', 'Voiceover'], ['edicao', 'Editing'], ['revisao', 'Review'], ['publicado', 'Published']]
+const PRIORITIES = { alta: 'High', media: 'Medium', baixa: 'Low' }
 
 export function ChannelIdeas({ channel, data, notify, onChanged }) {
   const [stage, setStage] = useState('ideas')
@@ -270,24 +274,24 @@ export function ChannelIdeas({ channel, data, notify, onChanged }) {
   const list = ideas.filter(idea => idea.status === stage)
 
   const create = async () => {
-    if (!form.title.trim()) return notify('Título obrigatório', 'Descreva a ideia em uma frase.', 'warn')
+    if (!form.title.trim()) return notify('Title required', 'Describe the idea in one sentence.', 'warn')
     setSaving(true)
     try {
       await apiPost('/api/ideas', { ...form, title: form.title.trim(), channelId: channel.id })
-      notify('Ideia criada', form.title.trim(), 'ok')
+      notify('Idea criada', form.title.trim(), 'ok')
       setForm({ title: '', description: '', priority: 'media' })
       setOpen(false)
       await onChanged()
-    } catch (error) { notify('Não foi possível criar', formatError(error), 'err') }
+    } catch (error) { notify('Unable to criar', formatError(error), 'err') }
     finally { setSaving(false) }
   }
 
   const remove = (idea) => {
-    if (!confirm(`Excluir a ideia "${idea.title}"?`)) return
+    if (!confirm(`Delete a idea "${idea.title}"?`)) return
     setBusy(idea.id)
     apiDelete(`/api/ideas/${idea.id}`)
-      .then(() => { notify('Ideia excluída', idea.title, 'ok'); return onChanged() })
-      .catch(error => notify('Não foi possível excluir', formatError(error), 'err'))
+      .then(() => { notify('Idea deleted', idea.title, 'ok'); return onChanged() })
+      .catch(error => notify('Unable to excluir', formatError(error), 'err'))
       .finally(() => setBusy(''))
   }
 
@@ -295,29 +299,48 @@ export function ChannelIdeas({ channel, data, notify, onChanged }) {
     setBusy(idea.id)
     apiPut(`/api/ideas/${idea.id}`, { status })
       .then(() => onChanged())
-      .catch(error => notify('Não foi possível mover', formatError(error), 'err'))
+      .catch(error => notify('Unable to mover', formatError(error), 'err'))
       .finally(() => setBusy(''))
   }
 
   const openEditor = idea => {
     setBusy(idea.id)
-    apiPut(`/api/ideas/${idea.id}`, { status: idea.status === 'ideas' ? 'roteiro' : idea.status })
+    apiPut(`/api/ideas/${idea.id}`, { status: idea.status === 'ideas' ? 'script' : idea.status })
       .then(() => { window.location.href = `/edicao-video?idea=${idea.id}&channelId=${channel.id}` })
-      .catch(error => { notify('Não foi possível abrir o editor', formatError(error), 'err'); setBusy('') })
+      .catch(error => { notify('Unable to abrir o editor', formatError(error), 'err'); setBusy('') })
+  }
+
+  // ARIA tabs keyboard: ArrowLeft/Right move focus, Home/End jump
+  const ideasTablistRef = useRef(null)
+  const handleIdeasTabKey = (e) => {
+    if (!ideasTablistRef.current) return
+    const tabs = Array.from(ideasTablistRef.current.querySelectorAll('[role="tab"]'))
+    const currentIdx = tabs.findIndex(t => t.getAttribute('aria-selected') === 'true')
+    let nextIdx = -1
+    switch (e.key) {
+      case 'ArrowRight': nextIdx = (currentIdx + 1) % tabs.length; break
+      case 'ArrowLeft': nextIdx = (currentIdx - 1 + tabs.length) % tabs.length; break
+      case 'Home': nextIdx = 0; break
+      case 'End': nextIdx = tabs.length - 1; break
+      default: return
+    }
+    e.preventDefault()
+    tabs[nextIdx]?.focus()
   }
 
   return <div className="ops-ch-panel">
     <div className="ops-ch-toolbar">
-      <div className="ops-ch-tabs" role="tablist" aria-label="Etapas das ideias">
-        {IDEA_STAGES.map(([key, label]) => <button key={key} role="tab" aria-selected={stage === key} className={stage === key ? 'on' : ''} onClick={() => setStage(key)}>
+      <div className="ops-ch-tabs" ref={ideasTablistRef} role="tablist" aria-label="Etapas das ideas" onKeyDown={handleIdeasTabKey}>
+        {IDEA_STAGES.map(([key, label]) => <button key={key} role="tab" aria-selected={stage === key} tabIndex={stage === key ? 0 : -1} id={`ideas-tab-${key}`} aria-controls={`ideas-panel-${key}`} className={stage === key ? 'on' : ''} onClick={() => setStage(key)}>
           {label}<em>{counts[key] || 0}</em>
         </button>)}
       </div>
       <div className="ops-ch-toolbar-right">
-        <button className="btn btn-primary" onClick={() => setOpen(true)}><I.plus /> Nova ideia</button>
+        <button className="btn btn-primary" onClick={() => setOpen(true)}><I.plus /> New idea</button>
       </div>
     </div>
 
+    <div role="tabpanel" id={`ideas-panel-${stage}`} aria-labelledby={`ideas-tab-${stage}`} tabIndex={0}>
     {list.length ? <ul className="ops-ch-ideas">
       {list.map(idea => <li key={idea.id} className="ops-ch-idea">
         <div className="ops-ch-idea-main">
@@ -325,38 +348,39 @@ export function ChannelIdeas({ channel, data, notify, onChanged }) {
           {idea.description ? <p>{idea.description}</p> : null}
           <div className="ops-ch-video-meta">
             <span className={`ops-ch-prio is-${idea.priority}`}>{PRIORITIES[idea.priority] || idea.priority}</span>
-            {idea.script ? <span>Com roteiro</span> : null}
-            {idea.dueDate ? <span>Prazo {new Date(idea.dueDate).toLocaleDateString('pt-BR')}</span> : null}
+            {idea.script ? <span>Com script</span> : null}
+            {idea.dueDate ? <span>Prazo {new Date(idea.dueDate).toLocaleDateString('en-US')}</span> : null}
             <span>Atualizada {relativeTime(idea.updatedAt)}</span>
           </div>
         </div>
         <div className="ops-ch-video-actions">
           {stage !== 'publicado' ? <button className="btn" onClick={() => move(idea, IDEA_STAGES[IDEA_STAGES.findIndex(s => s[0] === stage) + 1][0])} disabled={busy === idea.id}>
-            {busy === idea.id ? <span className="spin" /> : <I.arrow />} Avançar
+            {busy === idea.id ? <span className="spin" /> : <I.chevronRight />} Next
           </button> : null}
-          {stage === 'roteiro' || stage === 'narracao' || stage === 'edicao' || stage === 'revisao'
+          {stage === 'script' || stage === 'narracao' || stage === 'edicao' || stage === 'revisao'
             ? <button className="btn btn-ghost" onClick={() => openEditor(idea)} disabled={busy === idea.id}><I.film /> Editor</button>
             : null}
-          <button className="icon-btn" onClick={() => remove(idea)} disabled={busy === idea.id} title="Excluir ideia" aria-label={`Excluir ${idea.title}`}><I.trash /></button>
+          <button className="icon-btn" onClick={() => remove(idea)} disabled={busy === idea.id} title="Delete idea" aria-label={`Delete ${idea.title}`}><I.trash /></button>
         </div>
       </li>)}
     </ul> : <EmptyState
       icon={I.idea}
-      title={`Nenhuma ideia em “${IDEA_STAGES.find(s => s[0] === stage)[1]}”`}
-      description="As ideias deste canal aparecem aqui por etapa de produção."
-      action={<button className="btn btn-primary" onClick={() => setOpen(true)}><I.plus /> Nova ideia</button>}
+      title={`Noa idea em “${IDEA_STAGES.find(s => s[0] === stage)[1]}”`}
+      description="This channel ideas appear here by production stage."
+      action={<button className="btn btn-primary" onClick={() => setOpen(true)}><I.plus /> New idea</button>}
     />}
+    </div>
 
-    <Modal open={open} onClose={() => setOpen(false)} title="Nova ideia" subtitle={`Canal ${channel.name}`}
+    <Modal open={open} onClose={() => setOpen(false)} title="New idea" subtitle={`Channel ${channel.name}`}
       footer={<>
-        <button className="btn" onClick={() => setOpen(false)}>Cancelar</button>
-        <button className="btn btn-primary" onClick={create} disabled={saving}>{saving ? <span className="spin" /> : <I.check />} Criar ideia</button>
+        <button className="btn" onClick={() => setOpen(false)}>Cancel</button>
+        <button className="btn btn-primary" onClick={create} disabled={saving}>{saving ? <span className="spin" /> : <I.check />} Create idea</button>
       </>}>
       <div className="ops-ch-form">
-        <label>Título *
+        <label>Title *
           <input className="input" value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="Ex.: 3 erros que destroem canais dark" autoFocus />
         </label>
-        <label>Descrição
+        <label>Description
           <textarea className="input" rows={4} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder="Ângulo, promessa, referências…" />
         </label>
         <label>Prioridade
@@ -393,10 +417,10 @@ export function ChannelAnalytics({ channel, data, notify }) {
   const availability = analytics?.availability || {}
   const suggestions = analytics?.suggestions?.items || []
   const cards = [
-    ['views', 'Visualizações', I.eye, totals.views],
-    ['likes', 'Curtidas', I.heart, totals.likes],
-    ['comments', 'Comentários', I.send, totals.comments],
-    ['followers', 'Inscritos', I.users, totals.followers],
+    ['views', 'Views', I.eye, totals.views],
+    ['likes', 'Likes', I.heart, totals.likes],
+    ['comments', 'Comments', I.send, totals.comments],
+    ['followers', 'Subscribers', I.users, totals.followers],
   ]
 
   return <div className="ops-ch-panel">
@@ -406,7 +430,7 @@ export function ChannelAnalytics({ channel, data, notify }) {
         <button className="btn" onClick={() => load({ sync: true })} disabled={syncing}>
           {syncing ? <span className="spin" /> : <I.refresh />} Sincronizar YouTube
         </button>
-        <Link className="btn btn-ghost" href={`/analises?channelId=${channel.id}`}><I.chart /> Análise completa</Link>
+        <Link className="btn btn-ghost" href={`/analises?channelId=${channel.id}`}><I.chart /> Analysis completa</Link>
       </div>
     </div>
 
@@ -414,7 +438,7 @@ export function ChannelAnalytics({ channel, data, notify }) {
     {state.error ? <ErrorState message={state.error} onRetry={() => load()} /> : null}
 
     {!state.loading && !state.error && analytics ? <>
-      {!analytics.available ? <div className="ops-ch-note"><I.alert /> {analytics.note || 'Sem métricas sincronizadas.'}</div> : null}
+      {!analytics.available ? <div className="ops-ch-note"><I.alert /> {analytics.note || 'No metrics sincronizadas.'}</div> : null}
       <div className="ops-ch-kpis">
         {cards.map(([key, label, Icon, value]) => <button key={key} className={`ops-ch-kpi${metric === key ? ' on' : ''}`} onClick={() => setMetric(key)} aria-pressed={metric === key}>
           <Icon />
@@ -425,7 +449,7 @@ export function ChannelAnalytics({ channel, data, notify }) {
 
       <SectionCard title={`Série de ${cards.find(c => c[0] === metric)[1].toLowerCase()}`} icon={I.trend}
         actions={<span className="ops-ch-count">{series.length} {series.length === 1 ? 'ponto' : 'pontos'} no período</span>}>
-        {series.length ? <LineChart data={series} yKey={metric} label={cards.find(c => c[0] === metric)[1]} height={220} /> : <EmptyState icon={I.chart} title="Sem série no período" description="Sincronize o canal com o YouTube ou amplie o período." />}
+        {series.length ? <LineChart data={series} yKey={metric} label={cards.find(c => c[0] === metric)[1]} height={220} /> : <EmptyState icon={I.chart} title="No série no período" description="Sincronize o canal com o YouTube ou amplie o período." />}
       </SectionCard>
 
       <div className="ops-ch-two">
@@ -438,16 +462,16 @@ export function ChannelAnalytics({ channel, data, notify }) {
           </dl>
           <p className="ops-ch-fine">{availability.note}</p>
         </SectionCard>
-        <SectionCard title="Sugestões" icon={I.sparkles}>
+        <SectionCard title="Suggestions" icon={I.sparkles}>
           {suggestions.length ? <ul className="ops-ch-suggest">{suggestions.map((item, index) => <li key={index}>{item}</li>)}</ul>
-            : <EmptyState icon={I.sparkles} title="Sem sugestões" description="Sugestões aparecem quando houver métricas suficientes." />}
+            : <EmptyState icon={I.sparkles} title="No sugestões" description="Suggestions aparecem quando houver metrics suficientes." />}
         </SectionCard>
       </div>
     </> : null}
   </div>
 }
 
-/* ---------------------------------------------------------- Configurações */
+/* ---------------------------------------------------------- Settings */
 
 export function ChannelSettings({ channel, notify, onChanged }) {
   const [form, setForm] = useState({
@@ -457,18 +481,98 @@ export function ChannelSettings({ channel, notify, onChanged }) {
     youtubeUrl: channel.youtubeUrl || '',
     description: channel.description || '',
   })
+  const [prefs, setPrefs] = useState({
+    defaultPrivacy: channel.defaultPrivacy || 'private',
+    defaultCategory: channel.defaultCategory || '',
+    defaultTags: channel.defaultTags || '',
+  })
+  // Baseline de comparação — atualiza após save bem-sucedido e quando channel muda (se não sujo)
+  const [baseline, setBaseline] = useState({
+    name: channel.name || '',
+    niche: channel.niche || '',
+    language: channel.language || 'pt-BR',
+    youtubeUrl: channel.youtubeUrl || '',
+    description: channel.description || '',
+  })
+  const [prefsBaseline, setPrefsBaseline] = useState({
+    defaultPrivacy: channel.defaultPrivacy || 'private',
+    defaultCategory: channel.defaultCategory || '',
+    defaultTags: channel.defaultTags || '',
+  })
+  const [ytEdit, setYtEdit] = useState(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-  const initial = useMemo(() => form, [])
+  const formDirty = JSON.stringify(form) !== JSON.stringify(baseline)
+  const prefsFormDirty = JSON.stringify(prefs) !== JSON.stringify(prefsBaseline)
 
-  const dirty = JSON.stringify(form) !== JSON.stringify(initial)
+
+  const savePrefs = async () => {
+    setSaving(true); setError('')
+    try {
+      await apiPut(`/api/channels/${channel.id}`, {
+        defaultPrivacy: prefs.defaultPrivacy,
+        defaultCategory: prefs.defaultCategory || null,
+        defaultTags: prefs.defaultTags.trim() || null,
+      })
+      // Atualiza baseline de prefs
+      const savedPrefs = { defaultPrivacy: prefs.defaultPrivacy, defaultCategory: prefs.defaultCategory, defaultTags: prefs.defaultTags }
+      setPrefsBaseline(savedPrefs); setPrefs(savedPrefs)
+      notify('Preferências salvas', 'As opções padrão serão aplicadas a novas publicações.', 'ok')
+      await onChanged()
+    } catch (err) { setError(formatError(err)) }
+    finally { setSaving(false) }
+  }
+
+  const saveYoutube = async event => {
+    event?.preventDefault?.()
+    setSaving(true); setError('')
+    try {
+      const result = await apiPut(`/api/channels/${channel.id}/youtube`, { name: ytEdit.name, description: ytEdit.description })
+      notify('Channel updated no YouTube', result.message || 'Alterações confirmadas pela API do YouTube.', 'ok')
+      setYtEdit(null)
+      await onChanged()
+    } catch (err) {
+      if (err.status === 409) {
+        notify('Reconexão necessária', 'As credenciais do Google expiraram. Reconecte o canal para editar no YouTube.', 'warn')
+        setYtEdit(null)
+        return
+      }
+      setError(formatError(err))
+      notify('Falha na edição', formatError(err), 'err')
+    } finally { setSaving(false) }
+  }
+
+  const disconnect = () => {
+    if (!window.confirm('Disconnect este canal do Google? Schedules novos vão exigir reconexão para publicar de verdade.')) return
+    apiPost('/api/oauth/google/disconnect', { channelId: channel.id })
+      .then(() => { notify('Channel desconectado', 'As credenciais foram removidas do servidor.', 'ok'); return onChanged() })
+      .catch(err => notify('Falha ao desconectar', formatError(err), 'err'))
+  }
+
+  const openYtEdit = async () => {
+    // Carrega os dados atuais do YouTube antes de editar (separação claro/escuro).
+    setYtEdit({ name: channel.name || '', description: channel.description || '' })
+    try {
+      const data = await apiGet(`/api/channels/${channel.id}/youtube`)
+      if (data?.youtube) setYtEdit({ name: data.youtube.name || channel.name || '', description: data.youtube.description || '' })
+    } catch {
+      notify('Dados atuais indisponíveis', 'No conexão ativa, editando com os valores salvos localmente.', 'warn')
+    }
+  }
 
   const save = async () => {
-    if (!form.name.trim()) { setError('O nome do canal é obrigatório.'); return }
+    if (!form.name.trim()) { setError('O name do canal é obrigatório.'); return }
+    // Validação client-side espelhando o servidor: YouTube URL deve ser do YouTube se preenchida
+    if (form.youtubeUrl && !/^https?:\/\/(www\.)?youtube\.com\//.test(form.youtubeUrl) && !/^https?:\/\/youtu\.be\//.test(form.youtubeUrl)) {
+      setError('URL do YouTube inválida. Use https://youtube.com/@canal ou https://youtu.be/...'); return
+    }
     setSaving(true); setError('')
     try {
       await apiPut(`/api/channels/${channel.id}`, { ...form, name: form.name.trim() })
-      notify('Canal atualizado', form.name.trim(), 'ok')
+      // Atualiza baseline para o estado salvo -> dirty=false, "Descartar" volta ao estado salvo
+      const saved = { name: form.name.trim(), niche: form.niche, language: form.language, youtubeUrl: form.youtubeUrl, description: form.description }
+      setBaseline(saved); setForm(saved)
+      notify('Channel updated', form.name.trim(), 'ok')
       await onChanged()
     } catch (err) { setError(formatError(err)) }
     finally { setSaving(false) }
@@ -476,34 +580,81 @@ export function ChannelSettings({ channel, notify, onChanged }) {
 
   return <div className="ops-ch-panel">
     <div className="ops-ch-two is-form">
-      <SectionCard title="Identidade do canal" icon={I.channel}>
+      <SectionCard title="Identidade do canal" icon={I.channel} actions={<span className="ops-ch-count">salvos localmente</span>}>
         <div className="ops-ch-form">
-          <label>Nome *<input className="input" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></label>
-          <label>Nicho<textarea className="input" rows={2} value={form.niche} onChange={e => setForm({ ...form, niche: e.target.value })} placeholder="Ex.: histórias de terror, finanças, curiosidades" /></label>
-          <label>Idioma
+          <label>Name *<input className="input" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></label>
+          <label>Niche<textarea className="input" rows={2} value={form.niche} onChange={e => setForm({ ...form, niche: e.target.value })} placeholder="Ex.: histórias de terror, finanças, curiosidades" /></label>
+          <label>Language
             <select className="input" value={form.language} onChange={e => setForm({ ...form, language: e.target.value })}>
               {['pt-BR', 'en-US', 'es-ES', 'fr-FR', 'de-DE'].map(code => <option key={code} value={code}>{code}</option>)}
             </select>
           </label>
           <label>URL do YouTube<input className="input" value={form.youtubeUrl} onChange={e => setForm({ ...form, youtubeUrl: e.target.value })} placeholder="https://youtube.com/@seucanal" /></label>
-          <label>Descrição<textarea className="input" rows={4} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} /></label>
+          <label>Description<textarea className="input" rows={4} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} /></label>
           {error ? <p className="ops-ch-error">{error}</p> : null}
           <div className="ops-ch-form-actions">
-            <button className="btn btn-primary" onClick={save} disabled={saving || !dirty}>{saving ? <span className="spin" /> : <I.save />} Salvar alterações</button>
-            {dirty ? <button className="btn btn-ghost" onClick={() => setForm(initial)} disabled={saving}>Descartar</button> : null}
+            <button className="btn btn-primary" onClick={save} disabled={saving || !formDirty}>{saving ? <span className="spin" /> : <I.save />} Save alterações</button>
+            {formDirty ? <button className="btn btn-ghost" onClick={() => setForm(baseline)} disabled={saving}>Descartar</button> : null}
           </div>
         </div>
       </SectionCard>
+
+      <SectionCard title="Preferências de publicação" icon={I.gear} actions={<span className="ops-ch-count">padrões para novos videos</span>}>
+        <div className="ops-ch-form">
+          <label>Visibilidade padrão
+            <select className="input" value={prefs.defaultPrivacy} onChange={e => setPrefs({ ...prefs, defaultPrivacy: e.target.value })}>
+              {VISIBILITIES.map(v => <option key={v.id} value={v.id}>{v.label}</option>)}
+            </select>
+          </label>
+          <label>Category padrão
+            <select className="input" value={prefs.defaultCategory} onChange={e => setPrefs({ ...prefs, defaultCategory: e.target.value })}>
+              <option value="">No categoria</option>
+              {VIDEO_CATEGORIES.map(v => <option key={v.id} value={v.id}>{v.label}</option>)}
+            </select>
+          </label>
+          <label>Tags padrão<textarea className="input" rows={2} value={prefs.defaultTags} onChange={e => setPrefs({ ...prefs, defaultTags: e.target.value })} placeholder="separadas por vírgula" /></label>
+          <p className="ops-ch-fine">Aplicadas ao agendar/publicar videos sem valores próprios. O avatar do canal é somente leitura via API.</p>
+          <div className="ops-ch-form-actions">
+            <button className="btn btn-primary" onClick={savePrefs} disabled={saving || !prefsFormDirty}>{saving ? <span className="spin" /> : <I.save />} Save preferências</button>
+            {prefsFormDirty ? <button className="btn btn-ghost" onClick={() => setPrefs(prefsBaseline)} disabled={saving}>Descartar</button> : null}
+          </div>
+        </div>
+      </SectionCard>
+
+      <SectionCard title="Dados no YouTube" icon={I.youtube} actions={channel.connectionStatus === 'connected' ? <button className="btn" onClick={openYtEdit} disabled={saving}><I.edit /> Edit name/description</button> : <span className="badge">leitura</span>}>
+        <dl className="ops-ch-metrics">
+          <div><dt>Name no YouTube</dt><dd>{ytEdit ? ytEdit.name : channel.name}</dd></div>
+          <div><dt>ID</dt><dd>{channel.youtubeId || 'Não vinculado'}</dd></div>
+          <div><dt>Handle</dt><dd>{channel.handle || '—'}</dd></div>
+          <div><dt>Avatar</dt><dd>{channel.avatarUrl ? <img src={channel.avatarUrl} alt="" style={{ width: 32, height: 32, borderRadius: '50%', objectFit: 'cover' }} /> : '—'}</dd></div>
+        </dl>
+        {ytEdit ? <div className="ops-ch-form">
+          <label>Name do canal (máx. 100)<input className="input" value={ytEdit.name} maxLength={100} onChange={e => setYtEdit({ ...ytEdit, name: e.target.value })} /></label>
+          <label>Description do canal<textarea className="input" rows={4} value={ytEdit.description} onChange={e => setYtEdit({ ...ytEdit, description: e.target.value })} /></label>
+          <p className="ops-ch-fine">As alterações são enviadas à API do YouTube (channels.update) e só são confirmadas com a resposta dela.</p>
+          <div className="ops-ch-form-actions">
+            <button className="btn btn-primary" onClick={saveYoutube} disabled={saving}>{saving ? <span className="spin" /> : <I.send />} Update no YouTube</button>
+            <button className="btn btn-ghost" onClick={() => setYtEdit(null)} disabled={saving}>Close</button>
+          </div>
+        </div> : <p className="ops-ch-fine">Name, description, avatar e handle acima vêm da API do YouTube. Avatar e handle exigem alteração manual no site do YouTube (API não expõe).</p>}
+      </SectionCard>
+
       <SectionCard title="Conexão e publicação" icon={I.link}>
         <dl className="ops-ch-metrics">
           <div><dt>Plataforma</dt><dd>{channel.platform}</dd></div>
-          <div><dt>Conexão</dt><dd><StatusBadge status={channel.connectionStatus === 'connected' ? 'connected' : 'disconnected'} /></dd></div>
+          <div><dt>Conexão</dt><dd><StatusBadge status={channel.connectionStatus === 'expired' ? 'expired' : channel.connectionStatus === 'connected' ? 'connected' : 'disconnected'} /></dd></div>
           <div><dt>Status do canal</dt><dd><StatusBadge status={channel.status} /></dd></div>
-          <div><dt>Canal do YouTube</dt><dd>{channel.youtubeId || 'Não vinculado'}</dd></div>
+          <div><dt>Última sincronização</dt><dd>{channel.lastSyncAt ? `${new Date(channel.lastSyncAt).toLocaleString('en-US')}${channel.lastSyncStatus === 'error' ? ' (erro)' : ''}` : 'Never sincronizado'}</dd></div>
         </dl>
-        {channel.platform === 'youtube' && channel.connectionStatus !== 'connected'
-          ? <button className="btn btn-primary" onClick={() => { window.location.href = `/api/oauth/google/start?returnTo=${encodeURIComponent(`/canais?canal=${channel.id}`)}&channel=${channel.id}` }}><I.google /> Conectar Google</button>
-          : <p className="ops-ch-fine">Conexão ativa. Agendamentos e publicações usam as credenciais do canal.</p>}
+        {channel.connectionStatus === 'expired'
+          ? <p className="ops-ch-note" style={{ color: 'var(--amber, #fbbf24)' }}>O token do Google expirou. Reconecte para liberar publicação e edição no YouTube.</p>
+          : null}
+        <div className="ops-ch-form-actions">
+          {channel.connectionStatus === 'connected'
+            ? <p className="ops-ch-fine">Conexão ativa. Schedules e publicações usam as credenciais do canal.</p>
+            : <button className="btn btn-primary" onClick={() => { window.location.href = `/api/oauth/google/start?returnTo=${encodeURIComponent(`/canais?canal=${channel.id}`)}&channel=${channel.id}` }}><I.google /> {channel.connectionStatus === 'expired' ? 'Reconectar Google' : 'Connect Google'}</button>}
+          {channel.connectionStatus === 'connected' || channel.connectionStatus === 'expired' ? <button className="btn btn-ghost" onClick={disconnect}><I.link /> Disconnect</button> : null}
+        </div>
       </SectionCard>
     </div>
   </div>

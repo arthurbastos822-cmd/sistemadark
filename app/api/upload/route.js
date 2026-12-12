@@ -29,7 +29,10 @@ function detectMime(buffer) {
   if (sig.startsWith('ffd8ff')) return 'image/jpeg'
   if (sig.startsWith('47494638')) return 'image/gif'
   if (sig.startsWith('52494646') && sig.includes('45574542')) return 'video/webm' // RIFF....WEBM
-  if (sig.startsWith('66747970')) return 'video/mp4' // ftyp
+  // ISO BMFF/MP4 stores the `ftyp` box after a 4-byte box-size prefix.
+  // Checking only the first bytes rejects valid MP4 files whose signature is
+  // `00 00 00 xx 66 74 79 70`.
+  if (buffer.length >= 12 && buffer.slice(4, 8).toString('ascii') === 'ftyp') return 'video/mp4'
   return null
 }
 

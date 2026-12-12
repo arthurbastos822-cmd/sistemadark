@@ -1,3 +1,4 @@
+import path from 'path'
 import { prisma } from '@/lib/prisma'
 import { requireAuth } from '@/lib/auth-route'
 import { ok, fail, readJson, text, intOrNull, safeHandler } from '@/lib/api'
@@ -6,6 +7,7 @@ import { requiredString, optionalString, maxLength, enumValue, positiveInt, vali
 
 const STATUSES = ['draft', 'scheduled', 'publishing', 'published', 'failed', 'cancelled']
 const VISIBILITIES = ['public', 'unlisted', 'private']
+const CONTENT_TYPES = ['normal', 'short']
 
 function videoData(body, creating = false) {
   const data = {}
@@ -28,6 +30,14 @@ function videoData(body, creating = false) {
     if (visErr) throw { status: 400, message: visErr }
     data.visibility = body.visibility
   }
+  if (body.contentType !== undefined) {
+    const typeErr = enumValue(body.contentType, CONTENT_TYPES, 'contentType')
+    if (typeErr) throw { status: 400, message: typeErr }
+    data.contentType = body.contentType
+  }
+  if (body.madeForKids !== undefined) {
+    data.madeForKids = body.madeForKids === true || body.madeForKids === 'yes'
+  }
   if (body.status !== undefined) {
     const statusErr = enumValue(body.status, STATUSES, 'status')
     if (statusErr) throw { status: 400, message: statusErr }
@@ -35,9 +45,19 @@ function videoData(body, creating = false) {
   }
   if (body.channelId !== undefined) data.channelId = text(body.channelId)
   if (body.fileUrl !== undefined) {
-    const urlErr = validUrl(body.fileUrl, 'fileUrl')
-    if (urlErr) throw { status: 400, message: urlErr }
-    data.fileUrl = text(body.fileUrl)
+    const fileUrl = text(body.fileUrl)
+    // Uploads created by /api/upload are served from the local public folder,
+    // so they are intentionally relative URLs rather than external http(s)
+    // URLs. Convert those references to an absolute local path for the
+    // publisher while keeping the URL available to the UI.
+    if (/^\/uploads\/[A-Za-z0-9._-]+$/.test(fileUrl)) {
+      data.fileUrl = fileUrl
+      data.filePath = path.join(process.cwd(), 'public', fileUrl.slice(1))
+    } else {
+      const urlErr = validUrl(fileUrl, 'fileUrl')
+      if (urlErr) throw { status: 400, message: urlErr }
+      data.fileUrl = fileUrl
+    }
   }
   if (body.filePath !== undefined) data.filePath = text(body.filePath)
   if (body.thumbnailUrl !== undefined) {
@@ -49,6 +69,13 @@ function videoData(body, creating = false) {
     const durErr = positiveInt(body.durationMs, 'durationMs')
     if (durErr) throw { status: 400, message: durErr }
     data.durationMs = intOrNull(body.durationMs)
+  }
+  for (const dimension of ['width', 'height']) {
+    if (body[dimension] !== undefined && body[dimension] !== null) {
+      const dimensionErr = positiveInt(body[dimension], dimension)
+      if (dimensionErr) throw { status: 400, message: dimensionErr }
+      data[dimension] = intOrNull(body[dimension])
+    }
   }
   if (body.format !== undefined) data.format = text(body.format)
   if (body.sizeBytes !== undefined) {

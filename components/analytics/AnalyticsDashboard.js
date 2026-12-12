@@ -36,10 +36,10 @@ export function AnalyticsDashboard({ notify = () => {} }) {
       if (sync) params.set('sync', '1')
       const result = await apiGet(`/api/analytics?${params.toString()}`)
       setData(result)
-      if (sync) notify('Sincronização concluída', result.note, result.available ? 'ok' : 'warn')
+      if (sync) notify('Sync complete', result.note, result.available ? 'ok' : 'warn')
     } catch (err) {
       setError(formatError(err))
-      if (sync) notify('Falha ao sincronizar', formatError(err), 'warn')
+      if (sync) notify('Sync failed', formatError(err), 'warn')
     } finally {
       setLoading(false)
       setSyncing(false)
@@ -62,9 +62,9 @@ export function AnalyticsDashboard({ notify = () => {} }) {
   ), [data, channelId])
 
   const metricOptions = [
-    { id: 'views', label: 'Visualizações' },
-    { id: 'likes', label: 'Curtidas' },
-    { id: 'comments', label: 'Comentários' },
+    { id: 'views', label: 'Views' },
+    { id: 'likes', label: 'Likes' },
+    { id: 'comments', label: 'Comments' },
     { id: 'followers', label: 'Seguidores' },
   ]
 
@@ -73,12 +73,11 @@ export function AnalyticsDashboard({ notify = () => {} }) {
   return (
     <>
       <PageHeader
-        eyebrow="Análises"
-        title="Análises de desempenho"
-        subtitle="Métricas normalizadas entre plataformas, melhores e piores vídeos, tendências e sugestões da IA."
+        title="Analysiss de desempenho"
+        subtitle="Normalized cross-platform analytics, top and bottom videos, trends, and AI suggestions."
         actions={(
           <>
-            <select className="input" value={period} onChange={event => setPeriod(event.target.value)} aria-label="Período">
+            <select className="input" value={period} onChange={event => setPeriod(event.target.value)} aria-label="Period">
               {PERIODS.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
             </select>
             <button className="btn" onClick={() => load({ sync: true })} disabled={syncing}>
@@ -90,15 +89,15 @@ export function AnalyticsDashboard({ notify = () => {} }) {
 
       <FilterBar>
         <select className="input" value={channelId} onChange={event => { setChannelId(event.target.value); setVideoId('') }} aria-label="Filtrar por canal">
-          <option value="">Todos os canais</option>
+          <option value="">All channels</option>
           {channels.map(channel => <option key={channel.id} value={channel.id}>{channel.name}</option>)}
         </select>
-        <select className="input" value={videoId} onChange={event => setVideoId(event.target.value)} aria-label="Filtrar por vídeo">
-          <option value="">Todos os vídeos</option>
+        <select className="input" value={videoId} onChange={event => setVideoId(event.target.value)} aria-label="Filter by video">
+          <option value="">All os videos</option>
           {videos.map(video => <option key={video.id} value={video.id}>{video.title}</option>)}
         </select>
         <span className="sys-filter-spacer" />
-        <span className="dim">Atualizado {data?.generatedAt ? relativeTime(data.generatedAt) : '—'}</span>
+        <span className="dim">Updated {data?.generatedAt ? relativeTime(data.generatedAt) : '—'}</span>
       </FilterBar>
 
       {loading && (
@@ -119,30 +118,30 @@ export function AnalyticsDashboard({ notify = () => {} }) {
           <div className="analysis-kpis">
             <StatCard
               icon={I.eye}
-              label="Visualizações totais"
-              value={availability.views ? compactNumber(totals.views) : 'Indisponível'}
-              hint={availability.views ? 'Somatório das métricas sincronizadas' : 'Nenhuma métrica real recebida'}
+              label="Views totais"
+              value={availability.views ? compactNumber(totals.views) : 'Inavailable'}
+              hint={availability.views ? 'Sum of synced analytics' : 'No real metric received'}
               tone={availability.views ? 'default' : 'warn'}
             />
             <StatCard
               icon={I.trend}
-              label="Views no período"
-              value={totals.periodViews === null || totals.periodViews === undefined ? 'Indisponível' : compactNumber(totals.periodViews)}
-              hint={data.trend ? `${data.trend.direction === 'up' ? 'Alta' : 'Queda'} de ${formatPercent(Math.abs(data.trend.change || 0))}` : 'Tendência indisponível'}
+              label="Views in period"
+              value={totals.periodViews === null || totals.periodViews === undefined ? 'Inavailable' : compactNumber(totals.periodViews)}
+              hint={data.trend ? `${data.trend.direction === 'up' ? 'Rise' : 'Drop'} de ${formatPercent(Math.abs(data.trend.change || 0))}` : 'Trend unavailable'}
               tone={data.trend?.direction === 'down' ? 'warn' : 'default'}
             />
             <StatCard
               icon={I.heart}
               label="Engajamento"
-              value={availability.engagement ? formatPercent(totals.engagementRate, 2) : 'Indisponível'}
-              hint={availability.engagement ? `${formatNumber(totals.likes)} curtidas · ${formatNumber(totals.comments)} comentários` : 'Requer curtidas e views'}
+              value={availability.engagement ? formatPercent(totals.engagementRate, 2) : 'Inavailable'}
+              hint={availability.engagement ? `${formatNumber(totals.likes)} likes · ${formatNumber(totals.comments)} comments` : 'Requer likes e views'}
               tone={availability.engagement ? 'good' : 'warn'}
             />
             <StatCard
               icon={I.users}
               label="Seguidores"
-              value={availability.followers ? compactNumber(totals.followers) : 'Indisponível'}
-              hint={totals.followersGrowth === null || totals.followersGrowth === undefined ? 'Variação indisponível' : `${totals.followersGrowth > 0 ? '+' : ''}${formatNumber(totals.followersGrowth)} no período`}
+              value={availability.followers ? compactNumber(totals.followers) : 'Inavailable'}
+              hint={totals.followersGrowth === null || totals.followersGrowth === undefined ? 'Change unavailable' : `${totals.followersGrowth > 0 ? '+' : ''}${formatNumber(totals.followersGrowth)} no período`}
               tone={availability.followers ? 'default' : 'warn'}
             />
           </div>
@@ -150,26 +149,26 @@ export function AnalyticsDashboard({ notify = () => {} }) {
           <div className="analysis-grid mt-16">
             <section className="sys-card">
               <header className="sys-card-head">
-                <h2><I.chart /> Evolução no período</h2>
+                <h2><I.chart /> Trend over time</h2>
                 <div style={{ display: 'flex', gap: 7, alignItems: 'center', flexWrap: 'wrap' }}>
                   {data.trend && (
                     <span className={`badge ${data.trend.direction === 'up' ? 'lime' : 'amber'}`}>
                       {data.trend.direction === 'up' ? '↑' : '↓'} {formatPercent(Math.abs(data.trend.change || 0))}
                     </span>
                   )}
-                  <select className="input" style={{ width: 'auto', padding: '6px 9px', fontSize: 11.5 }} value={metric} onChange={event => setMetric(event.target.value)} aria-label="Métrica do gráfico">
+                  <select className="input" style={{ width: 'auto', padding: '6px 9px', fontSize: 11.5 }} value={metric} onChange={event => setMetric(event.target.value)} aria-label="Chart metric">
                     {metricOptions.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
                   </select>
                 </div>
               </header>
               {series.length > 0
                 ? <LineChart data={series} xKey="date" yKey={metric} color={chartColor} label={metricOptions.find(item => item.id === metric)?.label} />
-                : <Unavailable>Sem série temporal real. Sincronize com uma plataforma conectada para gerar o histórico.</Unavailable>}
+                : <Unavailable>No real time series. Sync a connected platform to generate history.</Unavailable>}
             </section>
 
             <section className="sys-card">
-              <header className="sys-card-head"><h2><I.channel /> Comparativo de canais</h2></header>
-              {comparison.length === 0 && <p className="dim">Nenhum canal cadastrado.</p>}
+              <header className="sys-card-head"><h2><I.channel /> Channel comparison</h2></header>
+              {comparison.length === 0 && <p className="dim">No channels registered.</p>}
               <div className="analysis-list">
                 {comparison.map(channel => (
                   <div className="analysis-row" key={channel.id}>
@@ -178,9 +177,9 @@ export function AnalyticsDashboard({ notify = () => {} }) {
                       <span><PlatformBadge platform={channel.platform} label={channel.platformLabel} /></span>
                     </div>
                     <div style={{ textAlign: 'right' }}>
-                      <b>{channel.views === null ? 'Sem dados' : compactNumber(channel.views)}</b>
+                      <b>{channel.views === null ? 'No dados' : compactNumber(channel.views)}</b>
                       <span>
-                        {channel.followers === null ? 'seguidores indisponíveis' : `${compactNumber(channel.followers)} seguidores`}
+                        {channel.followers === null ? 'followers unavailable' : `${compactNumber(channel.followers)} seguidores`}
                         {channel.engagementRate !== null ? ` · ${formatPercent(channel.engagementRate)} eng.` : ''}
                       </span>
                     </div>
@@ -188,15 +187,15 @@ export function AnalyticsDashboard({ notify = () => {} }) {
                 ))}
               </div>
               {comparison.every(channel => channel.views === null) && (
-                <Unavailable>Nenhum canal possui métricas reais no período selecionado.</Unavailable>
+                <Unavailable>No channel has real analytics for the selected period.</Unavailable>
               )}
             </section>
           </div>
 
           <div className="analysis-grid mt-16">
             <section className="sys-card">
-              <header className="sys-card-head"><h2><I.trend /> Melhores vídeos</h2><span className="dim">Por visualizações</span></header>
-              {best.length === 0 && <Unavailable>Métricas por vídeo indisponíveis. Nada foi estimado.</Unavailable>}
+              <header className="sys-card-head"><h2><I.trend /> Melhores videos</h2><span className="dim">Por views</span></header>
+              {best.length === 0 && <Unavailable>Per-video analytics unavailable. Nothing was estimated.</Unavailable>}
               <div className="analysis-list">
                 {best.map((video, index) => (
                   <div className="analysis-row" key={video.id}>
@@ -204,7 +203,7 @@ export function AnalyticsDashboard({ notify = () => {} }) {
                       <span className="rank-pill">{index + 1}</span>
                       <div><b>{video.title}</b><span>{video.channel}{video.publishedAt ? ` · ${relativeTime(video.publishedAt)}` : ''}</span></div>
                     </div>
-                    <div style={{ textAlign: 'right' }}><b>{compactNumber(video.views)}</b><span>{formatNumber(video.likes)} curtidas</span></div>
+                    <div style={{ textAlign: 'right' }}><b>{compactNumber(video.views)}</b><span>{formatNumber(video.likes)} likes</span></div>
                   </div>
                 ))}
               </div>
@@ -212,7 +211,7 @@ export function AnalyticsDashboard({ notify = () => {} }) {
 
             <section className="sys-card">
               <header className="sys-card-head"><h2><I.alert /> Menor desempenho</h2><span className="dim">Oportunidades</span></header>
-              {worst.length === 0 && <Unavailable>Métricas por vídeo indisponíveis.</Unavailable>}
+              {worst.length === 0 && <Unavailable>Per-video analytics unavailable.</Unavailable>}
               <div className="analysis-list">
                 {worst.map(video => (
                   <div className="analysis-row" key={video.id}>
@@ -226,27 +225,27 @@ export function AnalyticsDashboard({ notify = () => {} }) {
 
           <div className="analysis-grid mt-16">
             <section className="sys-card">
-              <header className="sys-card-head"><h2><I.clock /> Melhores horários</h2></header>
+              <header className="sys-card-head"><h2><I.clock /> Best times</h2></header>
               {data.bestTimes?.length
-                ? <BarChart data={data.bestTimes.slice(0, 7).map(item => ({ label: `${item.weekday.slice(0, 3)} ${item.hour}`, value: item.averageViews }))} label="Média de views" />
-                : <Unavailable>Horários ideais indisponíveis: faltam vídeos publicados com métricas reais.</Unavailable>}
+                ? <BarChart data={data.bestTimes.slice(0, 7).map(item => ({ label: `${item.weekday.slice(0, 3)} ${item.hour}`, value: item.averageViews }))} label="Average views" />
+                : <Unavailable>Ideal times unavailable: published videos with real analytics are required.</Unavailable>}
             </section>
 
             <section className="sys-card">
-              <header className="sys-card-head"><h2><I.sparkles /> Sugestões da IA</h2></header>
-              {suggestions.length === 0 && <p className="dim">Nenhuma sugestão no momento.</p>}
+              <header className="sys-card-head"><h2><I.sparkles /> Suggestions da IA</h2></header>
+              {suggestions.length === 0 && <p className="dim">No suggestions right now.</p>}
               <div className="analysis-list">
                 {suggestions.map((suggestion, index) => (
                   <div className="analysis-row" key={index}>
                     <div style={{ display: 'flex', gap: 9 }}>
                       <I.sparkles />
-                      <div><b>Sugestão {index + 1}</b><span>{suggestion}</span></div>
+                      <div><b>Suggestion {index + 1}</b><span>{suggestion}</span></div>
                     </div>
                   </div>
                 ))}
               </div>
               <InfoNote icon={I.bot} className="mt-12">
-                {data?.suggestions?.disclaimer || 'Sugestões geradas no servidor a partir das métricas disponíveis.'}
+                {data?.suggestions?.disclaimer || 'Suggestions generated on the server from available analytics.'}
               </InfoNote>
             </section>
           </div>
@@ -262,8 +261,8 @@ export function AnalyticsDashboard({ notify = () => {} }) {
                     <span className="ic"><PlatformBadge platform={platform.id} /></span>
                     <div className="info">
                       <b>{platform.label}</b>
-                      <span>{rows.length} canal(is) · {known ? `${compactNumber(views)} views` : 'métricas indisponíveis'}</span>
-                      {!known && <span className="badge amber" style={{ marginTop: 6 }}>Sem dados reais</span>}
+                      <span>{rows.length} canal(is) · {known ? `${compactNumber(views)} views` : 'analytics unavailable'}</span>
+                      {!known && <span className="badge amber" style={{ marginTop: 6 }}>No dados reais</span>}
                     </div>
                   </div>
                 )
@@ -272,8 +271,8 @@ export function AnalyticsDashboard({ notify = () => {} }) {
           </SectionCard>
 
           <div className="result-actions mt-16" style={{ justifyContent: 'center' }}>
-            <Link href="/videos/postar" className="btn"><I.upload /> Postar vídeo</Link>
-            <Link href="/edicao-video" className="btn"><I.film /> Editar com IA</Link>
+            <Link href="/videos/postar" className="btn"><I.upload /> Upload video</Link>
+            <Link href="/edicao-video" className="btn"><I.film /> Edit with AI</Link>
           </div>
         </>
       )}
@@ -281,9 +280,9 @@ export function AnalyticsDashboard({ notify = () => {} }) {
       {!loading && !error && data && !data.channels?.length && (
         <EmptyState
           icon={I.chart}
-          title="Nenhum dado para analisar"
-          description="Cadastre um canal e conecte uma plataforma para receber métricas reais."
-          action={<Link href="/canais" className="btn btn-primary"><I.plus /> Cadastrar canal</Link>}
+          title="No dado para analisar"
+          description="Add a channel and connect a platform to receive real analytics."
+          action={<Link href="/canais" className="btn btn-primary"><I.plus /> Add channel</Link>}
         />
       )}
     </>

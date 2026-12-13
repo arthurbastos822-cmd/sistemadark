@@ -35,21 +35,21 @@ export const THEME_KEY = 'staghorn-theme'
 export const THEME_IDS = THEMES.map(theme => theme.id)
 
 export function readTheme() {
-  if (typeof document === 'undefined') return 'copper'
+  if (typeof document === 'undefined') return 'noir'
   const value = document.documentElement.getAttribute('data-theme')
-  return THEME_IDS.includes(value) ? value : 'copper'
+  return THEME_IDS.includes(value) ? value : 'noir'
 }
 
 export function applyTheme(id) {
   if (typeof document === 'undefined') return
-  const next = THEME_IDS.includes(id) ? id : 'copper'
+  const next = THEME_IDS.includes(id) ? id : 'noir'
   document.documentElement.setAttribute('data-theme', next)
   try { localStorage.setItem(THEME_KEY, next) } catch {}
   window.dispatchEvent(new CustomEvent('staghorn:theme', { detail: next }))
 }
 
 export function useTheme() {
-  const [theme, setTheme] = useState('copper')
+  const [theme, setTheme] = useState('noir')
 
   useEffect(() => {
     setTheme(readTheme())

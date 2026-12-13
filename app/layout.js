@@ -44,7 +44,7 @@ export const metadata = {
 
 /* Aplica o tema antes do primeiro paint. Sem isso, a página nasce no tema
    padrão e "pisca" ao hidratar. */
-const themeBootstrap = `(function(){try{var allowed=['copper','slate','noir','papel'];var saved=null;try{saved=localStorage.getItem('staghorn-theme')}catch(e){}if(!saved||allowed.indexOf(saved)<0){saved='copper'}document.documentElement.setAttribute('data-theme',saved)}catch(e){document.documentElement.setAttribute('data-theme','copper')}})()`
+const themeBootstrap = `(function(){try{var allowed=['copper','slate','noir','papel'];var saved=null;try{saved=localStorage.getItem('staghorn-theme')}catch(e){}if(!saved||allowed.indexOf(saved)<0){saved='noir'}document.documentElement.setAttribute('data-theme',saved)}catch(e){document.documentElement.setAttribute('data-theme','noir')}})()`
 
 export default function RootLayout({ children }) {
   return (

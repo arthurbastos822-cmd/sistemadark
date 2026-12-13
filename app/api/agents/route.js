@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma'
 import { requireAuth } from '@/lib/auth-route'
 import { ok, fail, readJson, text, bool, intOrNull, jsonOrNull, safeHandler } from '@/lib/api'
 import { hasAiKey } from '@/lib/integrations/ai'
+import { serializeMascotConfig, autoMascotConfig } from '@/lib/mascot'
 
 const STATUSES = ['active', 'inactive', 'draft']
 const SORTS = ['name', 'createdAt', 'lastActivityAt']
@@ -27,6 +28,7 @@ function agentData(body, { creating = false } = {}) {
   if (body.status !== undefined) data.status = STATUSES.includes(body.status) ? body.status : 'active'
   if (body.rateLimit !== undefined) data.rateLimit = intOrNull(body.rateLimit)
   if (body.notes !== undefined) data.notes = text(body.notes)
+  if (body.mascotConfig !== undefined) data.mascotConfig = serializeMascotConfig(body.mascotConfig)
   if (body.isPrimary !== undefined) data.isPrimary = bool(body.isPrimary)
   return data
 }
@@ -108,6 +110,13 @@ export const POST = safeHandler(async req => {
   const agent = await prisma.$transaction(async tx => {
     if (data.channelId && data.isPrimary) {
       await tx.aiAgent.updateMany({ where: { channelId: data.channelId, isPrimary: true }, data: { isPrimary: false } })
+    }
+    // agente novo já nasce com um boneco próprio, a menos que o pedido traga um
+    if (data.mascotConfig === undefined) {
+      const count = await tx.aiAgent.count({ where: { userId: user.id } })
+      data.mascotConfig = serializeMascotConfig(
+        autoMascotConfig(`${data.name || 'agente'}:${data.role || ''}`, count)
+      )
     }
     return tx.aiAgent.create({ data: { ...data, userId: user.id }, include: { channel: true, _count: { select: { conversations: true } } } })
   })

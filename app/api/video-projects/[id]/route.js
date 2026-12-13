@@ -48,8 +48,19 @@ export const PUT = safeHandler(async (req, { params }) => {
 
 export const DELETE = safeHandler(async (req, { params }) => {
   const user = requireAuth(req)
-  const existing = await prisma.videoProject.findUnique({ where: { id: params.id, userId: user.id } })
+  const existing = await prisma.videoProject.findUnique({
+    where: { id: params.id, userId: user.id },
+    include: { video: { select: { id: true, status: true } } },
+  })
   if (!existing) return fail('Projeto não encontrado.', 404)
-  await prisma.videoProject.delete({ where: { id: params.id } })
+  // Um projeto gera um vídeo na biblioteca. Ao excluir o projeto, o rascunho
+  // gerado também sai da biblioteca; vídeos já publicados ou agendados são
+  // preservados como registro de publicação e podem ser excluídos na visão geral.
+  await prisma.$transaction(async tx => {
+    await tx.videoProject.delete({ where: { id: existing.id } })
+    if (existing.video && !['published', 'scheduled', 'publishing'].includes(existing.video.status)) {
+      await tx.video.delete({ where: { id: existing.video.id } })
+    }
+  })
   return ok({ ok: true })
 })

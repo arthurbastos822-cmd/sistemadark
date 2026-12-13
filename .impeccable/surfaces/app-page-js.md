@@ -5,10 +5,10 @@ primary_target: "app/page.js"
 related_targets: ["app/analytics/page.js","app/canais/page.js","app/ideias/page.js","app/nichos/page.js","app/agentes/page.js","app/edicao-video/page.js","app/videos/agendar/page.js","app/videos/postar/page.js","app/text-to-speech/page.js","app/audio/page.js","app/login/page.js","components/Shell.js"]
 ---
 
-# Surface brief — Staghorn redesign · Night Program
+# Surface brief — Staghorn workspace · Content OS
 
 Mode: Operate
-Scope: redesign visual completo do shell e de todas as rotas; produto, conteúdo, rotas, APIs e dados preservados.
+Scope: shell global + dashboard; produto, conteúdo, rotas, APIs e dados preservados. As rotas de produção continuam no vocabulário editorial Night Program.
 
 ## Audience and job
 
@@ -16,19 +16,19 @@ Operador de conteúdo solo, trabalhando à noite em vários canais. Ele precisa 
 
 ## Chosen direction
 
-Night Program: o produto como a programação impressa de um festival noturno. Papel preto, tinta osso, duas cores spot (vermelhão de ação/atenção e chartreuse de "agora"). A grade dia-a-dia é a superfície de trabalho: canais são venues, vídeos são sessões com horário, trilha e estado. Momento memorável: a faixa "agora" atravessando a grade e o vermelho aparecendo só onde há ação ou bloqueio.
+Content OS: um dashboard escuro, silencioso e operacional, com moldura flutuante arredondada, trilho gráfite, cartões de estatística, um gráfico de duas séries, uma lista de pendências e uma tabela de conteúdo gerenciável. Um único acento osso preenche o item ativo, o cartão em destaque e as ações primárias; o resto é preto, gráfite e hairline.
 
 ## Direction contract
 
-THESIS: O trabalho é uma programação viva, não uma pilha de cards — cada tela é uma página de programa onde o estado e o próximo movimento são legíveis de imediato, recusando a grade de cards genérica e o sidebar-accent padrão.
+THESIS: A dashboard is a calm operating desk, not a printed programme — one floating rounded rail, one bone accent, and four work regions (stats, trend, attention, content) that make state and the next move legible in seconds, refusing the wall of equal cards and the sidebar-accent default.
 
-OWN-WORLD: Papel preto (#0B0B09), osso (#ECE4D4), vermelhão (#F04A2B) e chartreuse (#D6FF3F); tinta spot, bordas de fio, tipografia condensada de listagem e códigos monoespaçados; superfícies planas com hierarquia por regra e espaçamento, sem vidro, glow ou gradiente decorativo.
+OWN-WORLD: Page #050505, frame #0B0B0B, cards #101010, hairlines #202020, ink #F1EEE6, muted #75736C, bone accent #EDE8DD; 20–26px card radii, 12px nav pills, fully rounded controls; Archivo throughout; no glow, glass or decorative gradient.
 
-STORY: O operador entende o que está em cartaz hoje, vê o que está travado e o que vem a seguir, e move um item de etapa com uma ação nomeada. Toda ação prometida tem um elemento funcional correspondente.
+STORY: The operator sees the size and health of the workspace, notices drafts/projects/syncs waiting on them, and can filter, select or export the content library without leaving the page. Every promised action has a working element.
 
-FIRST VIEWPORT: Masthead compacto (nome + dia/semana) no topo, trilho de canais/venues à esquerda, grade de horários ocupando a maior área com sessões por canal/etapa e a faixa "agora", e um painel "hoje" à direita com a próxima ação e os bloqueios. A ação primária "Nova ideia" fica no cabeçalho, e o vermelhão só toca itens acionáveis ou travados.
+FIRST VIEWPORT: A quiet topbar (search, Create, notifications, avatar), a rounded graphite rail at left, then "Quick stats" with date and two actions above six stat cards (one bone-filled), followed by a two-series "Workspace statistics" chart and a "Needs attention" list side by side, and the "Manage content" table with status filter and Export below.
 
-FORM: Night Program, posição 4 de 7 direções fundamentadas; seed:e85cab20c57c801c.
+FORM: none (pinned) — "eu quero um dashboard igual a esse, porem na cor preta", the supplied Jobbio-style dashboard rebuilt dark.
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance.
 

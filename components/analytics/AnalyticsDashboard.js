@@ -62,7 +62,7 @@ export function AnalyticsDashboard({ notify = () => {} }) {
   ), [data, channelId])
 
   const metricOptions = [
-    { id: 'views', label: 'Views' },
+    { id: 'views', label: 'Visualizações' },
     { id: 'likes', label: 'Likes' },
     { id: 'comments', label: 'Comments' },
     { id: 'followers', label: 'Seguidores' },

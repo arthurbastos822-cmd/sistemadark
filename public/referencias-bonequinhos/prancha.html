@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: 'Archivo'; src: local('Archivo'); }
+  :root {
+    --bg: #060606;
+    --surface: #0e0e0e;
+    --line: #1d1d1d;
+    --ivory: #f1eee6;
+    --soft: #a5a29a;
+    --muted: #75736c;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); }
+  body {
+    font-family: Archivo, "Segoe UI", sans-serif;
+    color: var(--ivory);
+    padding: 48px 52px 56px;
+    width: 1480px;
+  }
+  header { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 34px; }
+  .kicker { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+  h1 { font-size: 34px; letter-spacing: -.045em; margin: 0; font-weight: 700; }
+  header p { color: var(--soft); font-size: 13px; margin: 0; max-width: 380px; line-height: 1.5; }
+  .board { display: flex; flex-direction: column; gap: 14px; }
+  .row {
+    display: grid;
+    grid-template-columns: 216px 1fr;
+    align-items: stretch;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    overflow: hidden;
+  }
+  .row-meta { padding: 26px 22px 24px 26px; border-right: 1px solid var(--line); }
+  .row-meta .idx { font-size: 10.5px; letter-spacing: .12em; color: var(--muted); }
+  .row-meta h2 { font-size: 16px; letter-spacing: -.03em; margin: 10px 0 8px; font-weight: 600; }
+  .row-meta p { font-size: 11.5px; line-height: 1.55; color: var(--muted); margin: 0; }
+  .specimens { display: grid; grid-template-columns: repeat(5, 1fr); }
+  .specimen { padding: 18px 8px 14px; text-align: center; border-left: 1px solid rgba(255,255,255,.035); }
+  .specimen:first-child { border-left: 0; }
+  .specimen svg { width: 128px; height: 156px; display: block; margin: 0 auto; }
+  .specimen span { display: block; font-size: 10.5px; color: var(--muted); letter-spacing: .02em; }
+  footer { display: flex; justify-content: space-between; margin-top: 26px; font-size: 11px; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <p class="kicker">Referência visual · aba Agentes</p>
+    <h1>Cinco caminhos para os bonequinhos</h1>
+  </div>
+  <p>Mesma silhueta, mesmas cinco funções. Muda só o acabamento. Todas as cores saem da paleta que o sistema já usa.</p>
+</header>
+<div class="board" id="board"></div>
+<footer>
+  <span>Staghorn · Content OS · prancha de estilo</span>
+  <span>1 boneco por agente · prop = função · cor = papel</span>
+</footer>
+
+<script>
+const PALETTE = {
+  bone:  '#EDE8DD',
+  sage:  '#B9DFC0',
+  amber: '#E7D7A1',
+  blue:  '#AFCBE8',
+  rose:  '#E9A9A2',
+};
+
+const CHARACTERS = [
+  { name: 'Líder',      prop: 'crown',     color: PALETTE.bone },
+  { name: 'Narração',   prop: 'mic',       color: PALETTE.rose },
+  { name: 'Edição',     prop: 'clapper',   color: PALETTE.blue },
+  { name: 'Thumbnail',  prop: 'brush',     color: PALETTE.sage },
+  { name: 'SEO',        prop: 'magnifier', color: PALETTE.amber },
+];
+
+/* ---------- shared geometry (viewBox 0 0 140 170) ---------- */
+const g = {
+  head: { cx: 70, cy: 54, r: 37 },
+  body: { x: 31, y: 90, w: 78, h: 62, r: 25 },
+  eyeL: { cx: 57, cy: 50 },
+  eyeR: { cx: 83, cy: 50 },
+  browY: 37,
+  mouthY: 70,
+  foot: { w: 17, h: 11, r: 5.5, y: 146 },
+  arm: { r: 8.5, y: 106 },
+};
+
+function shadow(opacity = .5) {
+  return `<ellipse cx="70" cy="167" rx="38" ry="4.5" fill="#000" opacity="${opacity}"/>`;
+}
+
+function face(outline, eyeWhite = '#fff', ink = '#0B0B0B', opts = {}) {
+  const { browStyle = 'calm', smile = 1, blush = true } = opts;
+  const mouths = {
+    1: `M 62 ${g.mouthY} Q 70 ${g.mouthY + 7} 78 ${g.mouthY}`,
+    '-1': `M 63 ${g.mouthY + 3} Q 70 ${g.mouthY - 4} 77 ${g.mouthY + 3}`,
+  };
+  const brows = {
+    calm: `<path d="M 50 38 Q 57 34 64 38" /><path d="M 76 38 Q 83 34 90 38" />`,
+    keen: `<path d="M 49 40 L 64 36" /><path d="M 76 36 L 91 40" />`,
+    soft: `<path d="M 51 39 Q 57 37 63 39" /><path d="M 77 39 Q 83 37 89 39" />`,
+  };
+  return `
+    <path d="${brows[browStyle]}" fill="none" stroke="${ink}" stroke-width="${outline ? 2.6 : 2}" stroke-linecap="round" opacity=".85"/>
+    <circle cx="${g.eyeL.cx}" cy="${g.eyeL.cy}" r="8" fill="${eyeWhite}"/>
+    <circle cx="${g.eyeR.cx}" cy="${g.eyeR.cy}" r="8" fill="${eyeWhite}"/>
+    <circle cx="${g.eyeL.cx + 1.4}" cy="${g.eyeL.cy + 1}" r="3.6" fill="${ink}"/>
+    <circle cx="${g.eyeR.cx + 1.4}" cy="${g.eyeR.cy + 1}" r="3.6" fill="${ink}"/>
+    <circle cx="${g.eyeL.cx - .4}" cy="${g.eyeL.cy - 1.8}" r="1.1" fill="#fff" opacity=".9"/>
+    <circle cx="${g.eyeR.cx - .4}" cy="${g.eyeR.cy - 1.8}" r="1.1" fill="#fff" opacity=".9"/>
+    ${blush ? `<ellipse cx="45" cy="64" rx="6" ry="3.4" fill="#E98F86" opacity=".45"/><ellipse cx="95" cy="64" rx="6" ry="3.4" fill="#E98F86" opacity=".45"/>` : ''}
+    <path d="${mouths[smile] || mouths[1]}" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round" opacity=".85"/>`;
+}
+
+function prop(kind, ink = '#0B0B0B', accent = '#EDE8DD') {
+  const bone = '#EDE8DD';
+  const dark = '#0B0B0B';
+  const W = 'stroke-linejoin="round" stroke-linecap="round"';
+  switch (kind) {
+    case 'crown':
+      return `<g transform="translate(70 6) scale(1.12)">
+        <path d="M -16 14 L -16 -4 L -6 5 L 0 -10 L 6 5 L 16 -4 L 16 14 Z" fill="${bone}" stroke="${dark}" stroke-width="2.6" ${W}/>
+        <circle cx="-16" cy="-4" r="2.8" fill="${dark}"/><circle cx="0" cy="-10" r="2.8" fill="${dark}"/><circle cx="16" cy="-4" r="2.8" fill="${dark}"/>
+      </g>`;
+    case 'mic':
+      return `<g transform="translate(118 110) rotate(14)">
+        <rect x="-8" y="-24" width="16" height="26" rx="8" fill="${bone}" stroke="${dark}" stroke-width="2.2" ${W}/>
+        <path d="M -5 -17 L 5 -17 M -5 -11 L 5 -11 M -5 -5 L 5 -5" stroke="${dark}" stroke-width="1.8" opacity=".55"/>
+        <path d="M -11 2 Q 0 10 11 2" fill="none" stroke="${bone}" stroke-width="3.4" ${W}/>
+        <path d="M 0 8 L 0 20" stroke="${bone}" stroke-width="3.4" ${W}/>
+        <path d="M -7 20 L 7 20" stroke="${bone}" stroke-width="3.4" ${W}/>
+      </g>`;
+    case 'clapper':
+      return `<g transform="translate(116 114) rotate(-10)">
+        <rect x="-21" y="0" width="42" height="21" rx="3.5" fill="${bone}" stroke="${dark}" stroke-width="2.2" ${W}/>
+        <path d="M -21 0 L -17 -9 L 25 -9 L 21 0 Z" fill="${bone}" stroke="${dark}" stroke-width="2.2" ${W}/>
+        <path d="M -8 -9 L -3 0 M 4 -9 L 9 0 M 16 -9 L 21 0" stroke="${dark}" stroke-width="3.2"/>
+      </g>`;
+    case 'brush':
+      return `<g transform="translate(117 106) rotate(-18)">
+        <path d="M 0 -26 L 0 10" stroke="${bone}" stroke-width="6" stroke-linecap="round"/>
+        <path d="M 0 -26 L 0 -8" stroke="${dark}" stroke-width="2.4" stroke-linecap="round" opacity=".35"/>
+        <path d="M -7 8 Q 0 26 7 8 Z" fill="${bone}" stroke="${dark}" stroke-width="2.2" ${W}/>
+        <path d="M -7 8 L 7 8" stroke="${dark}" stroke-width="2.2"/>
+      </g>`;
+    case 'magnifier':
+      return `<g transform="translate(116 106) rotate(12)">
+        <circle cx="0" cy="-8" r="13" fill="${accent}" fill-opacity=".3" stroke="${bone}" stroke-width="4"/>
+        <path d="M 9 2 L 19 15" stroke="${bone}" stroke-width="5.6" stroke-linecap="round"/>
+        <path d="M -6 -14 L -1 -18" stroke="${dark}" stroke-width="2" opacity=".25" stroke-linecap="round"/>
+      </g>`;
+    default: return '';
+  }
+}
+
+/* pixel props */
+function pixelProp(kind) {
+  const bone = '#EDE8DD';
+  const dark = '#0B0B0B';
+  const r = (x, y, w, h, f) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`;
+  switch (kind) {
+    case 'crown':
+      return `<g transform="translate(70 6)">${r(-16,10,32,8,dark)}${r(-16,8,32,4,bone)}${r(-12,0,8,10,bone)}${r(-2,-8,6,18,bone)}${r(8,0,6,10,bone)}</g>`;
+    case 'mic':
+      return `<g transform="translate(114 100)">${r(-8,-24,20,20,dark)}${r(-6,-22,16,16,bone)}${r(-6,-18,16,4,dark)}${r(-10,-2,22,4,bone)}${r(-2,2,6,18,bone)}${r(-10,18,26,4,bone)}</g>`;
+    case 'clapper':
+      return `<g transform="translate(112 106)">${r(-22,0,44,22,bone)}${r(-24,-8,48,8,bone)}${r(-16,-8,6,8,dark)}${r(-4,-8,6,8,dark)}${r(8,-8,6,8,dark)}${r(-18,4,36,4,dark)}</g>`;
+    case 'brush':
+      return `<g transform="translate(116 102)">${r(-3,-26,6,34,bone)}${r(-3,-26,6,12,dark)}${r(-7,6,14,6,bone)}${r(-5,12,10,12,bone)}</g>`;
+    case 'magnifier':
+      return `<g transform="translate(114 104)">${r(-13,-20,26,6,bone)}${r(-15,-14,6,20,bone)}${r(9,-14,6,20,bone)}${r(-13,4,26,6,bone)}${r(-9,-14,18,18,dark)}${r(6,6,6,6,bone)}${r(10,12,6,14,bone)}</g>`;
+    default: return '';
+  }
+}
+/* ---------- style 1: vinyl / clay 3D ---------- */
+function clay(ch) {
+  const id = 'c' + ch.name.replace(/[^a-z]/gi, '');
+  return `<svg viewBox="0 0 140 170" aria-hidden="true">
+    <defs>
+      <radialGradient id="${id}" cx="35%" cy="24%" r="82%">
+        <stop offset="0" stop-color="#fff" stop-opacity=".55"/>
+        <stop offset=".42" stop-color="${ch.color}" stop-opacity="0"/>
+        <stop offset="1" stop-color="#000" stop-opacity=".34"/>
+      </radialGradient>
+      <filter id="f${id}" x="-30%" y="-30%" width="160%" height="180%">
+        <feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#000" flood-opacity=".45"/>
+      </filter>
+    </defs>
+    ${shadow(.65)}
+    <g filter="url(#f${id})">
+      <circle cx="${g.arm.r ? 34 : 0}" cy="0" r="0"/>
+      <circle cx="34" cy="106" r="8.5" fill="${ch.color}"/><circle cx="106" cy="106" r="8.5" fill="${ch.color}"/>
+      <rect x="46" y="150" width="17" height="12" rx="5.5" fill="${ch.color}"/>
+      <rect x="77" y="150" width="17" height="12" rx="5.5" fill="${ch.color}"/>
+      <rect x="31" y="90" width="78" height="62" rx="25" fill="${ch.color}"/>
+      <rect x="31" y="90" width="78" height="62" rx="25" fill="url(#${id})"/>
+      <circle cx="70" cy="54" r="37" fill="${ch.color}"/>
+      <circle cx="70" cy="54" r="37" fill="url(#${id})"/>
+      <ellipse cx="55" cy="30" rx="13" ry="7" fill="#fff" opacity=".38" transform="rotate(-24 55 30)"/>
+      ${face(true, '#FBF8F1', '#141414', { browStyle: 'soft', blush: true })}
+      ${prop(ch.prop, '#141414', '#FBF8F1')}
+    </g>
+  </svg>`;
+}
+
+/* ---------- style 2: pixel ---------- */
+function pixel(ch) {
+  const s = (x, y, w, h, fill, rx = 0) =>
+    `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${fill}"/>`;
+  const ink = '#0B0B0B';
+  const white = '#FBF8F1';
+  return `<svg viewBox="0 0 140 170" aria-hidden="true" style="shape-rendering:crispEdges">
+    ${s(26, 160, 88, 6, '#000', 3)}
+    ${s(32, 88, 76, 8, ink)}
+    ${s(28, 96, 84, 56, ink)}
+    ${s(32, 92, 76, 56, ch.color)}
+    ${s(28, 148, 20, 12, ink)}${s(30, 148, 16, 10, ch.color)}
+    ${s(92, 148, 20, 12, ink)}${s(94, 148, 16, 10, ch.color)}
+    ${s(20, 96, 12, 22, ink)}${s(22, 96, 10, 20, ch.color)}
+    ${s(108, 96, 12, 22, ink)}${s(108, 96, 10, 20, ch.color)}
+    ${s(30, 24, 80, 8, ink)}
+    ${s(26, 32, 88, 52, ink)}
+    ${s(30, 28, 80, 52, ch.color)}
+    ${s(26, 76, 12, 12, ink)}${s(102, 76, 12, 12, ink)}
+    ${s(50, 44, 6, 10, ink)}${s(84, 44, 6, 10, ink)}
+    ${s(44, 54, 16, 16, ink)}${s(46, 56, 12, 12, white)}${s(50, 60, 6, 6, ink)}
+    ${s(80, 54, 16, 16, ink)}${s(82, 56, 12, 12, white)}${s(86, 60, 6, 6, ink)}
+    ${s(58, 78, 24, 4, ink)}
+    ${s(66, 74, 8, 4, ch.color)}
+    ${pixelProp(ch.prop, ink, white)}
+  </svg>`;
+}
+
+/* ---------- style 3: flat vector com contorno ---------- */
+function flat(ch) {
+  const ink = '#0A0A0A';
+  return `<svg viewBox="0 0 140 170" aria-hidden="true">
+    ${shadow(.55)}
+    <g stroke="${ink}" stroke-width="3" stroke-linejoin="round">
+      <circle cx="34" cy="106" r="8.5" fill="${ch.color}"/>
+      <circle cx="106" cy="106" r="8.5" fill="${ch.color}"/>
+      <rect x="46" y="150" width="17" height="12" rx="5.5" fill="${ch.color}"/>
+      <rect x="77" y="150" width="17" height="12" rx="5.5" fill="${ch.color}"/>
+      <rect x="31" y="90" width="78" height="62" rx="25" fill="${ch.color}"/>
+      <circle cx="70" cy="54" r="37" fill="${ch.color}"/>
+    </g>
+    <ellipse cx="55" cy="30" rx="12" ry="6" fill="#fff" opacity=".22" transform="rotate(-24 55 30)"/>
+    ${face(false, '#FBF8F1', ink, { browStyle: 'calm' })}
+    ${prop(ch.prop, ink, '#FBF8F1')}
+  </svg>`;
+}
+
+/* ---------- style 4: doodle a tinta ---------- */
+function doodle(ch) {
+  const ink = '#F1EEE6';
+  const rough = `stroke="${ink}" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round"`;
+  return `<svg viewBox="0 0 140 170" aria-hidden="true">
+    <g opacity=".55">
+      <circle cx="34" cy="106" r="8.5" fill="${ch.color}" opacity=".28"/>
+      <circle cx="106" cy="106" r="8.5" fill="${ch.color}" opacity=".28"/>
+      <rect x="46" y="150" width="17" height="12" rx="5.5" fill="${ch.color}" opacity=".28"/>
+      <rect x="77" y="150" width="17" height="12" rx="5.5" fill="${ch.color}" opacity=".28"/>
+      <rect x="31" y="90" width="78" height="62" rx="25" fill="${ch.color}" opacity=".26"/>
+      <circle cx="70" cy="54" r="37" fill="${ch.color}" opacity=".26"/>
+    </g>
+    <path d="M 33 100 C 20 104 28 114 35 111" ${rough}/>
+    <path d="M 107 100 C 120 104 112 114 105 111" ${rough}/>
+    <path d="M 48 152 C 48 160 62 159 63 151" ${rough}/>
+    <path d="M 79 151 C 80 159 94 160 92 152" ${rough}/>
+    <path d="M 38 96 C 24 96 24 146 40 148 C 58 150 96 150 104 146 C 116 140 112 98 100 95" ${rough}/>
+    <path d="M 36 58 C 34 26 48 15 70 15 C 92 15 106 28 104 56 C 103 78 90 92 70 92 C 50 92 38 79 36 58 Z" ${rough}/>
+    <path d="M 39 60 C 39 32 51 19 70 19" ${rough} opacity=".35"/>
+    ${face(false, '#FBF8F1', ink, { browStyle: 'keen', blush: true })}
+    ${prop(ch.prop, ink, '#FBF8F1')}
+  </svg>`;
+}
+
+/* ---------- style 5: sticker ---------- */
+function sticker(ch) {
+  const ink = '#0A0A0A';
+  const halo = (inner) => `<g>${inner}</g>`;
+  const shapes = `
+      <circle cx="34" cy="106" r="8.5" fill="${ch.color}"/>
+      <circle cx="106" cy="106" r="8.5" fill="${ch.color}"/>
+      <rect x="46" y="150" width="17" height="12" rx="5.5" fill="${ch.color}"/>
+      <rect x="77" y="150" width="17" height="12" rx="5.5" fill="${ch.color}"/>
+      <rect x="31" y="90" width="78" height="62" rx="25" fill="${ch.color}"/>
+      <circle cx="70" cy="54" r="37" fill="${ch.color}"/>`;
+  return `<svg viewBox="0 0 140 170" aria-hidden="true">
+    ${shadow(.5)}
+    <g stroke="#F1EEE6" stroke-width="9" stroke-linejoin="round">${shapes}</g>
+    <g stroke="${ink}" stroke-width="5" stroke-linejoin="round">${shapes}</g>
+    <g>${shapes}</g>
+    <ellipse cx="55" cy="30" rx="12" ry="6" fill="#fff" opacity=".3" transform="rotate(-24 55 30)"/>
+    ${face(true, '#FBF8F1', ink, { browStyle: 'keen', blush: true })}
+    ${prop(ch.prop, ink, '#FBF8F1')}
+  </svg>`;
+}
+
+const STYLES = [
+  { title: 'Vinil 3D', tag: '01', desc: 'Boneco de coleção: brilho macio, volume, sombra de contato. Premium e “caro”.', render: clay },
+  { title: 'Pixel 8-bit', tag: '02', desc: 'Sprite de jogo. Cada agente vira uma classe. Divertido e leve de produzir.', render: pixel },
+  { title: 'Vetor com contorno', tag: '03', desc: 'O que vocês já têm, refinado: silhueta limpa, contorno firme, uma cor por papel.', render: flat },
+  { title: 'Rabisco a tinta', tag: '04', desc: 'Traço solto em marfim sobre preto. Mais humano, menos “produto”.', render: doodle },
+  { title: 'Sticker', tag: '05', desc: 'Contorno grosso com halo marfim. Salta do fundo escuro e funciona no celular.', render: sticker },
+];
+
+document.getElementById('board').innerHTML = STYLES.map(style => `
+  <section class="row">
+    <div class="row-meta">
+      <div class="idx">${style.tag}</div>
+      <h2>${style.title}</h2>
+      <p>${style.desc}</p>
+    </div>
+    <div class="specimens">
+      ${CHARACTERS.map(ch => `<div class="specimen">${style.render(ch)}<span>${ch.name}</span></div>`).join('')}
+    </div>
+  </section>`).join('');
+</script>
+</body>
+</html>

@@ -20,13 +20,13 @@ const TIMEZONES = [
 ]
 
 const FREQUENCIES = [
-  { id: '', label: 'Once' },
-  { id: 'daily', label: 'Daily' },
-  { id: 'weekly', label: 'Weekly' },
+  { id: '', label: 'Uma vez' },
+  { id: 'daily', label: 'Diário' },
+  { id: 'weekly', label: 'Semanal' },
 ]
 
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
+const MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
 
 function pad(value) { return String(value).padStart(2, '0') }
 function dateKey(date) {
@@ -148,8 +148,8 @@ export function ScheduleBoard({ notify = () => {} }) {
 
   const createSchedule = async event => {
     event.preventDefault()
-    if (!form.videoId) return notify('Select a video', 'Choose a video from the library.', 'warn')
-    if (!form.channelId) return notify('Select a channel', '', 'warn')
+    if (!form.videoId) return notify('Selecione um vídeo', 'Escolha um vídeo da biblioteca.', 'warn')
+    if (!form.channelId) return notify('Selecione um canal', '', 'warn')
     if (!form.date) return notify('Enter a date', '', 'warn')
     const scheduledAt = new Date(combineDateTime(form.date, form.time))
     if (Number.isNaN(scheduledAt.getTime())) return notify('Invalid date', 'Review the date and time.', 'warn')
@@ -293,27 +293,27 @@ export function ScheduleBoard({ notify = () => {} }) {
   return (
     <>
       <PageHeader
-        title="Schedule videos"
-        subtitle="Schedule publications by channel, date, time, and time zone. Edit, cancel, or publish immediately."
+        title="Agendar vídeos"
+        subtitle="Agende publicações por canal, data, hora e fuso horário. Edite, cancele ou publique imediatamente."
         actions={(
           <>
-            <Link href="/videos/postar" className="btn"><I.upload /> Upload video</Link>
-            <button className="btn" onClick={load} disabled={loading}><I.refresh /> Update</button>
+            <Link href="/videos/postar" className="btn"><I.upload /> Enviar vídeo</Link>
+            <button className="btn" onClick={load} disabled={loading}><I.refresh /> Atualizar</button>
           </>
         )}
       />
 
       <InfoNote tone="info" icon={I.clock} className="mb-16">
-        Times are saved with the selected time zone. Real delivery depends on platform credentials; without them, publishing is simulated and labeled.
+        Os horários são salvos com o fuso selecionado. A entrega real depende das credenciais da plataforma; sem elas, a publicação é simulada e identificada.
       </InfoNote>
 
       <FilterBar>
-        <select className="input" value={statusFilter} onChange={event => setStatusFilter(event.target.value)} aria-label="Filter schedules by status">
-          <option value="">All statuses</option>
+        <select className="input" value={statusFilter} onChange={event => setStatusFilter(event.target.value)} aria-label="Filtrar agendamentos por status">
+          <option value="">Todos os status</option>
           {PUBLICATION_STATUSES.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
         </select>
         <span className="sys-filter-spacer" />
-        <span className="dim">{publications.length} schedule(s)</span>
+        <span className="dim">{publications.length} agendamento(s)</span>
       </FilterBar>
 
       {loading && <div className="schedule-layout"><div className="schedule-calendar"><Skeleton rows={8} /></div><div className="sys-card"><Skeleton rows={6} /></div></div>}
@@ -322,13 +322,13 @@ export function ScheduleBoard({ notify = () => {} }) {
       {!loading && !error && (
         <div className="schedule-layout">
           <div>
-            <section className="schedule-calendar" aria-label="Calendário de schedules">
+            <section className="schedule-calendar" aria-label="Calendário de agendamentos">
               <div className="schedule-calendar-head">
                 <h3><I.calendar /> {MONTHS[month.getMonth()]} {month.getFullYear()}</h3>
                 <div style={{ display: 'flex', gap: 4 }}>
-                  <button className="icon-btn" aria-label="Previous month" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}><I.chevronLeft /></button>
-                  <button className="icon-btn" aria-label="Current month" onClick={() => { const now = new Date(); setMonth(new Date(now.getFullYear(), now.getMonth(), 1)) }}><I.target /></button>
-                  <button className="icon-btn" aria-label="Next month" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}><I.chevronRight /></button>
+                  <button className="icon-btn" aria-label="Mês anterior" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}><I.chevronLeft /></button>
+                  <button className="icon-btn" aria-label="Mês atual" onClick={() => { const now = new Date(); setMonth(new Date(now.getFullYear(), now.getMonth(), 1)) }}><I.target /></button>
+                  <button className="icon-btn" aria-label="Próximo mês" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}><I.chevronRight /></button>
                 </div>
               </div>
               <div className="calendar-weekdays">{WEEKDAYS.map(day => <span key={day}>{day}</span>)}</div>
@@ -343,7 +343,7 @@ export function ScheduleBoard({ notify = () => {} }) {
                       key={key}
                       className={`calendar-day ${key === todayKey ? 'is-today' : ''}`}
                       onClick={() => set('date', key)}
-                      aria-label={`Select ${day.getDate()} de ${MONTHS[day.getMonth()]}`}
+                      aria-label={`Agendar ${day.getDate()} de ${MONTHS[day.getMonth()]}`}
                     >
                       <b>{day.getDate()}</b>
                       {events.slice(0, 2).map(event => (
@@ -352,11 +352,11 @@ export function ScheduleBoard({ notify = () => {} }) {
                           className={`calendar-event ${event.status === 'published' ? 'is-published' : event.status === 'failed' ? 'is-failed' : event.status === 'cancelled' ? 'is-cancelled' : ''}`}
                           role="button"
                           tabIndex={0}
-                          aria-label={`${event.video?.title || 'Video'} — ${event.status === 'published' ? 'Published' : event.status === 'failed' ? 'Failed' : event.status === 'cancelled' ? 'Canceled' : 'Scheduled'}`}
+                          aria-label={`${event.video?.title || 'Vídeo'} — ${event.status === 'published' ? 'Publicado' : event.status === 'failed' ? 'Falhou' : event.status === 'cancelled' ? 'Cancelado' : 'Agendado'}`}
                           onClick={click => { click.stopPropagation(); openEdit(event) }}
                           onKeyDown={keydown => { if (keydown.key === 'Enter') { keydown.stopPropagation(); openEdit(event) } }}
                         >
-                          {event.video?.title || 'Video'}
+                          {event.video?.title || 'Vídeo'}
                         </span>
                       ))}
                       {events.length > 2 && <span className="calendar-event">+{events.length - 2}</span>}
@@ -367,16 +367,16 @@ export function ScheduleBoard({ notify = () => {} }) {
             </section>
 
             <section className="sys-card mt-16">
-              <header className="sys-card-head"><h2><I.list /> Upcoming schedules</h2><span className="dim">{upcoming.length}</span></header>
-              {upcoming.length === 0 && <p className="dim">No upcoming schedules. Create one beside it.</p>}
+              <header className="sys-card-head"><h2><I.list /> Próximos agendamentos</h2><span className="dim">{upcoming.length}</span></header>
+              {upcoming.length === 0 && <p className="dim">Nenhum agendamento próximo. Crie um ao lado.</p>}
               <div className="schedule-list">
                 {upcoming.map(publication => (
                   <div className="schedule-item" key={publication.id}>
                     <div className="schedule-thumb">{publication.video?.thumbnailUrl ? <img src={publication.video.thumbnailUrl} alt="" /> : <I.film />}</div>
                     <div className="schedule-info">
-                      <strong>{publication.video?.title || 'Video'}</strong>
+                      <strong>{publication.video?.title || 'Vídeo'}</strong>
                       <small>
-                        <span>{publication.channel?.name || 'No channel'}</span>
+                        <span>{publication.channel?.name || 'Sem canal'}</span>
                         <span>·</span>
                         <span>{formatInZone(publication.scheduledAt, publication.timezone)}</span>
                         <span>·</span>
@@ -384,9 +384,9 @@ export function ScheduleBoard({ notify = () => {} }) {
                       </small>
                     </div>
                     <div className="schedule-actions">
-                      <button className="icon-btn" aria-label="Edit schedule" onClick={() => openEdit(publication)}><I.edit /></button>
-                      <button className="icon-btn" aria-label="Publish agora" onClick={() => setConfirm({ publication, action: 'publish' })}><I.play /></button>
-                      <button className="icon-btn" aria-label="Cancel schedule" onClick={() => setConfirm({ publication, action: 'cancel' })}><I.x /></button>
+                      <button className="icon-btn" aria-label="Editar agendamento" onClick={() => openEdit(publication)}><I.edit /></button>
+                      <button className="icon-btn" aria-label="Publicar agora" onClick={() => setConfirm({ publication, action: 'publish' })}><I.play /></button>
+                      <button className="icon-btn" aria-label="Cancelar agendamento" onClick={() => setConfirm({ publication, action: 'cancel' })}><I.x /></button>
                     </div>
                   </div>
                 ))}
@@ -396,42 +396,42 @@ export function ScheduleBoard({ notify = () => {} }) {
 
           <div>
             <section className="sys-card">
-              <header className="sys-card-head"><h2><I.plus /> New schedule</h2></header>
+              <header className="sys-card-head"><h2><I.plus /> Novo agendamento</h2></header>
               <form onSubmit={createSchedule}>
-                <SelectField label="Channel" required value={form.channelId} onChange={event => set('channelId', event.target.value)} placeholder="Select a channel" options={channels.map(channel => ({ id: channel.id, label: `${channel.name} · ${channel.platform}` }))} />
-                <SelectField label="Video" required value={form.videoId} onChange={event => set('videoId', event.target.value)} placeholder={videos.length ? 'Select a video' : 'No video in the library'} options={videosForChannel.map(video => ({ id: video.id, label: `${video.title} · ${video.status}` }))} hint={videos.length === 0 ? 'Upload a video first to schedule it.' : undefined} />
+                <SelectField label="Canal" required value={form.channelId} onChange={event => set('channelId', event.target.value)} placeholder="Selecione um canal" options={channels.map(channel => ({ id: channel.id, label: `${channel.name} · ${channel.platform}` }))} />
+                <SelectField label="Vídeo" required value={form.videoId} onChange={event => set('videoId', event.target.value)} placeholder={videos.length ? 'Selecione um vídeo' : 'Nenhum vídeo na biblioteca'} options={videosForChannel.map(video => ({ id: video.id, label: `${video.title} · ${video.status}` }))} hint={videos.length === 0 ? 'Envie um vídeo primeiro para agendá-lo.' : undefined} />
                 <div className="video-form-grid">
-                  <TextField label="Date" required type="date" value={form.date} onChange={event => set('date', event.target.value)} />
-                  <TextField label="Time" required type="time" value={form.time} onChange={event => set('time', event.target.value)} />
+                  <TextField label="Data" required type="date" value={form.date} onChange={event => set('date', event.target.value)} />
+                  <TextField label="Hora" required type="time" value={form.time} onChange={event => set('time', event.target.value)} />
                 </div>
-                <SelectField label="Time zone" value={form.timezone} onChange={event => set('timezone', event.target.value)} options={TIMEZONES} />
-                <SelectField label="Frequency" value={form.frequency} onChange={event => set('frequency', event.target.value)} options={FREQUENCIES} hint="Recurrence is recorded; automatic delivery depends on a server scheduler." />
+                <SelectField label="Fuso horário" value={form.timezone} onChange={event => set('timezone', event.target.value)} options={TIMEZONES} />
+                <SelectField label="Frequência" value={form.frequency} onChange={event => set('frequency', event.target.value)} options={FREQUENCIES} hint="A recorrência é registrada; a entrega automática depende de um agendador no servidor." />
                 <button type="submit" className="btn btn-primary" style={{ width: '100%', justifyContent: 'center' }} disabled={saving}>
-                  {saving ? <span className="spin" /> : <I.calendar />} Schedule video
+                  {saving ? <span className="spin" /> : <I.calendar />} Agendar vídeo
                 </button>
               </form>
               {videos.length === 0 && (
-                <div className="mt-12"><Link href="/videos/postar" className="btn" style={{ width: '100%', justifyContent: 'center' }}><I.upload /> Upload your first video</Link></div>
+                <div className="mt-12"><Link href="/videos/postar" className="btn" style={{ width: '100%', justifyContent: 'center' }}><I.upload /> Envie seu primeiro vídeo</Link></div>
               )}
             </section>
 
             <section className="sys-card mt-16">
-              <header className="sys-card-head"><h2><I.list /> All schedules</h2></header>
+              <header className="sys-card-head"><h2><I.list /> Todos os agendamentos</h2></header>
               <div className="schedule-list" style={{ marginBottom: 8 }}>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  <select className="input" style={{ flex: 1, minWidth: 160 }} value={historyChannel} onChange={event => setHistoryChannel(event.target.value)} aria-label="Filter by channel">
-                    <option value="">All channels</option>
+                  <select className="input" style={{ flex: 1, minWidth: 160 }} value={historyChannel} onChange={event => setHistoryChannel(event.target.value)} aria-label="Filtrar por canal">
+                    <option value="">Todos os canais</option>
                     {channels.map(channel => <option key={channel.id} value={channel.id}>{channel.name}</option>)}
                   </select>
                   <select className="input" style={{ width: 150 }} value={historyPeriod} onChange={event => setHistoryPeriod(event.target.value)} aria-label="Filtrar por período">
                     <option value="all">Todo o período</option>
-                    <option value="7">Last 7 days</option>
-                    <option value="30">Last 30 days</option>
-                    <option value="90">Last 90 days</option>
+                    <option value="7">Últimos 7 dias</option>
+                    <option value="30">Últimos 30 dias</option>
+                    <option value="90">Últimos 90 dias</option>
                   </select>
                 </div>
               </div>
-              {historyFiltered.length === 0 && <p className="dim">No schedules found for this filter.</p>}
+              {historyFiltered.length === 0 && <p className="dim">Nenhum agendamento encontrado para este filtro.</p>}
               <div className="schedule-list">
                 {historyFiltered.map(publication => (
                   <div className="schedule-item" key={publication.id}>

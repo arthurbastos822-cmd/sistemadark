@@ -10,12 +10,12 @@ import { PillSelect } from '@/components/IdeaForm'
 // =========================================================
 const FAV_KEY = 'tts-favorites-voicestudio'
 const LANGUAGE_LABELS = { English:'English', Portuguese:'Portuguese (BR)', 'Chinese (Mandarin)':'Mandarin', Japanese:'Japanese', Cantonese:'Cantonese', Korean:'Korean', Spanish:'Spanish', French:'French', Indonesian:'Indonesian', German:'German', Russian:'Russian', Italian:'Italian', Dutch:'Dutch', Vietnamese:'Vietnamese', Arabic:'Arabic', Turkish:'Turkish', Ukrainian:'Ukrainian', Thai:'Thai', Polish:'Polish', Romanian:'Romanian', Greek:'Greek', greek:'Greek', czech:'Czech', finnish:'Finnish', hindi:'Hindi' }
-const STATUS_LABEL = { draft:'Draft', generating:'Generating', done:'Ready', failed:'Failed' }
+const STATUS_LABEL = { draft:'Rascunho', generating:'Gerando', done:'Pronto', failed:'Falhou' }
 function classifyGender(raw) {
   const text = [raw?.gender, raw?.sex, ...(Array.isArray(raw?.description) ? raw.description : [raw?.description])].filter(Boolean).join(' ').toLowerCase()
   const female = /(?:^|[^\p{L}])(?:female|woman|women|girl|lady|feminine|feminina|feminino|mulher|menina)(?=$|[^\p{L}])/u.test(text)
   const male = /(?:^|[^\p{L}])(?:male|man|men|boy|masculine|masculino|masculina|homem|menino)(?=$|[^\p{L}])/u.test(text)
-  return female === male ? 'Unidentified' : female ? 'Female' : 'Male'
+  return female === male ? 'Não identificado' : female ? 'Feminino' : 'Masculino'
 }
 function normalizeVoice(raw) {
   const id = String(raw?.voice_id || '')
@@ -24,13 +24,13 @@ function normalizeVoice(raw) {
   if (!languageKeys.length && typeof raw?.labels?.language === 'string' && raw.labels.language) languageKeys.push(raw.labels.language)
   const formatLanguage = key => { try { return LANGUAGE_LABELS[key] || new Intl.DisplayNames(['pt-BR'], { type:'language' }).of(key) || key } catch { return LANGUAGE_LABELS[key] || key } }
   const descriptions = verified.map(v => [formatLanguage(v.language), v.locale, v.accent].filter(Boolean).join(' · '))
-  const language = descriptions.length ? `Verified language: ${[...new Set(descriptions)].join(' / ')}` : languageKeys.length ? `Catalog: ${formatLanguage(languageKeys[0])}${raw?.labels?.accent ? ` · ${raw.labels.accent}` : ''}` : 'Language not provided'
-  const languageSummary = languageKeys.length > 1 ? 'Multilingual' : languageKeys.length ? formatLanguage(languageKeys[0]) : 'Language not provided'
+  const language = descriptions.length ? `Idioma verificado: ${[...new Set(descriptions)].join(' / ')}` : languageKeys.length ? `Catálogo: ${formatLanguage(languageKeys[0])}${raw?.labels?.accent ? ` · ${raw.labels.accent}` : ''}` : 'Idioma não informado'
+  const languageSummary = languageKeys.length > 1 ? 'Multilíngue' : languageKeys.length ? formatLanguage(languageKeys[0]) : 'Idioma não informado'
   const primaryLanguage = typeof raw?.labels?.language === 'string' && raw.labels.language ? formatLanguage(raw.labels.language) : ''
-  const headerLanguage = [primaryLanguage, languageKeys.length > 1 ? 'Multilingual' : ''].filter(Boolean).join(' · ') || (languageKeys.length === 1 ? formatLanguage(languageKeys[0]) : 'Language not provided')
+  const headerLanguage = [primaryLanguage, languageKeys.length > 1 ? 'Multilíngue' : ''].filter(Boolean).join(' · ') || (languageKeys.length === 1 ? formatLanguage(languageKeys[0]) : 'Idioma não informado')
   const description = String(raw?.description || '')
   const genderValue = String(raw?.labels?.gender || '').toLowerCase()
-  const gender = genderValue === 'female' ? 'Female' : genderValue === 'male' ? 'Male' : classifyGender(raw)
+  const gender = genderValue === 'female' ? 'Feminino' : genderValue === 'male' ? 'Masculino' : classifyGender(raw)
   const httpsUrl = value => { try { return new URL(value).protocol === 'https:' ? value : '' } catch { return '' } }
   const badges = [raw?.voice_verification?.is_verified === true && 'Verificada', (raw?.category === 'professional' || raw?.sharing?.category === 'professional') && 'Profissional'].filter(Boolean)
   return { raw, id, label: String(raw?.name || id), description, languageKeys, language, languageSummary, headerLanguage, gender, badges, image: httpsUrl(raw?.sharing?.image_url), custom: raw?.category === 'cloned' || raw?.category === 'generated', preview: httpsUrl(raw?.preview_url) }
@@ -51,18 +51,18 @@ function mmss(value) {
   const total = Math.round(value)
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
 }
-// Agrupa o histórico por dia (Today / Yesterday / dd mmm)
+// Agrupa o histórico por dia (Hoje / Ontem / dd mmm)
 function dayLabel(iso) {
   const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return 'No date'
+  if (Number.isNaN(date.getTime())) return 'Sem data'
   const now = new Date()
   const a = new Date(date.getFullYear(), date.getMonth(), date.getDate())
   const b = new Date(now.getFullYear(), now.getMonth(), now.getDate())
   const diff = Math.round((b - a) / 86400000)
-  if (diff === 0) return 'Today'
-  if (diff === 1) return 'Yesterday'
-  if (diff > 1 && diff < 7) return `${diff} days ago`
-  return date.toLocaleDateString('en-US', {
+  if (diff === 0) return 'Hoje'
+  if (diff === 1) return 'Ontem'
+  if (diff > 1 && diff < 7) return `há ${diff} dias`
+  return date.toLocaleDateString('pt-BR', {
     day: '2-digit',
     month: 'short',
     ...(date.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }),
@@ -203,10 +203,10 @@ export default function TextToSpeech() {
     const query = voiceQuery.trim().toLowerCase()
     const matchesQuery = !query || `${v.label} ${v.id} ${v.description}`.toLowerCase().includes(query)
     const matchesLanguage = lang === 'all' || v.languageKeys.includes(lang)
-    const matchesMain = activeVoiceFilter === 'todos' || (activeVoiceFilter === 'favoritas' && favorites.includes(v.id)) || (activeVoiceFilter === 'minhas' && v.custom) || (activeVoiceFilter === 'feminino' && v.gender === 'Female') || (activeVoiceFilter === 'masculino' && v.gender === 'Male') || (activeVoiceFilter === 'nao-identificado' && v.gender === 'Não informado')
+    const matchesMain = activeVoiceFilter === 'todos' || (activeVoiceFilter === 'favoritas' && favorites.includes(v.id)) || (activeVoiceFilter === 'minhas' && v.custom) || (activeVoiceFilter === 'feminino' && v.gender === 'Feminino') || (activeVoiceFilter === 'masculino' && v.gender === 'Masculino') || (activeVoiceFilter === 'nao-identificado' && v.gender === 'Não identificado')
     return matchesQuery && matchesLanguage && matchesMain
   }), [normalizedVoices, voiceQuery, lang, activeVoiceFilter, favorites])
-  const genderFilterAvailable = normalizedVoices.some(v => v.gender === 'Female' || v.gender === 'Male')
+  const genderFilterAvailable = normalizedVoices.some(v => v.gender === 'Feminino' || v.gender === 'Masculino')
   const setMainFilter = (value) => setActiveVoiceFilter(value)
   useEffect(() => saveFavs(favorites), [favorites])
   const toggleFav = (id) => setFavorites(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])
@@ -302,296 +302,262 @@ export default function TextToSpeech() {
   const xCircle2Icon = <I.xCircle style={{width:14,height:14}} aria-hidden="true" />
   // Clean minimal icons list — avoid clutter
 
-  const filterList = [{ label:'All', value:'todos' }, { label:'Favorites', value:'favoritas' }, { label:'Male', value:'masculino' }, { label:'Female', value:'feminino' }, { label:'My voices', value:'minhas' }]
+  const filterList = [{ label:'Todas', value:'todos' }, { label:'Favoritas', value:'favoritas' }, { label:'Masculinas', value:'masculino' }, { label:'Femininas', value:'feminino' }, { label:'Minhas vozes', value:'minhas' }]
   return (
     <Shell notify={notify}>
       <ToastHost toasts={toasts} />
 
-      <div className="tts-page-head">
-        <span className="tts-head-icon"><I.wave style={{width:18,height:18}} /></span>
-        <div>
-          <h1>Text to Speech</h1>
-          <p className="sub">Transform text into audio with high-quality voices.</p>
-        </div>
-      </div>
+      <div className="ws-page tts-page">
+        <header className="ws-head">
+          <div className="ws-head-main">
+            <span className="ws-kicker"><I.wave style={{width:13,height:13}} aria-hidden="true" /> Produção · Narração</span>
+            <h1 className="ws-title">Texto em fala</h1>
+            <p className="ws-sub">Transforme texto em áudio com vozes de alta qualidade.</p>
+          </div>
+          <div className="ws-actions">
+            <span className="tts-head-meta"><b>{normalizedVoices.length}</b> vozes</span>
+            <span className="tts-head-meta"><b>{narrations.length}</b> gerados</span>
+          </div>
+        </header>
 
-      <div className="tts-mobile-tabs" ref={mobileTabNavRef} role="tablist" aria-label="Panels" onKeyDown={handleMobileTabNavKey}>
-              {[{id:'library',label:'Library'},{id:'editor',label:'Editor'},{id:'settings',label:'Settings'}].map(t=>(
-                <button key={t.id} id={`tts-tab-${t.id}`} role="tab" aria-selected={mobileTab===t.id} aria-controls={`tts-panel-${t.id}`} tabIndex={mobileTab===t.id ? 0 : -1} className={`pill ${mobileTab===t.id?'on':''}`} onClick={()=>setMobileTab(t.id)}>{t.label}</button>
+        <div className="tts-mobile-tabs" ref={mobileTabNavRef} role="tablist" aria-label="Painéis" onKeyDown={handleMobileTabNavKey}>
+          {[{id:'library',label:'Biblioteca'},{id:'editor',label:'Editor'},{id:'settings',label:'Configurações'}].map(t=>(
+            <button key={t.id} id={`tts-tab-${t.id}`} role="tab" aria-selected={mobileTab===t.id} aria-controls={`tts-panel-${t.id}`} tabIndex={mobileTab===t.id ? 0 : -1} className={`pill ${mobileTab===t.id?'on':''}`} onClick={()=>setMobileTab(t.id)}>{t.label}</button>
+          ))}
+        </div>
+
+        <div className="ws-body is-three tts-grid">
+          {/* Left: voice library */}
+          <aside id="tts-panel-library" role="tabpanel" aria-labelledby="tts-tab-library" className={`ws-surface tts-panel tts-library ${mobileTab==='library'?'tts-mobile-active':''}`}>
+            <div className="tts-library-heading">
+              <div className="tts-library-heading-text">
+                <h2 className="ws-section-title">Vozes</h2>
+                <span>Escolha quem narra</span>
+              </div>
+              <span className="tts-voice-count">{filteredVoices.length}</span>
+            </div>
+
+            <div className="tts-search">
+              <I.search style={{width:14,height:14}} aria-hidden="true" />
+              <input value={voiceQuery} onChange={e=>setVoiceQuery(e.target.value)} placeholder="Buscar vozes" aria-label="Buscar vozes" />
+            </div>
+
+            <div className="tts-filters" role="tablist" aria-label="Filtros de voz">
+              {filterList.map(f=>(
+                <button key={f.value} role="tab" aria-selected={activeVoiceFilter===f.value} tabIndex={activeVoiceFilter===f.value ? 0 : -1} className={`pill ${activeVoiceFilter===f.value?'on':''}`} disabled={['feminino','masculino'].includes(f.value) && !genderFilterAvailable} onClick={()=>setMainFilter(f.value)}>{f.label}</button>
               ))}
             </div>
 
-      <div className="tts-grid">
-        {/* Left: Voice library */}
-        <aside id="tts-panel-library" role="tabpanel" aria-labelledby="tts-tab-library" className={`tts-panel tts-library ${mobileTab==='library'?'tts-mobile-active':''}`}>
-          <div className="tts-library-heading">
-            <span className="tts-library-icon" aria-hidden="true"><I.wave style={{width:18,height:18}} /></span>
-            <span className="tts-library-heading-text"><b className="tts-panel-title">Voices</b><span>Choose who narrates</span></span>
-            <span className="tts-voice-count">{filteredVoices.length}</span>
-          </div>
-          <div className="tts-search">
-            <I.search style={{width:14,height:14}} />
-            <input value={voiceQuery} onChange={e=>setVoiceQuery(e.target.value)} placeholder="Search voices" aria-label="Search voices" />
-          </div>
-          <div className="tts-filters" role="tablist" aria-label="Voice filters">
-            {filterList.map(f=>(
-              <button key={f.value} role="tab" aria-selected={activeVoiceFilter===f.value} tabIndex={activeVoiceFilter===f.value ? 0 : -1} className={`pill ${activeVoiceFilter===f.value?'on':''}`} disabled={['feminino','masculino'].includes(f.value) && !genderFilterAvailable} onClick={()=>setMainFilter(f.value)}>{f.label}</button>
-            ))}
-          </div>
-          <audio ref={audioRef} preload="none" onPlay={()=>{ if (previewId.current) setPreview(p => p.id === previewId.current ? { ...p, playing:true, loading:false } : p) }} onPause={()=>setPreview(p => p.id === previewId.current ? { ...p, playing:false } : p)} onEnded={()=>setPreview(p => p.id === previewId.current ? { ...p, playing:false } : p)} onError={()=>setPreview(p => p.id === previewId.current ? { ...p, playing:false, loading:false, error:'Unable to play the preview.' } : p)} />
-          <PillSelect headerLabel="Language" items={[{v:'all',l:'All languages'}, ...languageOptions.map(key=>({v:key,l:LANGUAGE_LABELS[key] || key}))]} selectedLabel={lang} onChange={setLang} ariaLabel="Language"/>
-          <div className="tts-voice-list" aria-live="polite">
-            {catalog.loading ? <div className="tts-empty" role="status"><strong>Loading voices…</strong><span>Starting the local VoiceStudio if needed.</span></div> : !catalog.configured && <div className="tts-empty" role="alert"><strong>Voice library unavailable</strong><span>{catalog.error || 'VoiceStudio starts automatically — if the issue persists, check the app installation.'}</span></div>}
-            { filteredVoices.map(v=>{
-              const { id, label, description } = v
-              const initials = label.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase()
-              const isFavorite = favorites.includes(id)
-              const isOn = savedVoice === id
-              const pv = preview.id === id ? preview : null
-              return (
-                <div key={id} className={'vrow' + (isOn ? ' on' : '')}>
-                  <button type="button" className="vmain" onClick={()=>{ setSelectedVoice(id); setVoice(id) }} aria-pressed={isOn} title={label}>
-                    <span className="vavatar" aria-hidden="true">
-                      {v.image && !failedImages.includes(id) ? <img src={v.image} alt="" onError={()=>setFailedImages(prev=>[...prev,id])} /> : initials}
-                      {isOn && <span className="vcheck">✓</span>}
-                    </span>
-                    <span className="vtext">
-                      <b>{label}</b>
-                    </span>
-                  </button>
-                  <button type="button" className={'vplay' + (pv && pv.playing ? ' is-playing' : '')} onClick={()=>togglePreview(v)} aria-label={`${pv && pv.playing ? 'Pause' : 'Play'} preview of ${label}`} title="Play preview">
-                    {pv && pv.loading ? <span className="vspin" aria-hidden="true" /> : pv && pv.playing ? pauseIcon : playIcon}
-                  </button>
-                  <button type="button" className={'vfav' + (isFavorite ? ' on' : '')} onClick={()=>toggleFav(id)} aria-pressed={isFavorite} aria-label={`${isFavorite ? 'Remover' : 'Adicionar'} ${label} ${isFavorite ? 'dos' : 'aos'} favoritos`}>
-                    {heartIcon}
-                  </button>
-                  <button type="button" className="vmore" aria-expanded={expandedVoice===id} aria-label={`${expandedVoice===id ? 'Ocultar' : 'Mostrar'} detalhes de ${label}`} onClick={()=>setExpandedVoice(expandedVoice===id ? null : id)}>
-                    <I.chevronDown style={{width:13,height:13}} />
-                  </button>
-                  {pv && pv.error && <small className="verror" role="alert">{pv.error}</small>}
-                  <div className={'vdetails' + (expandedVoice===id ? ' open' : '')} aria-hidden={expandedVoice!==id}>
-                    <div>
+            <audio ref={audioRef} preload="none" onPlay={()=>{ if (previewId.current) setPreview(p => p.id === previewId.current ? { ...p, playing:true, loading:false } : p) }} onPause={()=>setPreview(p => p.id === previewId.current ? { ...p, playing:false } : p)} onEnded={()=>setPreview(p => p.id === previewId.current ? { ...p, playing:false } : p)} onError={()=>setPreview(p => p.id === previewId.current ? { ...p, playing:false, loading:false, error:'Não foi possível reproduzir a prévia.' } : p)} />
+
+            <PillSelect headerLabel="Idioma" items={[{v:'all',l:'Todos os idiomas'}, ...languageOptions.map(key=>({v:key,l:LANGUAGE_LABELS[key] || key}))]} selectedLabel={lang} onChange={setLang} ariaLabel="Idioma"/>
+
+            <div className="tts-voice-list" aria-live="polite">
+              {catalog.loading ? <div className="ws-empty"><strong>Carregando vozes…</strong><p>Iniciando o VoiceStudio local, se necessário.</p></div> : !catalog.configured && <div className="ws-empty"><strong>Biblioteca de vozes indisponível</strong><p>{catalog.error || 'O VoiceStudio inicia automaticamente — se o problema continuar, verifique a instalação do aplicativo.'}</p></div>}
+              {filteredVoices.map(v=>{
+                const { id, label } = v
+                const initials = label.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase()
+                const isFavorite = favorites.includes(id)
+                const isOn = savedVoice === id
+                const pv = preview.id === id ? preview : null
+                return (
+                  <div key={id} className={'vrow' + (isOn ? ' on' : '')}>
+                    <button type="button" className="vmain" onClick={()=>{ setSelectedVoice(id); setVoice(id) }} aria-pressed={isOn} title={label}>
+                      <span className="vavatar" aria-hidden="true">
+                        {v.image && !failedImages.includes(id) ? <img src={v.image} alt="" onError={()=>setFailedImages(prev=>[...prev,id])} /> : initials}
+                        {isOn && <span className="vcheck">✓</span>}
+                      </span>
+                      <span className="vtext"><b>{label}</b></span>
+                    </button>
+                    <button type="button" className={'vplay' + (pv && pv.playing ? ' is-playing' : '')} onClick={()=>togglePreview(v)} aria-label={`${pv && pv.playing ? 'Pause' : 'Play'} preview of ${label}`} title="Play preview">
+                      {pv && pv.loading ? <span className="vspin" aria-hidden="true" /> : pv && pv.playing ? pauseIcon : playIcon}
+                    </button>
+                    <button type="button" className={'vfav' + (isFavorite ? ' on' : '')} onClick={()=>toggleFav(id)} aria-pressed={isFavorite} aria-label={`${isFavorite ? 'Remover' : 'Adicionar'} ${label} ${isFavorite ? 'dos' : 'aos'} favoritos`}>
+                      {heartIcon}
+                    </button>
+                    <button type="button" className="vmore" aria-expanded={expandedVoice===id} aria-label={`${expandedVoice===id ? 'Ocultar' : 'Mostrar'} detalhes de ${label}`} onClick={()=>setExpandedVoice(expandedVoice===id ? null : id)}>
+                      <I.chevronDown style={{width:13,height:13}} />
+                    </button>
+                    {pv && pv.error && <small className="verror" role="alert">{pv.error}</small>}
+                    <div className={'vdetails' + (expandedVoice===id ? ' open' : '')} aria-hidden={expandedVoice!==id}>
                       <p>{label}</p>
                     </div>
                   </div>
-                </div>
-              )
-            }) }
-            { catalog.configured && filteredVoices.length === 0 && <div className="tts-empty"><strong>No voices found</strong><span>Try removing filters or adjusting your search.</span></div> }
-            <style jsx>{`
-                          .tts-voice-list { gap: 0; padding: 2px 0; }
-                          .vrow { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0; padding: 6px 8px; border-radius: 8px; border: 0; transition: background .12s ease; }
-                          .vrow:last-child { border-bottom: 0; }
-                          .vrow:hover { background: rgba(255,255,255,.02); }
-                          .vrow.on { background: rgba(255,255,255,.04); }
-                          .vmain { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-                          .vavatar { position: relative; display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: #26262a; color: #d4d4d8; font-size: 12px; font-weight: 600; letter-spacing: .02em; font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif; }
-                          .vavatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
-                          .vcheck { position: absolute; right: -2px; bottom: -1px; display: grid; place-items: center; width: 12px; height: 12px; border: 2px solid #0f0f11; border-radius: 50%; background: #e4e4e7; color: #18181b; font-size: 7px; }
-                          .vtext { display: flex; flex-direction: column; gap: 0px; min-width: 0; }
-                          .vtext b { color: #f4f4f5; font-size: 12px; font-weight: 600; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-                          .vtext span { color: #78788c; font-size: 10px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-                          .vplay, .vfav, .vmore { flex: none; display: grid; place-items: center; border: 0; background: transparent; color: #78788c; cursor: pointer; border-radius: 6px; transition: color .12s ease, background .12s ease; }
-                          .vplay { width: 24px; height: 24px; margin-right: 1px; }
-                          .vplay svg { width: 10px; height: 10px; }
-                          .vplay:hover { color: #fff; background: rgba(255,255,255,.06); }
-                          .vplay.is-playing { color: #f4f4f5; }
-                          .vfav { width: 22px; height: 24px; }
-                          .vfav:hover { color: #fff; background: rgba(255,255,255,.06); }
-                          .vfav svg { width: 12px; height: 12px; }
-                          .vmore { width: 18px; height: 24px; }
-                          .vmore:hover { color: #fff; }
-                          .vrow button:focus-visible { outline: 2px solid #3b82f6; outline-offset: 0px; }
-                          .vspin { width: 10px; height: 10px; border: 2px solid rgba(255,255,255,.22); border-top-color: #e4e4e7; border-radius: 50%; animation: vspin .7s linear infinite; }
-                          @keyframes vspin { to { transform: rotate(360deg); } }
-                          @media (prefers-reduced-motion: reduce) { .vrow, .vplay, .vfav, .vmore, .vdetails, .vmore svg { transition: none; } .vspin { animation-duration: 2s; } }
-            `}</style>
-          </div>
-        </aside>
+                )
+              })}
+              {catalog.configured && filteredVoices.length === 0 && <div className="ws-empty"><strong>No voices found</strong><p>Try removing filters or adjusting your search.</p></div>}
+            </div>
+          </aside>
 
-        {/* Center: Editor */}
-        <section id="tts-panel-editor" role="tabpanel" aria-labelledby="tts-tab-editor" className={`tts-panel tts-editor-panel ${mobileTab==='editor'?'tts-mobile-active':''}`}>
-          <div className="tts-editor-bar">
-            <div className="tts-selected-voice">
-              <span className="tts-selected-avatar">
+          {/* Center: the editor — the one surface that matters */}
+          <section id="tts-panel-editor" role="tabpanel" aria-labelledby="tts-tab-editor" className={`ws-surface tts-panel tts-editor-panel ${mobileTab==='editor'?'tts-mobile-active':''}`}>
+            <div className="tts-editor-bar">
+              <div className="tts-selected-voice">
                 <span className="tts-avatar" aria-hidden="true">{selectedInitials || <I.wave style={{width:14,height:14}} />}</span>
-              </span>
-              <div>
-                <b>{selectedVoiceLabel || 'No voice selected'}</b>
-                <span>{savedVoice ? `${selectedVoiceInfo?.gender || 'Unidentified'} · ${selectedVoiceInfo?.headerLanguage || 'Language not provided'}` : 'Select a voice from the library to continue'}</span>
-              </div>
-            </div>
-            <div className="tts-editor-actions">
-              <input id="tts-txt-input" type="file" accept=".txt" style={{position:'absolute',left:'-9999px',width:1,height:1,opacity:0}} onChange={async e => { const f=e.target.files?.[0]; if(!f) return; const txt=await f.text(); setTexto(txt); e.target.value=''; notify('TXT imported', f.name) }}/>
-              <label htmlFor="tts-txt-input" className="btn" style={{cursor:'pointer'}}><I.upload style={{width:15,height:15}} /> Import TXT</label>
-              <button className="btn" disabled title="DOCX support will be available in a future version."><I.upload style={{width:15,height:15}} /> Import DOCX</button>
-            </div>
-          </div>
-          <textarea className="input tts-textarea" rows="12" value={texto} onChange={e=>setTexto(e.target.value)} placeholder="Type or paste the voiceover text here..." aria-label="Voiceover text" />
-          <div className="tts-counters">
-            <span>{charCount} caracteres · {wordCount} palavras</span>
-          </div>
-          <label className="tts-field-label" htmlFor="tts-project-name">Project name</label>
-          <input id="tts-project-name" className="input tts-audio-name" value={nomeAudio} onChange={e=>setNomeAudio(e.target.value)} placeholder="Audio name" />
-          <div className="tts-editor-selects">
-            <div><span className="tts-field-label">Channel</span><PillSelect headerLabel="Channel" items={[{v:'',l:'No channel'},...channels.map(c=>({v:c.id,l:c.name}))]} selectedLabel={channelId} onChange={setChannelId} ariaLabel="Link to channel"/></div>
-            <div><span className="tts-field-label">Idea</span><PillSelect headerLabel="Idea" items={[{v:'',l:'No idea'},...ideas.map(i=>({v:i.id,l:i.title}))]} selectedLabel={ideaId} onChange={setIdeaId} ariaLabel="Link to idea"/></div>
-          </div>
-          <div className="tts-editor-submit">
-          <button type="button" className="btn btn-primary tts-generate" disabled={!canGenerate} onClick={async ()=>{
-            if (!window.confirm('Generating audio uses the local VoiceStudio (it starts automatically if closed). Continue?')) return
-            const r = await fetch('/api/narrations', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ title:nomeAudio, text:texto, voice:savedVoice, model, speed, volume, channelId:channelId||null, ideaId:ideaId||null, generate:true }) }).catch(()=>null)
-            if(r && r.ok){ const saved=await r.json(); setNarrations(x=>[saved,...x]); notify('Audio generated','Voiceover saved with audio.','success') } else { const d = r ? await r.json().catch(()=>({})) : {}; notify('Error', d.error || 'Unable to generate audio.', 'warn') }
-          }}><I.wave style={{width:16,height:16}} /> Generate audio</button>
-          <button type="button" className="btn" disabled={saving || !nomeAudio.trim() || !texto.trim()} onClick={async ()=>{
-            setSaving(true)
-            const r = await fetch('/api/narrations', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ title:nomeAudio, text:texto, voice:savedVoice, model, speed, channelId:channelId||null, ideaId:ideaId||null }) }).catch(()=>null)
-            if(r && r.ok){ const saved=await r.json(); setNarrations(x=>[saved,...x]); notify('Project saved', saved.title) } else { const d = r ? await r.json().catch(()=>({})) : {}; notify('Error', d.error || 'Unable to save.', 'warn') }
-            setSaving(false)
-          }}><I.save style={{width:16,height:16}} /> Save project</button>
-          </div>
-          <style jsx>{`
-            .tts-textarea { min-height: 240px; padding: 16px; border-radius: 12px; line-height: 1.7; }
-            .tts-textarea:focus-visible, .tts-audio-name:focus-visible { border-color: #a1a1aa; outline: 2px solid #71717a; outline-offset: 2px; }
-            .tts-counters { justify-content: flex-start; padding: 8px 2px 18px; }
-            .tts-field-label { display: block; margin-bottom: 8px; color: #8a8a93; font-size: 11px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; }
-            .tts-audio-name { width: 100%; margin: 0 0 18px; padding: 11px 12px; border-radius: 10px; }
-            .tts-editor-selects, .tts-editor-submit { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-            .tts-editor-submit { border-top: 1px solid rgba(255,255,255,.06); margin-top: 20px; padding-top: 20px; }
-            .tts-editor-submit .btn { min-height: 44px; justify-content: center; }
-            .tts-editor-submit .tts-generate { width: 100% !important; }
-            @media (max-width: 640px) { .tts-editor-selects, .tts-editor-submit { grid-template-columns: 1fr; } }
-          `}</style>
-        </section>
-
-        {/* Right: Settings / Results */}
-        <aside id="tts-panel-settings" role="tabpanel" aria-labelledby="tts-tab-settings" className={`tts-panel tts-settings ${mobileTab==='settings'?'tts-mobile-active':''}`}>
-          <div className="tts-settings-tabs" role="tablist" aria-label="Settings panel">
-                      <button id="tts-tab-config" role="tab" aria-selected={tab==='config'} aria-controls="tts-panel-config" tabIndex={tab==='config' ? 0 : -1} className={`pill ${tab==='config'?'on':''}`} onClick={()=>setTab('config')}>Settings</button>
-                      <button id="tts-tab-results" role="tab" aria-selected={tab==='results'} aria-controls="tts-panel-results" tabIndex={tab==='results' ? 0 : -1} className={`pill ${tab==='results'?'on':''}`} onClick={()=>setTab('results')}>History</button>
-                    </div>
-          <audio ref={histAudioRef} preload="none"
-            onPlay={()=>setHistAudio(p=>({ ...p, playing:true }))}
-            onPause={()=>setHistAudio(p=>({ ...p, playing:false }))}
-            onEnded={()=>setHistAudio(p=>({ ...p, playing:false, current:0 }))}
-            onTimeUpdate={e=>setHistAudio(p=>({ ...p, current:e.currentTarget.currentTime }))}
-            onLoadedMetadata={e=>setHistAudio(p=>({ ...p, duration:e.currentTarget.duration || 0 }))} />
-          {tab==='config' ? (
-                      <div id="tts-panel-config" role="tabpanel" aria-labelledby="tts-tab-config" className="tts-settings-scroll">
-              <p className="tts-settings-note"><strong>Options not applied to generation</strong><br />Speed, volume and captions do not affect generated audio yet.</p>
-              <div className="tts-field">
-                <label htmlFor="tts-speed">Speed <small>· not applied to generation</small></label>
-                <input id="tts-speed" type="range" min="0.5" max="2" step="0.05" value={speed} onChange={e=>setSpeed(parseFloat(e.target.value))} />
-                <span className="tts-field-value">{speed.toFixed(2)}x</span>
-              </div>
-              <div className="tts-field">
-                <label htmlFor="tts-volume">Volume <small>· not applied to generation</small></label>
-                <input id="tts-volume" type="range" min="0" max="100" value={volume} onChange={e=>setVolume(parseInt(e.target.value))} />
-                <span className="tts-field-value">{volume}%</span>
-              </div>
-              <div className="tts-field">
-                <label htmlFor="tts-caption">Caption format <small>· not generated currently</small></label>
-                <select id="tts-caption" className="input" value={captionFormat} onChange={e=>setCaptionFormat(e.target.value)}>
-                  <option>SRT</option><option>VTT</option><option>ASS</option>
-                </select>
-              </div>
-              <div className="tts-field">
-                <label htmlFor="tts-segment">Segment duration (s)</label>
-                <input id="tts-segment" type="number" min="1" max="30" value={segmentDuration} onChange={e=>setSegmentDuration(parseInt(e.target.value) || 1)} className="input" />
-              </div>
-              <div className="tts-field">
-                <label htmlFor="tts-words">Palavras por legenda</label>
-                <input id="tts-words" type="number" min="1" max="30" value={wordsPerCaption} onChange={e=>setWordsPerCaption(parseInt(e.target.value) || 1)} className="input" />
-              </div>
-            </div>
-          ) : (
-                      <div id="tts-panel-results" role="tabpanel" aria-labelledby="tts-tab-results" className="tts-results">
-              {historyStatus === 'loading' ? <div className="tts-empty" role="status"><strong>Loading history…</strong></div> : historyStatus === 'error' ? <div className="tts-empty" role="alert"><strong>Unable to load history.</strong><span>Try again later.</span></div> : narrations.length === 0 ? <div className="tts-empty"><strong>No results yet</strong><span>Generated audio will appear here.</span></div> : (
-                <div className="hg">
-                  {groupedHistory.map(([label, items]) => (
-                    <section key={label} className="hgroup">
-                      <h3 className="hday">{label}</h3>
-                      <ul className="hlist">
-                        {items.map(n => {
-                          const isCur = histAudio.id === n.id
-                          const isPlaying = isCur && histAudio.playing
-                          const dur = isCur && histAudio.duration ? histAudio.duration : 0
-                          return (
-                            <li key={n.id} className={'hitem' + (isCur ? ' on' : '')}>
-                              <button type="button" className="hplay" disabled={!n.audioPath} onClick={()=>playHistory(n)} aria-label={`${isPlaying ? 'Pause' : 'Play'} ${n.title}`} title={n.audioPath ? (isPlaying ? 'Pause' : 'Play') : 'No audio generated'}>
-                                {!n.audioPath ? <span className="hnone">—</span> : isPlaying ? pauseIcon : playIcon}
-                              </button>
-                              <div className="hbody">
-                                <div className="htop">
-                                  <b title={n.title}>{n.title}</b>
-                                  <span className="hstatus" data-s={n.status}>{STATUS_LABEL[n.status] || n.status}</span>
-                                </div>
-                                <div className="hmeta">{voiceLabelFor(n.voice)}<span>·</span>{n.model}</div>
-                                {n.audioPath ? (
-                                  <div className="hprog">
-                                    <span className="htime">{mmss(isCur ? histAudio.current : 0)}</span>
-                                    <input type="range" min="0" max={dur || 100} step="0.1" value={isCur ? Math.min(histAudio.current, dur || 0) : 0} disabled={!isCur} onChange={e=>{ if (histAudioRef.current && isCur) histAudioRef.current.currentTime = Number(e.target.value) }} aria-label={`Progress for ${n.title}`} />
-                                    <span className="htime">{dur ? mmss(dur) : '—'}</span>
-                                  </div>
-                                ) : <div className="hmeta dim">No audio generated</div>}
-                              </div>
-                              <div className="hacts">
-                                {n.audioPath && <a className="hbtn" href={n.audioPath} download={`${String(n.title || 'audio').replace(/[^\w\-]+/g, '-')}.mp3`} aria-label={`Download ${n.title}`} title="Download">{downloadIcon}</a>}
-                                <button type="button" className="hbtn danger" disabled={deleting === n.id} onClick={()=>removeNarration(n)} aria-label={`Delete ${n.title}`} title="Delete">{deleting === n.id ? <span className="vspin" aria-hidden="true" /> : trashIcon}</button>
-                              </div>
-                            </li>
-                          )
-                        })}
-                      </ul>
-                    </section>
-                  ))}
+                <div className="tts-selected-text">
+                  <b>{selectedVoiceLabel || 'Nenhuma voz selecionada'}</b>
+                  <span>{savedVoice ? `${selectedVoiceInfo?.gender || 'Não identificado'} · ${selectedVoiceInfo?.headerLanguage || 'Idioma não informado'}` : 'Selecione uma voz na biblioteca para continuar'}</span>
                 </div>
-              )}
-              <style jsx>{`
-                .hg { display: flex; flex-direction: column; gap: 14px; padding-bottom: 4px; }
-                .hgroup { display: flex; flex-direction: column; gap: 4px; }
-                .hday { position: sticky; top: 0; z-index: 1; margin: 0; padding: 4px 2px; color: #71717a; font-size: 10px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
-                .hlist { display: flex; flex-direction: column; gap: 3px; margin: 0; padding: 0; list-style: none; }
-                .hitem { display: flex; align-items: flex-start; gap: 8px; padding: 8px 6px; border-radius: 10px; transition: background .15s ease; }
-                .hitem:hover { background: rgba(255,255,255,.035); }
-                .hitem.on { background: rgba(255,255,255,.06); }
-                .hplay { flex: none; display: grid; place-items: center; width: 30px; height: 30px; margin-top: 1px; border: 0; border-radius: 50%; background: rgba(255,255,255,.07); color: #e4e4e7; cursor: pointer; transition: background .15s ease, color .15s ease; }
-                .hplay svg { width: 12px; height: 12px; }
-                .hplay:hover:not(:disabled) { background: rgba(255,255,255,.14); color: #fff; }
-                .hplay:disabled { opacity: .4; cursor: not-allowed; }
-                .hnone { font-size: 10px; color: #71717a; }
-                .hitem.on .hplay { background: #e4e4e7; color: #18181b; }
-                .hbody { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-                .htop { display: flex; align-items: center; gap: 6px; min-width: 0; }
-                .htop b { flex: 1; min-width: 0; color: #f4f4f5; font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-                .hstatus { flex: none; padding: 1px 6px; border-radius: 99px; background: rgba(255,255,255,.07); color: #c0c0d0; font-size: 10px; font-weight: 600; letter-spacing: .03em; }
-                .hstatus[data-s='done'] { background: rgba(74,222,128,.12); color: #86efac; }
-                .hstatus[data-s='failed'] { background: rgba(248,113,113,.12); color: #fca5a5; }
-                .hstatus[data-s='generating'] { background: rgba(250,204,21,.12); color: #fde68a; }
-                .hmeta { display: flex; align-items: center; gap: 5px; color: #78788c; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-                              .hmeta.dim { color: #58586a; font-style: italic; }
-                .hprog { display: flex; align-items: center; gap: 7px; margin-top: 2px; }
-                .htime { flex: none; color: #71717a; font-size: 9.5px; font-variant-numeric: tabular-nums; }
-                .hprog input[type='range'] { flex: 1; min-width: 0; height: 3px; -webkit-appearance: none; appearance: none; border-radius: 99px; background: #2c2c30; outline: 0; cursor: pointer; }
-                .hprog input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; width: 9px; height: 9px; border: 0; border-radius: 50%; background: #e4e4e7; }
-                .hprog input[type='range']::-moz-range-thumb { width: 9px; height: 9px; border: 0; border-radius: 50%; background: #e4e4e7; }
-                .hprog input[type='range']:disabled { opacity: .45; cursor: default; }
-                .hacts { flex: none; display: flex; align-items: center; gap: 2px; }
-                .hbtn { display: grid; place-items: center; width: 26px; height: 26px; border: 0; border-radius: 7px; background: transparent; color: #8a8a93; cursor: pointer; transition: color .15s ease, background .15s ease; }
-                .hbtn svg { width: 14px; height: 14px; }
-                .hbtn:hover { color: #f4f4f5; background: rgba(255,255,255,.08); }
-                .hbtn.danger:hover { color: #fca5a5; background: rgba(248,113,113,.12); }
-                .hbtn:disabled { opacity: .5; cursor: default; }
-                .hplay:focus-visible, .hbtn:focus-visible, .hprog input:focus-visible { outline: 2px solid #e4e4e7; outline-offset: 1px; }
-                @media (prefers-reduced-motion: reduce) { .hitem, .hplay, .hbtn { transition: none; } }
-              `}</style>
+              </div>
+              <div className="tts-editor-actions">
+                <input id="tts-txt-input" type="file" accept=".txt" style={{position:'absolute',left:'-9999px',width:1,height:1,opacity:0}} onChange={async e => { const f=e.target.files?.[0]; if(!f) return; const txt=await f.text(); setTexto(txt); e.target.value=''; notify('TXT importado', f.name) }}/>
+                <label htmlFor="tts-txt-input" className="btn btn-sm" style={{cursor:'pointer'}}><I.upload style={{width:15,height:15}} /> Importar TXT</label>
+                <button className="btn btn-sm" disabled title="O suporte a DOCX estará disponível em uma versão futura."><I.upload style={{width:15,height:15}} /> Importar DOCX</button>
+              </div>
             </div>
-          )}
-          <div className="tts-field tts-active-model">
-            <label>VoiceStudio model · applied to generation</label>
-            <PillSelect headerLabel="Modelo" items={[{v:'tts-1',l:'tts-1'}]} selectedLabel={model} onChange={setModel} ariaLabel="Modelo VoiceStudio"/>
-          </div>
-        </aside>
+
+            <div className="tts-document">
+              <textarea className="input tts-textarea" rows="12" value={texto} onChange={e=>setTexto(e.target.value)} placeholder="Digite ou cole o texto da narração aqui..." aria-label="Texto da narração" />
+              <div className="tts-counters">
+                <span>{charCount.toLocaleString('pt-BR')} caracteres</span>
+                <span className="tts-counter-sep" aria-hidden="true">·</span>
+                <span>{wordCount.toLocaleString('pt-BR')} palavras</span>
+              </div>
+            </div>
+
+            <div className="tts-editor-fields">
+              <div className="field">
+                <label className="tts-field-label" htmlFor="tts-project-name">Nome do projeto</label>
+                <input id="tts-project-name" className="input tts-audio-name" value={nomeAudio} onChange={e=>setNomeAudio(e.target.value)} placeholder="Nome do áudio" />
+              </div>
+              <div className="tts-editor-selects">
+                <div>
+                  <span className="tts-field-label">Canal</span>
+                  <PillSelect headerLabel="Canal" items={[{v:'',l:'Sem canal'},...channels.map(c=>({v:c.id,l:c.name}))]} selectedLabel={channelId} onChange={setChannelId} ariaLabel="Vincular ao canal"/>
+                </div>
+                <div>
+                  <span className="tts-field-label">Ideia</span>
+                  <PillSelect headerLabel="Ideia" items={[{v:'',l:'Sem ideia'},...ideas.map(i=>({v:i.id,l:i.title}))]} selectedLabel={ideaId} onChange={setIdeaId} ariaLabel="Vincular à ideia"/>
+                </div>
+              </div>
+            </div>
+
+            <div className="tts-editor-submit">
+              <button type="button" className="btn btn-primary tts-generate" disabled={!canGenerate} onClick={async ()=>{
+                if (!window.confirm('Gerar áudio usa o VoiceStudio local (ele inicia automaticamente se estiver fechado). Continuar?')) return
+                const r = await fetch('/api/narrations', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ title:nomeAudio, text:texto, voice:savedVoice, model, speed, volume, channelId:channelId||null, ideaId:ideaId||null, generate:true }) }).catch(()=>null)
+                if(r && r.ok){ const saved=await r.json(); setNarrations(x=>[saved,...x]); notify('Áudio gerado','Narração salva com áudio.','success') } else { const d = r ? await r.json().catch(()=>({})) : {}; notify('Erro', d.error || 'Não foi possível gerar o áudio.', 'warn') }
+              }}><I.wave style={{width:16,height:16}} /> Gerar áudio</button>
+              <button type="button" className="btn" disabled={saving || !nomeAudio.trim() || !texto.trim()} onClick={async ()=>{
+                setSaving(true)
+                const r = await fetch('/api/narrations', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ title:nomeAudio, text:texto, voice:savedVoice, model, speed, channelId:channelId||null, ideaId:ideaId||null }) }).catch(()=>null)
+                if(r && r.ok){ const saved=await r.json(); setNarrations(x=>[saved,...x]); notify('Projeto salvo', saved.title) } else { const d = r ? await r.json().catch(()=>({})) : {}; notify('Erro', d.error || 'Não foi possível salvar.', 'warn') }
+                setSaving(false)
+              }}><I.save style={{width:16,height:16}} /> Salvar projeto</button>
+            </div>
+          </section>
+
+          {/* Right: inspector */}
+          <aside id="tts-panel-settings" role="tabpanel" aria-labelledby="tts-tab-settings" className={`ws-surface tts-panel tts-settings ${mobileTab==='settings'?'tts-mobile-active':''}`}>
+            <div className="tts-settings-tabs" role="tablist" aria-label="Painel de configurações">
+              <button id="tts-tab-config" role="tab" aria-selected={tab==='config'} aria-controls="tts-panel-config" tabIndex={tab==='config' ? 0 : -1} className={`pill ${tab==='config'?'on':''}`} onClick={()=>setTab('config')}>Configurações</button>
+              <button id="tts-tab-results" role="tab" aria-selected={tab==='results'} aria-controls="tts-panel-results" tabIndex={tab==='results' ? 0 : -1} className={`pill ${tab==='results'?'on':''}`} onClick={()=>setTab('results')}>Histórico</button>
+            </div>
+
+            <audio ref={histAudioRef} preload="none"
+              onPlay={()=>setHistAudio(p=>({ ...p, playing:true }))}
+              onPause={()=>setHistAudio(p=>({ ...p, playing:false }))}
+              onEnded={()=>setHistAudio(p=>({ ...p, playing:false, current:0 }))}
+              onTimeUpdate={e=>setHistAudio(p=>({ ...p, current:e.currentTarget.currentTime }))}
+              onLoadedMetadata={e=>setHistAudio(p=>({ ...p, duration:e.currentTarget.duration || 0 }))} />
+
+            {tab==='config' ? (
+              <div id="tts-panel-config" role="tabpanel" aria-labelledby="tts-tab-config" className="tts-settings-scroll">
+                <p className="tts-settings-note"><strong>Não aplicado à geração</strong> Velocidade, volume e legendas ainda não alteram o áudio gerado.</p>
+
+                <div className="tts-field-group">
+                  <span className="tts-group-title">Saída de voz</span>
+                  <div className="tts-field">
+                    <div className="tts-field-head">
+                      <label htmlFor="tts-speed">Velocidade</label>
+                      <span className="tts-field-value">{speed.toFixed(2)}x</span>
+                    </div>
+                    <input id="tts-speed" type="range" min="0.5" max="2" step="0.05" value={speed} onChange={e=>setSpeed(parseFloat(e.target.value))} />
+                  </div>
+                  <div className="tts-field">
+                    <div className="tts-field-head">
+                      <label htmlFor="tts-volume">Volume</label>
+                      <span className="tts-field-value">{volume}%</span>
+                    </div>
+                    <input id="tts-volume" type="range" min="0" max="100" value={volume} onChange={e=>setVolume(parseInt(e.target.value))} />
+                  </div>
+                </div>
+
+                <div className="tts-field-group">
+                  <span className="tts-group-title">Legendas</span>
+                  <div className="tts-field">
+                    <label htmlFor="tts-caption">Formato</label>
+                    <select id="tts-caption" className="input" value={captionFormat} onChange={e=>setCaptionFormat(e.target.value)}>
+                      <option>SRT</option><option>VTT</option><option>ASS</option>
+                    </select>
+                  </div>
+                  <div className="tts-field-row">
+                    <div className="tts-field">
+                      <label htmlFor="tts-segment">Segmento (s)</label>
+                      <input id="tts-segment" type="number" min="1" max="30" value={segmentDuration} onChange={e=>setSegmentDuration(parseInt(e.target.value) || 1)} className="input" />
+                    </div>
+                    <div className="tts-field">
+                      <label htmlFor="tts-words">Palavras / legenda</label>
+                      <input id="tts-words" type="number" min="1" max="30" value={wordsPerCaption} onChange={e=>setWordsPerCaption(parseInt(e.target.value) || 1)} className="input" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div id="tts-panel-results" role="tabpanel" aria-labelledby="tts-tab-results" className="tts-results">
+                {historyStatus === 'loading' ? <div className="ws-empty"><strong>Carregando histórico…</strong></div> : historyStatus === 'error' ? <div className="ws-empty"><strong>Não foi possível carregar o histórico.</strong><p>Tente novamente mais tarde.</p></div> : narrations.length === 0 ? <div className="ws-empty"><strong>Nenhum resultado ainda</strong><p>Os áudios gerados aparecerão aqui.</p></div> : (
+                  <div className="hg">
+                    {groupedHistory.map(([label, items]) => (
+                      <section key={label} className="hgroup">
+                        <h3 className="hday">{label}</h3>
+                        <ul className="hlist">
+                          {items.map(n => {
+                            const isCur = histAudio.id === n.id
+                            const isPlaying = isCur && histAudio.playing
+                            const dur = isCur && histAudio.duration ? histAudio.duration : 0
+                            return (
+                              <li key={n.id} className={'hitem' + (isCur ? ' on' : '')}>
+                                <button type="button" className="hplay" disabled={!n.audioPath} onClick={()=>playHistory(n)} aria-label={`${isPlaying ? 'Pausar' : 'Reproduzir'} ${n.title}`} title={n.audioPath ? (isPlaying ? 'Pausar' : 'Reproduzir') : 'Nenhum áudio gerado'}>
+                                  {!n.audioPath ? <span className="hnone">—</span> : isPlaying ? pauseIcon : playIcon}
+                                </button>
+                                <div className="hbody">
+                                  <div className="htop">
+                                    <b title={n.title}>{n.title}</b>
+                                    <span className="hstatus" data-s={n.status}>{STATUS_LABEL[n.status] || n.status}</span>
+                                  </div>
+                                  <div className="hmeta">{voiceLabelFor(n.voice)}<span>·</span>{n.model}</div>
+                                  {n.audioPath ? (
+                                    <div className="hprog">
+                                      <span className="htime">{mmss(isCur ? histAudio.current : 0)}</span>
+                                      <input type="range" min="0" max={dur || 100} step="0.1" value={isCur ? Math.min(histAudio.current, dur || 0) : 0} disabled={!isCur} onChange={e=>{ if (histAudioRef.current && isCur) histAudioRef.current.currentTime = Number(e.target.value) }} aria-label={`Progresso de ${n.title}`} />
+                                      <span className="htime">{dur ? mmss(dur) : '—'}</span>
+                                    </div>
+                                  ) : <div className="hmeta dim">Nenhum áudio gerado</div>}
+                                </div>
+                                <div className="hacts">
+                                  {n.audioPath && <a className="hbtn" href={n.audioPath} download={`${String(n.title || 'audio').replace(/[^\w\-]+/g, '-')}.mp3`} aria-label={`Baixar ${n.title}`} title="Baixar">{downloadIcon}</a>}
+                                  <button type="button" className="hbtn danger" disabled={deleting === n.id} onClick={()=>removeNarration(n)} aria-label={`Excluir ${n.title}`} title="Excluir">{deleting === n.id ? <span className="vspin" aria-hidden="true" /> : trashIcon}</button>
+                                </div>
+                              </li>
+                            )
+                          })}
+                        </ul>
+                      </section>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="tts-active-model">
+              <div className="tts-field-head">
+                <label>Modelo</label>
+                <span className="tts-applied-tag">aplicado</span>
+              </div>
+              <PillSelect headerLabel="Modelo" items={[{v:'tts-1',l:'tts-1'}]} selectedLabel={model} onChange={setModel} ariaLabel="Modelo VoiceStudio"/>
+            </div>
+          </aside>
+        </div>
       </div>
     </Shell>
   )

@@ -17,21 +17,38 @@ export default function AnimatedDock({ items, path, collapsed, onNavigate }){
         <div className="animated-dock-group" key={group}>
           <span className="animated-dock-group-label" aria-hidden={collapsed ? 'true' : undefined}>{group}</span>
           {groupItems.map(item => {
+            const isDevelopment = item.status === 'development'
             const active = hasExact
-              ? path === item.href
-              : item.href !== '/' && path.startsWith(item.href + '/')
-            return (
+              ? !isDevelopment && path === item.href
+              : !isDevelopment && item.href !== '/' && path.startsWith(item.href + '/')
+            const className = `animated-dock-link ${active ? 'on' : ''} ${isDevelopment ? 'is-development' : ''}`
+            const content = <>
+              {active && <span className="animated-dock-pill" aria-hidden="true" />}
+              <span className="animated-dock-icon"><item.icon /></span>
+              {!collapsed && <span className="animated-dock-label">{item.label}</span>}
+              {isDevelopment && !collapsed && <span className="animated-dock-status">DEV</span>}
+            </>
+
+            return isDevelopment ? (
+              <span
+                key={item.href}
+                className={className}
+                aria-disabled="true"
+                data-tip={`${item.label} — em desenvolvimento`}
+                title={`${item.label} — em desenvolvimento`}
+              >
+                {content}
+              </span>
+            ) : (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`animated-dock-link ${active ? 'on' : ''}`}
+                className={className}
                 aria-current={active ? 'page' : undefined}
                 data-tip={item.label}
                 onClick={onNavigate}
               >
-                {active && <span className="animated-dock-pill" aria-hidden="true" />}
-                <span className="animated-dock-icon"><item.icon /></span>
-                {!collapsed && <span className="animated-dock-label">{item.label}</span>}
+                {content}
               </Link>
             )
           })}

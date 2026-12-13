@@ -2,6 +2,7 @@ import { prisma } from '@/lib/prisma'
 import { requireAuth } from '@/lib/auth-route'
 import { ok, fail, readJson, text, bool, intOrNull, jsonOrNull, safeHandler } from '@/lib/api'
 import { hasAiKey } from '@/lib/integrations/ai'
+import { serializeMascotConfig } from '@/lib/mascot'
 
 const STATUSES = ['active', 'inactive', 'draft']
 
@@ -26,6 +27,7 @@ function buildUpdate(body) {
   if (body.status !== undefined) data.status = STATUSES.includes(body.status) ? body.status : 'active'
   if (body.rateLimit !== undefined) data.rateLimit = intOrNull(body.rateLimit)
   if (body.notes !== undefined) data.notes = text(body.notes)
+  if (body.mascotConfig !== undefined) data.mascotConfig = serializeMascotConfig(body.mascotConfig)
   if (body.isPrimary !== undefined) data.isPrimary = bool(body.isPrimary)
   return data
 }

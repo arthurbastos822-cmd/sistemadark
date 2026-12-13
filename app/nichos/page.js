@@ -237,10 +237,10 @@ export default function Niches() {
     if (!query.trim()) { notify('Attention', 'Enter a term to search YouTube.', 'warn'); return }
     setLoading(true); setError(''); setLive(null)
     try {
-      const res = await fetch('/api/niches?query=' + encodeURIComponent(query.trim()) + '&language=' + idioma + '&region=' + regiao)
+      const res = await fetch('/api/nichos?query=' + encodeURIComponent(query.trim()) + '&language=' + idioma + '&region=' + regiao)
       if (!res.ok) {
         const err = await res.json().catch(() => ({ error: res.statusText }))
-        throw new Error(err.error || 'Search failed')
+        throw new Error(err.error || 'Falha na busca')
       }
       const data = await res.json()
       setLive(data)
@@ -255,7 +255,7 @@ export default function Niches() {
     setSelectedChannel({ id: channelId, name: channelName })
     setLoadingAnalysis(true)
     try {
-      const res = await fetch('/api/niches/channel?id=' + encodeURIComponent(channelId))
+      const res = await fetch('/api/nichos/channel?id=' + encodeURIComponent(channelId))
       if (!res.ok) throw new Error('Unable to analyze the channel.')
       const items = await res.json()
       setChannelAnalysis(items)
@@ -271,7 +271,7 @@ export default function Niches() {
     if (!channelsToken && !videosToken) return
     setLoadingMore(true)
     try {
-      const res = await fetch('/api/niches?query=' + encodeURIComponent(query.trim()) + '&language=' + idioma + '&region=' + regiao + '&channelsToken=' + (channelsToken || '') + '&videosToken=' + (videosToken || ''))
+      const res = await fetch('/api/nichos?query=' + encodeURIComponent(query.trim()) + '&language=' + idioma + '&region=' + regiao + '&channelsToken=' + (channelsToken || '') + '&videosToken=' + (videosToken || ''))
       if (!res.ok) {
         const err = await res.json().catch(() => ({ error: res.statusText }))
         throw new Error(err.error || 'Unable to load more')
@@ -328,30 +328,30 @@ export default function Niches() {
       <ToastHost toasts={toasts} />
       <div className="page-head" style={{ flexWrap: 'wrap', gap: 14 }}>
         <div>
-          <h1>Niche Finder</h1>
-          <p className="sub">YouTube video exploration and content opportunities</p>
+          <h1>Buscador de Nichos</h1>
+          <p className="sub">Exploração de vídeos do YouTube e oportunidades de conteúdo</p>
         </div>
       </div>
 
       <form onSubmit={buscar} className="card" style={{ marginBottom: 16, display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'flex-end' }} aria-label="Niche search">
         <div style={{ flex: '1 1 260px' }}>
-          <label htmlFor="niches-query" style={{ fontSize: 12, color: 'var(--txt2)' }}>Keyword (YouTube Data API v3)</label>
-          <input id="niches-query" className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Ex.: true crime, terror, investigation" />
+          <label htmlFor="niches-query" style={{ fontSize: 12, color: 'var(--txt2)' }}>Palavra-chave (YouTube Data API v3)</label>
+          <input id="niches-query" className="input" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Ex.: true crime, terror, investigação" />
         </div>
         <div style={{ flex: '0 1 150px' }}>
-          <label htmlFor="niches-idioma" style={{ fontSize: 12, color: 'var(--txt2)' }}>Language</label>
+          <label htmlFor="niches-idioma" style={{ fontSize: 12, color: 'var(--txt2)' }}>Idioma</label>
           <select id="niches-idioma" className="input" value={idioma} onChange={(e) => setLanguage(e.target.value)}>
             {['pt-BR', 'en-US', 'es', 'fr', 'de'].map((l) => <option key={l} value={l}>{l}</option>)}
           </select>
         </div>
         <div style={{ flex: '0 1 120px' }}>
-          <label htmlFor="niches-regiao" style={{ fontSize: 12, color: 'var(--txt2)' }}>Region</label>
+          <label htmlFor="niches-regiao" style={{ fontSize: 12, color: 'var(--txt2)' }}>Região</label>
           <select id="niches-regiao" className="input" value={regiao} onChange={(e) => setRegiao(e.target.value)}>
             {['BR', 'US', 'PT', 'ES', 'FR', 'DE', 'MX'].map((r) => <option key={r} value={r}>{r}</option>)}
           </select>
         </div>
         <button className="btn btn-primary" disabled={loading} style={{ alignSelf: 'stretch', minWidth: 120 }}>
-          {loading ? 'Searching…' : <><I.search /> Search</>}
+          {loading ? 'Buscando…' : <><I.search /> Buscar</>}
         </button>
       </form>
 
@@ -388,8 +388,8 @@ export default function Niches() {
             <div className="refine-title">Refinement</div>
             <div className="refine-row">
               <div className="refine-item">
-                              <label htmlFor="niches-buscar-local" style={{ fontSize: 10, color: 'var(--txt3)', letterSpacing: '.02em', display: 'block' }}>Search</label>
-                              <input id="niches-buscar-local" className="input" style={{ maxWidth: 260 }} value={buscaLocal} onChange={(e) => setBuscaLocal(e.target.value)} placeholder="Title or channel…" aria-label="Search locally by title or channel" />
+                              <label htmlFor="niches-buscar-local" style={{ fontSize: 10, color: 'var(--txt3)', letterSpacing: '.02em', display: 'block' }}>Busca</label>
+                              <input id="niches-buscar-local" className="input" style={{ maxWidth: 260 }} value={buscaLocal} onChange={(e) => setBuscaLocal(e.target.value)} placeholder="Título ou canal…" aria-label="Buscar localmente por título ou canal" />
               </div>
               <div className="refine-item">
                 <label style={{ fontSize: 10, color: 'var(--txt3)', letterSpacing: '.02em', display: 'block' }}>Favorites</label>
@@ -434,7 +434,7 @@ export default function Niches() {
             <span>Loaded <b>{base.length}</b> · After filtering <b>{lista.length}</b> · Favorites <b>{favIds.length}</b></span>
             <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
               {(live.videosToken || live.channelsToken || live.nextPageToken || live.pageToken) && <button className="btn" type="button" disabled={loadingMore} onClick={carregarMais}>{loadingMore ? 'Loading…' : 'Load more videos'}</button>}
-              <span className="summary-hint">Clear filters</span>
+              <span className="summary-hint">Limpar filtros</span>
             </span>
           </div>
 
@@ -480,7 +480,7 @@ export default function Niches() {
           )}
 
           <section>
-            <h3 style={{ fontSize: 14, marginBottom: 8 }}>Videos ({lista.length})</h3>
+            <h3 style={{ fontSize: 14, marginBottom: 8 }}>Vídeos ({lista.length})</h3>
             <div className="grid video-grid">
               {lista.map((v) => {
                 const watchUrl = v.watchUrl || ('https://www.youtube.com/watch?v=' + v.id)
@@ -502,7 +502,7 @@ export default function Niches() {
                     <button
                       type="button"
                       className={`fav-btn ${isFav ? 'on' : ''}`}
-                      aria-label={isFav ? 'Remover dos favoritos' : 'Save nos favoritos'}
+                      aria-label={isFav ? 'Remover dos favoritos' : 'Salvar nos favoritos'}
                       aria-pressed={isFav}
                       onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleFav(v) }}
                     >
@@ -562,7 +562,7 @@ export default function Niches() {
 
           {channels.length > 0 && (
             <section style={{ marginTop: 20 }}>
-              <h3 style={{ fontSize: 14, marginBottom: 8 }}>Channels</h3>
+              <h3 style={{ fontSize: 14, marginBottom: 8 }}>Canais</h3>
               <div className="grid channel-grid">
                 {channels.map((c) => (
                   <article className="channel-card" key={c.id}>
@@ -572,7 +572,7 @@ export default function Niches() {
                     </a>
                     <div className="dim small" style={{ display: 'flex', flexDirection: 'column', gap: 4, marginTop: 6 }}>
                       <span style={{ display: 'flex', gap: 8, justifyContent: 'space-between' }}><span style={{ color: 'var(--txt2)' }}>Subscribers</span><span>{c.hiddenSubscriberCount ? 'Oculto' : (c.subscriberCount ? fmtCount(c.subscriberCount) : '—')}</span></span>
-                      <span style={{ display: 'flex', gap: 8, justifyContent: 'space-between' }}><span style={{ color: 'var(--txt2)' }}>Views</span><span>{c.viewCount ? fmtCount(c.viewCount) : '—'}</span></span>
+                      <span style={{ display: 'flex', gap: 8, justifyContent: 'space-between' }}><span style={{ color: 'var(--txt2)' }}>Visualizações</span><span>{c.viewCount ? fmtCount(c.viewCount) : '—'}</span></span>
                       <span style={{ display: 'flex', gap: 8, justifyContent: 'space-between' }}><span style={{ color: 'var(--txt2)' }}>Videos</span><span>{c.videoCount ? fmtCount(c.videoCount) : '—'}</span></span>
                       <span style={{ minHeight: 24 }}>{(c.description || '').slice(0, 120)}</span>
                     </div>
@@ -588,7 +588,7 @@ export default function Niches() {
 
           {(selectedChannel || loadingAnalysis) && (
             <section className="card" style={{ marginTop: 20 }}>
-              <h3 style={{ fontSize: 14, marginBottom: 12 }}>Channel analysis{selectedChannel ? `: ${selectedChannel.name}` : ''}</h3>
+              <h3 style={{ fontSize: 14, marginBottom: 12 }}>Análise do canal{selectedChannel ? `: ${selectedChannel.name}` : ''}</h3>
               {loadingAnalysis ? <div className="dim"><span className="spin" /> Loading analysis…</div> : channelAnalysis ? (
                 <div>
                   <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: 12, marginBottom: 14 }}>
@@ -611,14 +611,14 @@ export default function Niches() {
                     ))}
                   </div>
                 </div>
-              ) : <div className="dim">Noa analysis available.</div>}
-              <button className="btn" type="button" style={{ marginTop: 12 }} onClick={() => { setSelectedChannel(null); setChannelAnalysis(null) }}>Close</button>
+              ) : <div className="dim">Nenhuma análise disponível.</div>}
+              <button className="btn" type="button" style={{ marginTop: 12 }} onClick={() => { setSelectedChannel(null); setChannelAnalysis(null) }}>Fechar</button>
             </section>
           )}
 
           {favOnly && favoritosVisiveis.length > 0 && (
             <section style={{ marginTop: 20 }}>
-              <h3 style={{ fontSize: 14, marginBottom: 8 }}>Favorites salvos ({favoritosVisiveis.length})</h3>
+              <h3 style={{ fontSize: 14, marginBottom: 8 }}>Favoritos salvos ({favoritosVisiveis.length})</h3>
               <div className="grid video-grid">
                 {favoritosVisiveis.map((v) => {
                   const v2 = filtrar(v)
@@ -656,12 +656,14 @@ export default function Niches() {
       )}
 
       {!live && !erro && !loading && (
-        <div className="card" style={{ textAlign: 'center', color: 'var(--txt2)' }}>
-          Pesquise por palavra-chave para ver videos reais do YouTube.
+        <div className="sys-empty" role="status">
+          <span className="sys-empty-icon" aria-hidden="true"><I.search /></span>
+          <strong>Comece por um nicho</strong>
+          <p>Digite uma palavra-chave no campo acima para ver vídeos reais do YouTube, comparar canais e transformar os resultados em pauta.</p>
           {favIds.length > 0 && (
-            <div style={{ marginTop: 12 }}>
-              <button className="pill" type="button" onClick={() => setFavOnly(!favOnly)}>♥ Favorites ({favIds.length})</button>
-            </div>
+            <button className="btn" type="button" onClick={() => setFavOnly(!favOnly)}>
+              <I.heart /> {favOnly ? 'Mostrar todos os favoritos' : `Ver favoritos (${favIds.length})`}
+            </button>
           )}
         </div>
       )}

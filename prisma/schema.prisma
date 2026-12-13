@@ -197,6 +197,7 @@ model AiAgent {
   status          String    @default("active")
   rateLimit       Int?
   notes           String?
+  mascotConfig    String? // JSON: { shape, color, hat, mustache, glasses, outfit }
   isPrimary       Boolean   @default(false)
   connected       Boolean   @default(false)
   lastActivityAt  DateTime?

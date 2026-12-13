@@ -1,34 +1,59 @@
 'use client'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { I } from './Icons'
-import gsap from 'gsap'
+import { SettingsSheet } from './SettingsSheet'
 import AnimatedDock from './ui/animated-dock'
 
 /* Navegação agrupada por etapa do fluxo de produção — não por funcionalidade
    solta. A ordem dos grupos é a ordem em que o trabalho acontece. */
 export const NAV = [
-  { href: '/', label: 'Overview', icon: I.dash, group: 'Workspace' },
-  { href: '/canais', label: 'Channels', icon: I.channel, group: 'Workspace' },
+  { href: '/', label: 'Visão geral', icon: I.dash, group: 'Operação' },
+  { href: '/canais', label: 'Canais', icon: I.channel, group: 'Operação' },
 
-  { href: '/ideias', label: 'Ideas', icon: I.idea, group: 'Production' },
-  { href: '/text-to-speech', label: 'Voiceover', icon: I.wave, group: 'Production' },
+  { href: '/ideias', label: 'Ideias', icon: I.idea, group: 'Produção' },
+  { href: '/edicao-video', label: 'Editor', icon: I.film, group: 'Produção', status: 'development' },
+  { href: '/agentes', label: 'Agentes', icon: I.bot, group: 'Produção', status: 'development' },
+  { href: '/text-to-speech', label: 'Narração', icon: I.wave, group: 'Produção' },
 
-  { href: '/videos/agendar', label: 'Schedule', icon: I.calendar, group: 'Publishing' },
-  { href: '/videos/postar', label: 'Publish', icon: I.upload, group: 'Publishing' },
+  { href: '/videos/agendar', label: 'Agendamento', icon: I.calendar, group: 'Publicação' },
+  { href: '/videos/postar', label: 'Publicar', icon: I.upload, group: 'Publicação' },
 
-  { href: '/canais/visao-geral', label: 'Performance', icon: I.activity, group: 'Intelligence' },
-  { href: '/analytics', label: 'Metrics', icon: I.trend, group: 'Intelligence' },
-  { href: '/nichos', label: 'Niches', icon: I.niche, group: 'Intelligence' },
-  { href: '/agentes', label: 'Agents', icon: I.bot, group: 'Intelligence' },
+  { href: '/canais/visao-geral', label: 'Desempenho', icon: I.activity, group: 'Inteligência' },
+  { href: '/analytics', label: 'Métricas', icon: I.trend, group: 'Inteligência' },
+  { href: '/nichos', label: 'Nichos', icon: I.niche, group: 'Inteligência' },
 ]
+
+/* Estágios do fluxo de produção. A ordem é a ordem real do trabalho e é a
+   mesma dos grupos da navegação — o indicador da rail só comunica posição,
+   nunca duplica um link. */
+const FLOW = ['Operação', 'Produção', 'Publicação', 'Inteligência']
 
 const CREATE_ACTIONS = [
-  { href: '/ideias', label: 'New idea', hint: 'Capture a topic and send it to the pipeline.', icon: I.idea },
-  { href: '/edicao-video', label: 'New video', hint: 'Script, voiceover, and editing in one flow.', icon: I.film },
-  { href: '/videos/postar', label: 'Publish video', hint: 'Send the final file to a channel.', icon: I.upload },
+  { href: '/ideias', label: 'Nova ideia', hint: 'Capture um tema e envie para o fluxo de produção.', icon: I.idea },
+  { href: '/edicao-video', label: 'Novo vídeo', hint: 'Roteiro, narração e edição em um só fluxo.', icon: I.film, status: 'development' },
+  { href: '/videos/postar', label: 'Publicar vídeo', hint: 'Envie o arquivo final para um canal.', icon: I.upload },
 ]
+
+const DEVELOPMENT_ROUTES = NAV.filter(item => item.status === 'development').map(item => item.href)
+
+function isDevelopmentRoute(path) {
+  return DEVELOPMENT_ROUTES.some(route => path === route || path.startsWith(`${route}/`))
+}
+
+function DevelopmentNotice({ label }) {
+  return (
+    <section className="module-development" aria-labelledby="module-development-title">
+      <div className="module-development-mark" aria-hidden="true"><I.settings /></div>
+      <div>
+        <p className="module-development-kicker">Módulo em desenvolvimento</p>
+        <h1 id="module-development-title">{label || 'Este módulo'} ainda não está disponível</h1>
+        <p>Estamos preparando esta área para liberar uma experiência completa. Por enquanto, ela permanece desativada.</p>
+      </div>
+    </section>
+  )
+}
 
 function useOutsideClose(ref, onOutside) {
   useEffect(() => {
@@ -47,24 +72,29 @@ export function Shell({ children, notify }){
   const [collapsed, setCollapsed] = useState(false)
   const [searchInput, setSearchInput] = useState('')
   const [menuOpen, setMenuOpen] = useState(null) // 'create' | 'notif' | null
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const wasOpen = useRef(false)
-  const contentRef = useRef(null)
   const searchRef = useRef(null)
   const createRef = useRef(null)
   const notifRef = useRef(null)
 
   /* Rótulo da página atual: o href mais específico que casa com a rota. */
-  const currentLabel = useMemo(() => {
+  const currentItem = useMemo(() => {
     const hits = NAV.filter(item => item.href === path || (item.href !== '/' && path.startsWith(item.href + '/')))
-    if (!hits.length) return 'Crouton Alpha'
-    return hits.sort((a, b) => b.href.length - a.href.length)[0].label
+    if (!hits.length) return null
+    return hits.sort((a, b) => b.href.length - a.href.length)[0]
   }, [path])
+  const currentLabel = currentItem?.label || 'Staghorn'
+  const currentGroup = currentItem?.group || null
+  const flowIndex = FLOW.indexOf(currentGroup)
 
   const searchResults = useMemo(() => {
     const needle = searchInput.trim().toLowerCase()
     if (!needle) return []
     return NAV.filter(item => `${item.label} ${item.group}`.toLowerCase().includes(needle))
   }, [searchInput])
+
+  const firstUsableSearchResult = searchResults.find(item => item.status !== 'development')
 
   useEffect(() => {
     const saved = typeof window !== 'undefined' ? localStorage.getItem('crouton_sidebar_collapsed') : null
@@ -105,19 +135,6 @@ export function Shell({ children, notify }){
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  useLayoutEffect(() => {
-    const root = contentRef.current
-    if (!root) return undefined
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined
-    if (path === '/') return undefined // home already has its own GSAP stagger
-    const entries = Array.from(root.children)
-    const tween = gsap.fromTo(entries,
-      { opacity: 0, y: 14 },
-      { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out', stagger: 0.06, overwrite: true }
-    )
-    return () => { tween.kill() }
-  }, [path])
-
   /* Fade-out do scrim ao fechar o drawer: mantém o elemento montado por
      ~220ms (mesma duração do slide do sidebar, .22s var(--op-ease)) e
      troca a animação de entrada pela transition .scrim.is-closing. */
@@ -144,7 +161,7 @@ export function Shell({ children, notify }){
   })
 
   const go = href => { setSearchInput(''); setMenuOpen(null); setOpen(false); router.push(href) }
-  const onConfig = () => notify?.('Settings', 'The settings panel is unavailable in this version.', 'warn')
+  const onConfig = () => { setMenuOpen(null); setSettingsOpen(true) }
 
   const search = (
     <div className="topbar-search" role="search">
@@ -153,22 +170,28 @@ export function Shell({ children, notify }){
         ref={searchRef}
         value={searchInput}
         onChange={event => setSearchInput(event.target.value)}
-        onKeyDown={event => { if (event.key === 'Enter' && searchResults[0]) go(searchResults[0].href) }}
-            placeholder="Search the system"
-            aria-label="Search the system"
+        onKeyDown={event => { if (event.key === 'Enter' && firstUsableSearchResult) go(firstUsableSearchResult.href) }}
+            placeholder="Buscar no sistema"
+            aria-label="Buscar no sistema"
         autoComplete="off"
       />
       <kbd aria-hidden="true">Ctrl K</kbd>
       {searchInput.trim() !== '' && (
-          <ul className="search-results" role="listbox" aria-label="Search results">
-            {searchResults.length === 0 && <li className="search-empty">No pages found.</li>}
+          <ul className="search-results" role="listbox" aria-label="Resultados da busca">
+            {searchResults.length === 0 && <li className="search-empty">Nenhuma página encontrada.</li>}
           {searchResults.map(item => (
             <li key={item.href}>
-              <Link href={item.href} role="option" aria-selected="false" onClick={() => { setSearchInput(''); setOpen(false) }}>
+              {item.status === 'development' ? (
+                <span className="search-result is-development" role="option" aria-disabled="true" title="Módulo em desenvolvimento">
+                  <item.icon />
+                  <span>{item.label}</span>
+                  <small>Em desenvolvimento</small>
+                </span>
+              ) : <Link href={item.href} role="option" aria-selected="false" onClick={() => { setSearchInput(''); setOpen(false) }}>
                 <item.icon />
                 <span>{item.label}</span>
                 <small>{item.group}</small>
-              </Link>
+              </Link>}
             </li>
           ))}
         </ul>
@@ -177,21 +200,40 @@ export function Shell({ children, notify }){
   )
 
   return (
-    <div className={`shell ${path === '/' ? 'dashboard-shell' : ''}`}>
+    <div className={`shell ${path === '/' ? 'dashboard-shell' : ''}`} data-group={currentGroup || undefined}>
       <div className="ambient-glow" aria-hidden="true" />
-      <a className="skip-link" href="#conteudo">Skip to content</a>
+      <a className="skip-link" href="#conteudo">Ir para o conteúdo</a>
       {(open || scrimClosing) && (
         <div className={`scrim ${scrimClosing ? 'is-closing' : ''}`} onClick={() => setOpen(false)} aria-hidden="true" />
       )}
-        <aside id="app-sidebar" className={`sidebar ${open ? 'open' : ''} ${collapsed ? 'collapsed' : ''}`} aria-label="System navigation">
+        <aside id="app-sidebar" className={`sidebar ${open ? 'open' : ''} ${collapsed ? 'collapsed' : ''}`} aria-label="Navegação do sistema">
         <div className="logo">
           <span className="logo-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span>
-          {!collapsed && <span className="logo-text"><b>Crouton Alpha</b><span>Centro de Comando IA</span></span>}
+          {!collapsed && <span className="logo-text"><b>Staghorn</b><span>Operações de conteúdo</span></span>}
           <button className="sidebar-toggle mini" aria-label={collapsed ? 'Expandir menu lateral' : 'Recolher menu lateral'} onClick={toggleCollapsed}>{collapsed ? <I.arrow /> : <I.menu />}</button>
         </div>
         <AnimatedDock items={NAV} path={path} collapsed={collapsed} onNavigate={() => setOpen(false)} />
+        <div className="rail-flow" aria-label="Etapas do fluxo de trabalho">
+          <div className="rail-flow-title"><b>Fluxo</b><span>{flowIndex >= 0 ? `${String(flowIndex + 1).padStart(2, '0')} / 04` : '—'}</span></div>
+          <ol>
+            {FLOW.map((stage, index) => (
+              <li key={stage} className={index === flowIndex ? 'is-now' : index < flowIndex ? 'is-done' : ''} aria-current={index === flowIndex ? 'step' : undefined}>
+                <b>{String(index + 1).padStart(2, '0')}</b>
+                <span>{stage}</span>
+              </li>
+            ))}
+          </ol>
+          <div className="rail-flow-foot"><i aria-hidden="true" /> Ambiente local</div>
+        </div>
         <div className="sidebar-foot">
-          <button className="nav-link foot-link" onClick={onConfig} title="Settings" aria-label="Settings (unavailable in this version)"><I.gear />{!collapsed && <span>Settings</span>}</button>
+          <button className="nav-link foot-link" onClick={onConfig} title="Configurações" aria-label="Configurações"><I.gear />{!collapsed && <span>Configurações</span>}</button>
+          {!collapsed && (
+            <button type="button" className="sidebar-user" onClick={onConfig}>
+              <span className="sidebar-user-av" aria-hidden="true">A</span>
+              <span className="sidebar-user-info"><b>Arthur</b><small>Operador de conteúdo</small></span>
+              <span className="sidebar-user-dot" aria-hidden="true" />
+            </button>
+          )}
         </div>
       </aside>
 
@@ -200,15 +242,16 @@ export function Shell({ children, notify }){
           <button
             className="burger"
             onClick={() => setOpen(value => !value)}
-            aria-label={open ? 'Close menu' : 'Open menu'}
+            aria-label={open ? 'Fechar menu' : 'Abrir menu'}
             aria-expanded={open}
             aria-controls="app-sidebar"
           ><I.menu /></button>
 
           <div className="topbar-crumb">
-            <Link href="/" className="crumb-home" aria-label="Ir para o dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5"/></svg></Link>
+            <Link href="/" className="crumb-home" aria-label="Ir para a visão geral"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5"/></svg></Link>
             <span className="crumb-sep" aria-hidden="true">/</span>
-            <span className="crumb-now">{currentLabel}</span>
+            {currentGroup && <><span className="crumb-group">{currentGroup}</span><span className="crumb-sep" aria-hidden="true">/</span></>}
+            <span className="crumb-now" aria-current="page">{currentLabel}</span>
           </div>
 
           <div className="topbar-spacer" />
@@ -220,11 +263,18 @@ export function Shell({ children, notify }){
               onClick={() => setMenuOpen(m => m === 'create' ? null : 'create')}
               aria-expanded={menuOpen === 'create'}
               aria-haspopup="menu"
-            ><I.plus /> <span>Create</span></button>
+            ><I.plus /> <span>Criar</span></button>
             {menuOpen === 'create' && (
-              <div className="create-menu-panel" role="menu" aria-label="Create">
+              <div className="create-menu-panel" role="menu" aria-label="Criar">
                 {CREATE_ACTIONS.map(action => (
-                  <Link key={action.href} href={action.href} role="menuitem" onClick={() => setMenuOpen(null)}>
+                  action.status === 'development' ? <div key={action.href} className="create-menu-item is-development" role="menuitem" aria-disabled="true" title="Módulo em desenvolvimento">
+                    <action.icon />
+                    <span>
+                      <strong>{action.label}</strong>
+                      <small>{action.hint}</small>
+                    </span>
+                    <em>Em desenvolvimento</em>
+                  </div> : <Link key={action.href} href={action.href} role="menuitem" onClick={() => setMenuOpen(null)}>
                     <action.icon />
                     <span>
                       <strong>{action.label}</strong>
@@ -239,32 +289,35 @@ export function Shell({ children, notify }){
           <div className="create-menu" ref={notifRef}>
             <button
               className="icon-btn"
-              aria-label="Notifications"
+              aria-label="Notificações"
               aria-expanded={menuOpen === 'notif'}
               onClick={() => setMenuOpen(m => m === 'notif' ? null : 'notif')}
             ><I.bell /></button>
             {menuOpen === 'notif' && (
-              <div className="notif-panel" role="dialog" aria-label="Notifications">
+              <div className="notif-panel" role="dialog" aria-label="Notificações">
                 <div className="notif-head">
-                  <b>Notifications</b>
+                  <b>Notificações</b>
                   <span className="badge">0 novas</span>
                 </div>
                 <div className="notif-item is-ok">
                   <I.checkCircle />
-                  <span><strong>All clear</strong>No approvals, errors, or pending publications.</span>
+                  <span><strong>Tudo em ordem</strong>Sem aprovações, erros ou publicações pendentes.</span>
                 </div>
                 <div className="notif-item">
                   <I.alert />
-                  <span><strong>No event history</strong>Alerts appear when agents, videos, and publications change state.</span>
+                  <span><strong>Sem histórico de eventos</strong>Alertas aparecem quando agentes, vídeos e publicações mudam de estado.</span>
                 </div>
               </div>
             )}
           </div>
 
-          <button className="avatar" aria-label="Profile" onClick={() => notify?.('Profile', 'The profile area is unavailable in this version.', 'warn')}>C</button>
+          <button className="avatar" aria-label="Configurações e aparência" onClick={onConfig}>A</button>
         </header>
-        <main className="content" id="conteudo" key={path} tabIndex={-1}>{children}</main>
+        <main className="content" id="conteudo" key={path} tabIndex={-1}>
+          {isDevelopmentRoute(path) ? <DevelopmentNotice label={currentItem?.label} /> : children}
+        </main>
       </div>
+      <SettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} />
     </div>
   )
 }

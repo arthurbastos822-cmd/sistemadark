@@ -14,7 +14,7 @@ const empty = {
   personality: '',
   tone: 'Profissional',
   language: 'pt-BR',
-  model: 'claude-3-5-sonnet-latest',
+  model: 'auto',
   status: 'active',
   instructions: '',
   rules: '',
@@ -117,7 +117,7 @@ export function AgentForm({ open, agent, channels, onClose, onSaved, notify }) {
         <TextField label="Nome do agente" required value={form.name} onChange={e => set('name', e.target.value)} placeholder="Ex.: Clara, roteirista do canal" error={errors.name} />
         <SelectField label="Função" value={form.role} onChange={e => set('role', e.target.value)} options={AGENT_ROLES} />
         <SelectField label="Canal associado" value={form.channelId} onChange={e => set('channelId', e.target.value)} placeholder="Sem canal" options={channels.map(channel => ({ id: channel.id, label: `${channel.name} · ${channel.platform || 'youtube'}` }))} hint="O agente herda o contexto do canal selecionado." />
-        <SelectField label="Modelo de IA" value={form.model} onChange={e => set('model', e.target.value)} options={AI_MODELS.map(model => ({ id: model.id, label: model.label }))} hint="Sem chave configurada no servidor, o agente responde em modo demonstração." />
+        <SelectField label="Modelo de IA" value={form.model} onChange={e => set('model', e.target.value)} options={AI_MODELS.map(model => ({ id: model.id, label: model.label }))} hint="O modo Auto usa sua API FreeLLM. Sem chave configurada no servidor, o agente responde em modo demonstração." />
         <SelectField label="Tom de voz" value={form.tone} onChange={e => set('tone', e.target.value)} options={AGENT_TONES} />
         <SelectField label="Idioma" value={form.language} onChange={e => set('language', e.target.value)} options={LANGUAGES} />
         <SelectField label="Status" value={form.status} onChange={e => set('status', e.target.value)} options={AGENT_STATUSES} />

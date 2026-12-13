@@ -12,7 +12,7 @@ import { compactNumber, formatNumber, relativeTime } from '@/lib/format'
 
 function mainMetric(channel) {
   if (channel.views !== null && channel.views !== undefined) {
-    return <><b>{compactNumber(channel.views)}</b><span>Views</span></>
+    return <><b>{compactNumber(channel.views)}</b><span>Visualizações</span></>
   }
   if (channel.publishedVideos !== null && channel.publishedVideos !== undefined) {
     return <><b>{formatNumber(channel.publishedVideos)}</b><span>Published</span></>
@@ -75,39 +75,39 @@ export function ChannelOverviewBoard({ notify = () => {} }) {
   return (
     <>
       <PageHeader
-        title="Channel overview"
-        subtitle="Status, metrics and publications of connected channels."
+        title="Visão geral dos canais"
+        subtitle="Status, métricas e publicações dos canais conectados."
         actions={(
           <>
-            <select className="input" value={period} onChange={event => setPeriod(event.target.value)} aria-label="Period">
+            <select className="input" value={period} onChange={event => setPeriod(event.target.value)} aria-label="Período">
               {PERIODS.map(item => <option key={item.id} value={item.id}>{item.label}</option>) }
             </select>
-            <button className="btn" onClick={() => load({ sync: true })} disabled={syncing} aria-label={syncing ? 'Synchronizing…' : 'Sync platform metrics'}>
+            <button className="btn" onClick={() => load({ sync: true })} disabled={syncing} aria-label={syncing ? 'Sincronizando…' : 'Sincronizar métricas da plataforma'}>
               {syncing ? <span className="spin" /> : <I.refresh />}
             </button>
-            <Link href="/canais" className="btn btn-ghost" aria-label="Manage channels"><I.plus size={14} /> Channels</Link>
+            <Link href="/canais" className="btn btn-ghost" aria-label="Gerenciar canais"><I.plus size={14} /> Canais</Link>
           </>
         )}
       />
 
       <div className="analysis-kpis ch-ov-kpis">
-        <StatCard icon={I.channel} label="Channels" value={formatNumber(summary.channels ?? 0)} hint={`${summary.connected ?? 0} connected`} />
-        <StatCard icon={I.eye} label="Views" value={summary.views === null || summary.views === undefined ? '—' : compactNumber(summary.views)} hint={hasMetrics ? 'Last synced metric' : 'No real data yet'} tone={hasMetrics ? 'default' : 'warn'} />
-        <StatCard icon={I.film} label="Publications" value={formatNumber(summary.publishedVideos ?? 0)} hint={`${summary.scheduledVideos ?? 0} scheduled`} />
+        <StatCard icon={I.channel} label="Canais" value={formatNumber(summary.channels ?? 0)} hint={`${summary.connected ?? 0} conectados`} />
+        <StatCard icon={I.eye} label="Visualizações" value={summary.views === null || summary.views === undefined ? '—' : compactNumber(summary.views)} hint={hasMetrics ? 'Última métrica sincronizada' : 'Ainda sem dados reais'} tone={hasMetrics ? 'default' : 'warn'} />
+        <StatCard icon={I.film} label="Publicações" value={formatNumber(summary.publishedVideos ?? 0)} hint={`${summary.scheduledVideos ?? 0} agendadas`} />
       </div>
 
       <FilterBar>
-        <input className="input is-search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search by channel name, @handle or niche…" aria-label="Search channels" />
+        <input className="input is-search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Buscar por nome do canal, @handle ou nicho…" aria-label="Buscar canais" />
         <select className="input" value={platform} onChange={event => setPlatform(event.target.value)} aria-label="Filtrar por plataforma">
           <option value="">Todas as plataformas</option>
           {PLATFORMS.map(item => <option key={item.id} value={item.id}>{item.label}</option>) }
         </select>
         <select className="input" value={status} onChange={event => setStatus(event.target.value)} aria-label="Filtrar por status">
-          <option value="">All os status</option>
+          <option value="">Todos os status</option>
           {CHANNEL_STATUSES.map(item => <option key={item.id} value={item.id}>{item.label}</option>) }
         </select>
         <span className="sys-filter-spacer" />
-        <button className="icon-btn" onClick={() => load()} aria-label="Reload overview"><I.refresh /></button>
+        <button className="icon-btn" onClick={() => load()} aria-label="Recarregar visão geral"><I.refresh /></button>
       </FilterBar>
 
       {loading && <GridSkeleton count={4} />}
@@ -115,9 +115,9 @@ export function ChannelOverviewBoard({ notify = () => {} }) {
       {!loading && !error && channels.length === 0 && (
         <EmptyState
           icon={I.channel}
-          title="No channels found"
-          description={search || platform || status ? 'Adjust the filters to see other channels.' : 'Add a channel to track connections, agents, publications, and analytics.'}
-          action={<Link href="/canais" className="btn btn-primary"><I.plus /> Add channel</Link>}
+          title="Nenhum canal encontrado"
+          description={search || platform || status ? 'Ajuste os filtros para ver outros canais.' : 'Adicione um canal para acompanhar conexões, agentes, publicações e métricas.'}
+          action={<Link href="/canais" className="btn btn-primary"><I.plus /> Adicionar canal</Link>}
         />
       )}
 
@@ -135,7 +135,7 @@ export function ChannelOverviewBoard({ notify = () => {} }) {
                     <StatusBadge status={channel.status} />
                   </p>
                 </div>
-                <ConnectionIndicator connected={channel.connectionStatus === 'connected'} compact label={channel.connectionStatus === 'connected' ? 'Connected' : 'Disconnected'} />
+                <ConnectionIndicator connected={channel.connectionStatus === 'connected'} compact label={channel.connectionStatus === 'connected' ? 'Conectado' : 'Desconectado'} />
               </div>
 
               <div className="ch-ov-main-metric">
@@ -148,15 +148,15 @@ export function ChannelOverviewBoard({ notify = () => {} }) {
                 </summary>
                 <div className="ch-card-more-body">
                   <div className="channel-summary-metrics">
-                    <div><b>{channel.views === null ? '—' : compactNumber(channel.views)}</b><span>Views</span></div>
+                    <div><b>{channel.views === null ? '—' : compactNumber(channel.views)}</b><span>Visualizações</span></div>
                     <div><b>{channel.followers === null ? '—' : compactNumber(channel.followers)}</b><span>Seguidores</span></div>
-                    <div><b>{channel.publishedVideos}</b><span>Published</span></div>
-                    <div><b>{channel.scheduledVideos}</b><span>Scheduled</span></div>
+                    <div><b>{channel.publishedVideos}</b><span>Publicados</span></div>
+                    <div><b>{channel.scheduledVideos}</b><span>Agendados</span></div>
                   </div>
 
                   <div className="channel-summary-meta">
-                    <div><span>Niche</span><b>{channel.niche || '—'}</b></div>
-                    <div><span>Last publication</span><b>{channel.lastPublication?.publishedAt ? relativeTime(channel.lastPublication.publishedAt) : channel.lastPublication?.scheduledAt ? `scheduled ${relativeTime(channel.lastPublication.scheduledAt)}` : '—'}</b></div>
+                    <div><span>Nicho</span><b>{channel.niche || '—'}</b></div>
+                    <div><span>Última publicação</span><b>{channel.lastPublication?.publishedAt ? relativeTime(channel.lastPublication.publishedAt) : channel.lastPublication?.scheduledAt ? `agendada ${relativeTime(channel.lastPublication.scheduledAt)}` : '—'}</b></div>
                   </div>
 
                   {!channel.metricsAvailable && (
@@ -166,7 +166,7 @@ export function ChannelOverviewBoard({ notify = () => {} }) {
                   )}
 
                   <div className="channel-summary-actions">
-                    <Link href={`/canais?canal=${channel.id}`} className="btn"><I.eye /> Open channel</Link>
+                    <Link href={`/canais?canal=${channel.id}`} className="btn"><I.eye /> Abrir canal</Link>
                   </div>
                 </div>
               </details>

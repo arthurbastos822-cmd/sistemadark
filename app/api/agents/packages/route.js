@@ -5,24 +5,24 @@ import { hasAiKey } from '@/lib/integrations/ai'
 
 const STANDARD_PACKAGE = [
   {
-    name: 'Agente de Narracao Freellm Auto', role: 'narracao', tone: 'natural e envolvente',
-    description: 'Transforma roteiros aprovados em texto final para locucao.', objective: 'Produzir narracao natural e sincronizavel.',
-    instructions: 'Entregue a locucao final em pt-BR, com pausas e duracao aproximada. Nao gere audio binario.',
+    name: 'Agente de Narração Freellm Auto', role: 'narracao', tone: 'natural e envolvente',
+    description: 'Transforma roteiros aprovados em texto final para locução.', objective: 'Produzir narração natural e sincronizável.',
+    instructions: 'Entregue a locução final em pt-BR, com pausas e duração aproximada. Não gere áudio binário.',
   },
   {
-    name: 'Agente de Edicao Freellm Auto', role: 'edicao', tone: 'tecnico e objetivo',
-    description: 'Converte roteiros em planos tecnicos de edicao.', objective: 'Definir cenas, cortes, ritmo e formato.',
-    instructions: 'Entregue um plano de edicao executavel por cena. Nao afirme que renderizou um video.',
+    name: 'Agente de Edição Freellm Auto', role: 'edicao', tone: 'técnico e objetivo',
+    description: 'Converte roteiros em planos técnicos de edição.', objective: 'Definir cenas, cortes, ritmo e formato.',
+    instructions: 'Entregue um plano de edição executável por cena. Não afirme que renderizou um vídeo.',
   },
   {
     name: 'Agente de Thumbnail Freellm Auto', role: 'thumbnail', tone: 'criativo e direto',
     description: 'Cria conceitos e prompts visuais para thumbnails.', objective: 'Maximizar clareza, contraste e potencial de clique.',
-    instructions: 'Entregue prompt visual, texto curto, composicao, paleta e variacoes. Nao afirme que gerou PNG.',
+    instructions: 'Entregue prompt visual, texto curto, composição, paleta e variações. Não afirme que gerou PNG.',
   },
   {
-    name: 'Agente de SEO Freellm Auto', role: 'SEO', tone: 'estrategico e claro',
-    description: 'Otimiza titulos, descricoes, hashtags, tags e CTAs.', objective: 'Entregar metadados coerentes com roteiro e canal.',
-    instructions: 'Entregue titulo, descricao, hashtags, tags e CTA em pt-BR. Nao invente metricas.',
+    name: 'Agente de SEO Freellm Auto', role: 'SEO', tone: 'estratégico e claro',
+    description: 'Otimiza títulos, descrições, hashtags, tags e CTAs.', objective: 'Entregar metadados coerentes com roteiro e canal.',
+    instructions: 'Entregue título, descrição, hashtags, tags e CTA em pt-BR. Não invente métricas.',
   },
 ]
 

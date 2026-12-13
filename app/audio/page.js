@@ -31,18 +31,18 @@ export default function Audio(){
 
   const clean = ()=>{ setTitulo(''); setChannel(''); setScript(''); setUltimo(null); setPos(0); setPlaying(false) }
   const gerar = ()=>{
-    if(!titulo.trim() || !roteiro.trim()) return notify('Required fields','Enter a title and script.','warn')
-    if(!canal.trim()) return notify('Channel required','Enter the channel to link this audio to.','warn')
+    if(!titulo.trim() || !roteiro.trim()) return notify('Campos obrigatórios','Informe um título e um roteiro.','warn')
+    if(!canal.trim()) return notify('Canal obrigatório','Informe o canal ao qual este áudio será vinculado.','warn')
     setGerando(true)
     setTimeout(()=>{
       const dur = `${3+Math.floor(Math.random()*3)}:${String(Math.floor(Math.random()*60)).padStart(2,'0')}`
       const item = { id: Date.now(), titulo, canal, prov:provider, voz, dur, state:'Complete', time:new Date().toTimeString().slice(0,5) }
       setHist(h=>[item,...h]); setUltimo(item); setGerando(false); setPos(0)
-      notify('Audio generated', `${titulo} — generated locally.`)
+      notify('Áudio gerado', `${titulo} — gerado localmente.`)
     }, 1800)
   }
   const play = ()=>{
-    if(!ultimo) { notify('No audio','Generate audio to play it.','warn'); return }
+    if(!ultimo) { notify('Nenhum áudio','Gere um áudio para reproduzi-lo.','warn'); return }
     setPlaying(p=>{
       const next=!p
       clearInterval(timer.current)
@@ -55,39 +55,39 @@ export default function Audio(){
     <Shell notify={notify}>
       <ToastHost toasts={toasts} />
       <div className="page-head">
-        <div><h1>Voiceover Studio</h1><p className="sub">Professional local synthesized narration generation — no external integrations.</p></div>
+        <div><h1>Estúdio de Narração</h1><p className="sub">Geração local de narração sintetizada — sem integrações externas.</p></div>
       </div>
 
       <section className="card" style={{ padding:0, overflow:'hidden' }}>
-        <div style={{ display:'grid', gridTemplateColumns:'300px 1fr' }}>
-          <aside style={{ borderRight:'1px solid var(--line)', padding:20 }}>
-            <div className="field"><label>Title</label><input className="input" value={titulo} onChange={e=>setTitulo(e.target.value)} placeholder="The Last Midnight Train" /></div>
-            <div className="field"><label>Channel</label><input className="input" value={canal} onChange={e=>setChannel(e.target.value)} placeholder="Channel name" /></div>
-            <div className="field"><label>Provider</label>
+        <div className="audio-grid" style={{ display:'grid', gridTemplateColumns:'300px 1fr' }}>
+          <aside className="audio-controls" style={{ borderRight:'1px solid var(--line)', padding:20 }}>
+            <div className="field"><label>Título</label><input className="input" value={titulo} onChange={e=>setTitulo(e.target.value)} placeholder="O Último Trem da Meia-Noite" /></div>
+            <div className="field"><label>Canal</label><input className="input" value={canal} onChange={e=>setChannel(e.target.value)} placeholder="Nome do canal" /></div>
+            <div className="field"><label>Provedor</label>
               <div className="sel-row" style={{ flexDirection:'column', alignItems:'stretch' }}>
                 {providers.map(p=>(<button type="button" key={p} className={`pill ${provider===p?'on':''}`} onClick={()=>{ setProvider(p); setVoice(voices[p][0]) }}>{p}</button>))}
               </div>
             </div>
-            <div className="field"><label>Voice</label>
+            <div className="field"><label>Voz</label>
               <select className="input" value={voz} onChange={e=>setVoice(e.target.value)}>{voices[provider].map(v=><option key={v}>{v}</option>)}</select>
             </div>
-            <div className="field"><label>Stability · {velocidade.toFixed(2)}x</label>
+            <div className="field"><label>Estabilidade · {velocidade.toFixed(2)}x</label>
               <input type="range" min="0.5" max="2" step="0.05" value={velocidade} onChange={e=>setVelocidade(+e.target.value)} style={{ width:'100%' }} />
               <div style={{ display:'flex', justifyContent:'space-between' }} className="dim"><span>0.5x</span><span>2.0x</span></div>
             </div>
-            <div className="field"><label>Tone / Style</label>
+            <div className="field"><label>Tom / Estilo</label>
               <div className="sel-row">{tones.map(t=>(<button type="button" key={t} className={`pill ${tomSelecionado===t?'on':''}`} onClick={()=>setTomSelecionado(t)}>{t}</button>))}</div>
             </div>
             <button className="btn btn-primary" style={{ width:'100%', justifyContent:'center', padding:'12px' }} disabled={gerando} onClick={gerar}>
-              {gerando ? 'Synthesizing...' : 'Synthesize narration'}
+              {gerando ? 'Sintetizando...' : 'Sintetizar narração'}
             </button>
           </aside>
-          <div style={{ padding:20 }}>
-            <div className="field"><label>Script</label><textarea className="input" rows="7" value={roteiro} onChange={e=>setScript(e.target.value)} placeholder="Cole o roteiro completo aqui..." /></div>
+          <div className="audio-editor" style={{ padding:20 }}>
+            <div className="field"><label>Roteiro</label><textarea className="input" rows="7" value={roteiro} onChange={e=>setScript(e.target.value)} placeholder="Cole o roteiro completo aqui..." /></div>
             <div style={{ display:'flex', alignItems:'center', gap:12, marginTop:12 }}>
               <button className="icon-btn" style={{ width:42, height:42, borderRadius:9 }} onClick={play} aria-label="Reproduzir">{playing?<I.pause />:<I.play />}</button>
               <button className="icon-btn" onClick={clean} aria-label="Limpar roteiro"><I.trash /></button>
-              <span className="dim">{pos} / 48 · Waveform preview</span>
+              <span className="dim">{pos} / 48 · Prévia da forma de onda</span>
               {ultimo && <span style={{ marginLeft:'auto' }} className="badge lime">{ultimo.dur}</span>}
             </div>
             <div className="wave" style={{ marginTop:14 }}>{Array.from({ length:54 }).map((_,i)=>(<i key={i} className={ultimo && Math.round(pos/48*36)>i?'on':''} style={{ height:`${12+((i*13)%34)}px` }} />))}</div>
@@ -95,8 +95,8 @@ export default function Audio(){
         </div>
       </section>
       <section className="card" style={{ marginTop:16 }}>
-        <div className="card-title"><h3>Generation history</h3><span className="badge">{hist.length}</span></div>
-        {hist.length===0 && <div className="empty" style={{ padding:'18px 0' }}><b>No generated audio yet</b>Generate a voiceover to get started.</div>}
+        <div className="card-title"><h3>Histórico de geração</h3><span className="badge">{hist.length}</span></div>
+        {hist.length===0 && <div className="empty" style={{ padding:'18px 0' }}><b>Nenhum áudio gerado ainda</b>Gere uma narração para começar.</div>}
         {hist.map(h=>(
           <div className="hrow" key={h.id}>
             <div><b style={{ display:'block', fontSize:12.5 }}>{h.titulo}</b><span className="dim">{h.canal} · {h.prov} · {h.voz} · {h.time}</span></div>

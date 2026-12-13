@@ -9,17 +9,17 @@
 
 :root {
   /* superfícies profundas — escuro cinematográfico */
-  --op-bg: #050505;
-  --op-sidebar: #0a0a0d;
-  --op-surface-1: #0e0e14;
-  --op-surface-2: #14141c;
-  --op-border: #1e1e28;
-  --op-border-strong: #2a2a3a;
+  --op-bg: #0B0B09;
+  --op-sidebar: #0B0B09;
+  --op-surface-1: #0E0E0B;
+  --op-surface-2: #15140F;
+  --op-border: #22201A;
+  --op-border-strong: #302E28;
 
-  /* texto com contraste adequado sobre #050505 */
-  --op-text: #e8e8ec;
-  --op-text-2: #a8a8b6;
-  --op-text-3: #6a6a7a;
+  /* texto com contraste adequado sobre #0B0B09 */
+  --op-text: #ECE4D4;
+  --op-text-2: #B9B2A2;
+  --op-text-3: #625E54;
 
   /* acento ciano-viridiano — o "sangue" do estúdio */
   --op-accent: #06d6a0;
@@ -29,7 +29,7 @@
   /* semântica reforçada — good/warn/bad com peso visual */
   --op-good: #0fde99;
   --op-good-soft: rgba(15, 222, 153, .12);
-  --op-warn: #fbbf24;
+  --op-warn: #F2B705;
   --op-warn-soft: rgba(251, 191, 36, .12);
   --op-bad: #ff4d4d;
   --op-bad-soft: rgba(255, 77, 77, .12);
@@ -88,15 +88,15 @@
   z-index: 200;
   padding: 10px 16px;
   border-radius: var(--op-r-sm);
-  background: #fff;
-  color: #0a0a0d;
+  background: #ECE4D4;
+  color: #0B0B09;
   font-size: 13px;
   font-weight: 700;
   box-shadow: var(--op-shadow-3);
   transition: top var(--op-t-fast) var(--op-ease);
 }
 .skip-link:focus,
-.skip-link:focus-visible { top: 12px; outline: 2px solid #0a0a0d; outline-offset: 2px; }
+.skip-link:focus-visible { top: 12px; outline: 2px solid #0B0B09; outline-offset: 2px; }
 
 :focus-visible { outline: 2px solid var(--op-accent); outline-offset: 2px; }
 
@@ -138,7 +138,7 @@
 }
 .topbar-crumb .crumb-home:hover { color: var(--op-text); background: var(--op-surface-2); }
 .topbar-crumb .crumb-home svg { width: 14px; height: 14px; }
-.topbar-crumb .crumb-sep { color: #45454f; }
+.topbar-crumb .crumb-sep { color: #4A463C; }
 .topbar-crumb .crumb-now {
   font-size: 13px;
   font-weight: 700;
@@ -175,7 +175,7 @@
   color: var(--op-text);
 }
 .create-menu-panel a:hover,
-.create-menu-panel a:focus-visible { background: #1a1a20; }
+.create-menu-panel a:focus-visible { background: #1A1915; }
 .create-menu-panel a svg { width: 16px; height: 16px; color: var(--op-accent); flex-shrink: 0; margin-top: 2px; }
 .create-menu-panel strong { display: block; font-size: 13px; font-weight: 650; letter-spacing: -.01em; }
 .create-menu-panel small { display: block; margin-top: 2px; font-size: 11.5px; line-height: 1.45; color: var(--op-text-3); }
@@ -190,7 +190,7 @@
   height: 6px;
   border-radius: 50%;
   background: var(--op-accent);
-  box-shadow: 0 0 0 2px #0a0a0d;
+  box-shadow: 0 0 0 2px #0B0B09;
 }
 
 /* notificações do shell */
@@ -423,7 +423,7 @@
   gap: 10px;
   padding: 8px 6px;
   border-radius: var(--op-r-sm);
-  border-bottom: 1px solid #12121a;
+  border-bottom: 1px solid #121210;
   min-height: 36px;
   font-size: 12px;
   background: var(--op-surface-1);
@@ -541,7 +541,7 @@
 
 /* ── busca na topbar, botão de menu e avatar ─────────────────────────────── */
 .topbar {
-  background: #0a0a0d;
+  background: #0B0B09;
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--op-border);
@@ -599,7 +599,7 @@
   font-weight: 700;
   color: var(--op-text-3);
   border: 1px solid var(--op-border);
-  background: #0d0d10;
+  background: #0E0E0B;
   border-radius: 5px;
   padding: 2px 5px;
   white-space: nowrap;
@@ -639,29 +639,29 @@
 }
 
 /* ── hierarquia de superfícies: sidebar grafite > conteúdo quase preto ───── */
-html, body, .shell { background: #050505; }
-.main { background: #050505; }
+html, body, .shell { background: #0B0B09; }
+.main { background: #0B0B09; }
 .shell .sidebar,
 .dashboard-shell .sidebar:not(.collapsed),
 .shell .sidebar.collapsed {
-  background: #0d0d13 !important;
+  background: #0E0E0B !important;
   background-image: none !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  border-right: 1px solid #1a1a22;
+  border-right: 1px solid #1E1C18;
 }
-.sidebar .logo { border-bottom: 1px solid #1a1a22; }
+.sidebar .logo { border-bottom: 1px solid #1E1C18; }
 .sidebar .animated-dock-group-label {
-  color: #7e7e88;
+  color: #8F8A7D;
   font-size: 9.5px;
   font-weight: 800;
   letter-spacing: .14em;
   text-transform: uppercase;
 }
-.sidebar .animated-dock-link { color: #adadb6; }
-.sidebar .animated-dock-link:hover { color: #e8e8ec; }
-.sidebar .animated-dock-link.on { color: #fff; }
-.sidebar .sidebar-foot { border-top-color: #1a1a22; }
+.sidebar .animated-dock-link { color: #B9B2A2; }
+.sidebar .animated-dock-link:hover { color: #ECE4D4; }
+.sidebar .animated-dock-link.on { color: #ECE4D4; }
+.sidebar .sidebar-foot { border-top-color: #1E1C18; }
 .sidebar .foot-link { width: 100%; }
 
 /* eventuais cartões que ainda venham da camada antiga do dashboard */
@@ -703,7 +703,7 @@ html, body, .shell { background: #050505; }
   display: flex; align-items: center; gap: 9px;
   padding: 8px 6px;
   border-radius: var(--op-r-sm);
-  border-bottom: 1px solid #12121a;
+  border-bottom: 1px solid #121210;
   min-height: 36px;
   background: var(--op-surface-1);
   transition: background var(--op-t-fast) ease;
@@ -722,7 +722,7 @@ html, body, .shell { background: #050505; }
 .ops-item-main strong, .ops-agents strong, .ops-channels strong { font-size: 12px; font-weight: 650; color: var(--op-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ops-item-main small, .ops-agents small, .ops-channels small { font-size: 10px; color: var(--op-text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ops-item-main .progress { margin-top: 3px; height: 2px; }
-.ops-agent-dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; background: #3a3a44; box-shadow: 0 0 0 2px rgba(255, 255, 255, .02); }
+.ops-agent-dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; background: #3F3B32; box-shadow: 0 0 0 2px rgba(255, 255, 255, .02); }
 .ops-agent-dot.is-active { background: var(--op-good); }
 .ops-agent-dot.is-draft { background: var(--op-warn); }
 .ops-agent-meta { font-size: 10px; color: var(--op-text-3); white-space: nowrap; }
@@ -760,16 +760,16 @@ html, body, .shell { background: #050505; }
 
 /* ══ etapas do projeto no editor ──────────────────────────────────────────── */
 .ops-ed-steps { display: flex; align-items: center; gap: 4px; margin: 0 0 14px; padding: 0; list-style: none; flex-wrap: wrap; }
-.ops-ed-steps li { display: flex; align-items: center; gap: 6px; padding: 4px 7px; border-radius: 999px; border: 1px solid #1e1e2a; background: #0f0f16; font-size: 9.5px; font-weight: 600; color: #6a6a7a; white-space: nowrap; }
-.ops-ed-step-n { display: grid; place-items: center; width: 13px; height: 13px; border-radius: 50%; background: #1a1a22; font-size: 7.5px; font-weight: 800; color: #5a5a6a; }
+.ops-ed-steps li { display: flex; align-items: center; gap: 6px; padding: 4px 7px; border-radius: 999px; border: 1px solid #22201A; background: #101010; font-size: 9.5px; font-weight: 600; color: #625E54; white-space: nowrap; }
+.ops-ed-step-n { display: grid; place-items: center; width: 13px; height: 13px; border-radius: 50%; background: #1E1C18; font-size: 7.5px; font-weight: 800; color: #5E5A50; }
 .ops-ed-step-n svg { width: 8px; height: 8px; }
 .ops-ed-steps li.is-done { border-color: rgba(15, 222, 153, .22); color: #a7f3c4; }
 .ops-ed-steps li.is-done .ops-ed-step-n { background: rgba(15, 222, 153, .12); color: var(--op-good); }
 .ops-ed-steps li.is-now { border-color: rgba(6, 214, 160, .24); background: var(--op-accent-soft); color: #dcdcff; }
-.ops-ed-steps li.is-now .ops-ed-step-n { background: var(--op-accent); color: #0a0a0d; }
+.ops-ed-steps li.is-now .ops-ed-step-n { background: var(--op-accent); color: #0B0B09; }
 .ops-ed-meta { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .ops-ed-status { font-size: 10px; font-weight: 600; color: var(--op-text-3); }
-.ops-ed-status::before { content: '·'; margin-right: 4px; color: #2a2a34; }
+.ops-ed-status::before { content: '·'; margin-right: 4px; color: #2A2822; }
 .ops-ed-stage { font-size: 9.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--op-text-3); }
 
 @media (max-width: 900px) {

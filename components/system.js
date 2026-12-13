@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { I } from './Icons'
 import { cx } from '@/lib/format'
@@ -47,27 +48,27 @@ export function SectionCard({ title, icon: Icon, actions, children, className, i
 
 export function StatusBadge({ status, kind = 'agent', label }) {
   const map = {
-    active: ['Active', 'green'],
-    inactive: ['Inactive', ''],
-    draft: ['Draft', 'amber'],
-    scheduled: ['Scheduled', 'amber'],
-    publishing: ['Publishing', 'blue'],
-    published: ['Published', 'green'],
-    failed: ['Failed', 'red'],
-    cancelled: ['Cancelled', ''],
-    done: ['Complete', 'green'],
-    generating: ['Generating', 'blue'],
-    analyzing: ['Analyzing', 'blue'],
-    connected: ['Connected', 'green'],
-    disconnected: ['Disconnected', 'red'],
-    expired: ['Token expired', 'amber'],
-    simulated: ['Simulated', 'amber'],
-    needs_auth: ['Authentication required', 'red'],
-    planejamento: ['Planning', ''],
-    ativo: ['Active', 'green'],
-    pausado: ['Paused', 'amber'],
-    draft_video: ['Draft', 'amber'],
-    pending: ['Pending', 'amber'],
+    active: ['Ativo', 'green'],
+    inactive: ['Inativo', ''],
+    draft: ['Rascunho', 'amber'],
+    scheduled: ['Agendado', 'amber'],
+    publishing: ['Publicando', 'blue'],
+    published: ['Publicado', 'green'],
+    failed: ['Falhou', 'red'],
+    cancelled: ['Cancelado', ''],
+    done: ['Concluído', 'green'],
+    generating: ['Gerando', 'blue'],
+    analyzing: ['Analisando', 'blue'],
+    connected: ['Conectado', 'green'],
+    disconnected: ['Desconectado', 'red'],
+    expired: ['Token expirado', 'amber'],
+    simulated: ['Simulado', 'amber'],
+    needs_auth: ['Autenticação necessária', 'red'],
+    planejamento: ['Planejamento', ''],
+    ativo: ['Ativo', 'green'],
+    pausado: ['Pausado', 'amber'],
+    draft_video: ['Rascunho', 'amber'],
+    pending: ['Pendente', 'amber'],
   }
   const [defaultLabel, tone] = map[status] || [status || '—', '']
   const text = label || defaultLabel
@@ -115,14 +116,14 @@ export function EmptyState({ icon: Icon = I.grid, title, description, action, ch
   )
 }
 
-export function ErrorState({ title = 'Unable to load', message, onRetry, className }) {
+export function ErrorState({ title = 'Não foi possível carregar', message, onRetry, className }) {
   return (
     <div className={cx('sys-error', className)} role="alert">
       <span className="sys-error-icon"><I.alert /></span>
       <div>
         <strong>{title}</strong>
         {message && <p>{message}</p>}
-        {onRetry && <button type="button" className="btn" onClick={onRetry}><I.refresh /> Try again</button>}
+        {onRetry && <button type="button" className="btn" onClick={onRetry}><I.refresh /> Tentar de novo</button>}
       </div>
     </div>
   )
@@ -163,7 +164,7 @@ export function InfoNote({ children, tone = 'default', icon: Icon = I.shield, cl
   )
 }
 
-export function ConfirmDialog({ open, title, message, confirmLabel = 'Confirm', cancelLabel = 'Cancel', onConfirm, onCancel, danger = false, busy = false, children }) {
+export function ConfirmDialog({ open, title, message, confirmLabel = 'Confirmar', cancelLabel = 'Cancelar', onConfirm, onCancel, danger = false, busy = false, children }) {
   if (!open) return null
   return (
     <div className="modal-bg" onClick={onCancel} role="presentation">
@@ -234,7 +235,7 @@ export function Modal({ open, onClose, title, subtitle, children, wide = false, 
             <h3>{title}</h3>
             {subtitle && <p>{subtitle}</p>}
           </div>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close"><I.x /></button>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Fechar"><I.x /></button>
         </div>
         <div className="sys-modal-body">{children}</div>
         {footer && <div className="sys-modal-foot">{footer}</div>}
@@ -342,6 +343,195 @@ export function Segmented({ options, value, onChange, ariaLabel, label, classNam
         </button>
       ))}
       {selectedLabel && <span className="sr-only" aria-live="polite">Seção selecionada: {selectedLabel}</span>}
+    </div>
+  )
+}
+
+/**
+ * Superfície flutuante de menus. Renderizada em portal para nunca ser
+ * recortada por cards com overflow:hidden. Posiciona abaixo do gatilho e
+ * vira para cima quando falta espaço.
+ */
+function MenuSurface({ triggerRef, open, onClose, align = 'start', ariaLabel, role = 'menu', children }) {
+  const menuRef = useRef(null)
+  const [pos, setPos] = useState(null)
+
+  useEffect(() => {
+    if (!open) setPos(null)
+  }, [open])
+
+  useEffect(() => {
+    if (!open) return
+    const update = () => {
+      const trigger = triggerRef.current
+      if (!trigger) return
+      const rect = trigger.getBoundingClientRect()
+      const menu = menuRef.current
+      const width = Math.max(rect.width, 210)
+      const height = menu?.offsetHeight || 0
+      const gap = 6
+      const maxLeft = Math.max(8, window.innerWidth - width - 8)
+      const left = Math.max(8, Math.min(align === 'end' ? rect.right - width : rect.left, maxLeft))
+      const flipUp = height > 0 && rect.bottom + gap + height > window.innerHeight - 8 && rect.top - gap - height > 8
+      setPos(flipUp
+        ? { bottom: window.innerHeight - rect.top + gap, left, width }
+        : { top: rect.bottom + gap, left, width })
+    }
+    update()
+    // Recalcula quando o menu já montou (altura real) e em resize/scroll.
+    const frame = requestAnimationFrame(update)
+    window.addEventListener('resize', update)
+    window.addEventListener('scroll', update, true)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('resize', update)
+      window.removeEventListener('scroll', update, true)
+    }
+  }, [open, align, triggerRef])
+
+  useEffect(() => {
+    if (!open) return
+    const onKey = event => { if (event.key === 'Escape') onClose() }
+    const onPointer = event => {
+      if (triggerRef.current?.contains(event.target)) return
+      if (menuRef.current?.contains(event.target)) return
+      onClose()
+    }
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('mousedown', onPointer)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('mousedown', onPointer)
+    }
+  }, [open, onClose, triggerRef])
+
+  const onMenuKeyDown = event => {
+    if (!menuRef.current) return
+    const items = Array.from(menuRef.current.querySelectorAll('[data-menu-item]:not(:disabled)'))
+    if (!items.length) return
+    const current = items.indexOf(document.activeElement)
+    let next = -1
+    if (event.key === 'ArrowDown') next = current < 0 ? 0 : (current + 1) % items.length
+    else if (event.key === 'ArrowUp') next = current <= 0 ? items.length - 1 : current - 1
+    else if (event.key === 'Home') next = 0
+    else if (event.key === 'End') next = items.length - 1
+    else return
+    event.preventDefault()
+    items[next]?.focus()
+  }
+
+  if (!open || !pos || typeof document === 'undefined') return null
+
+  return createPortal(
+    <div
+      ref={menuRef}
+      className="pop-menu"
+      style={pos}
+      role={role}
+      aria-label={ariaLabel}
+      onKeyDown={onMenuKeyDown}
+    >
+      {children}
+    </div>,
+    document.body,
+  )
+}
+
+/** Select com visual próprio — substitui o dropdown nativo do navegador. */
+export function PopSelect({ value, onChange, options = [], placeholder = 'Selecionar', ariaLabel, icon: Icon, className }) {
+  const [open, setOpen] = useState(false)
+  const triggerRef = useRef(null)
+  const selected = options.find(option => option.id === value)
+
+  return (
+    <div className={cx('pop-select', className)}>
+      <button
+        ref={triggerRef}
+        type="button"
+        className={cx('pop-select-trigger', open && 'is-open', selected && 'has-value')}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={ariaLabel}
+        onClick={() => setOpen(current => !current)}
+      >
+        {Icon && <Icon />}
+        <span className="pop-select-label">{selected?.label ?? placeholder}</span>
+        <I.chevronDown className="pop-select-chevron" />
+      </button>
+      <MenuSurface triggerRef={triggerRef} open={open} onClose={() => setOpen(false)} ariaLabel={ariaLabel} role="listbox">
+        {options.map(option => (
+          <button
+            key={option.id}
+            type="button"
+            data-menu-item
+            role="option"
+            aria-selected={option.id === value}
+            className={cx('pop-option', option.id === value && 'on')}
+            onClick={() => { onChange(option.id); setOpen(false); triggerRef.current?.focus() }}
+          >
+            {option.tone && <span className={cx('pop-dot', `is-${option.tone}`)} aria-hidden="true" />}
+            <span className="pop-option-text">
+              <span>{option.label}</span>
+              {option.hint && <small>{option.hint}</small>}
+            </span>
+            {option.id === value && <I.check className="pop-check" />}
+          </button>
+        ))}
+      </MenuSurface>
+    </div>
+  )
+}
+
+/** Menu de ações compacto: agrupa ações secundárias atrás de um só gatilho. */
+export function PopMenu({ items = [], label, ariaLabel, icon: TriggerIcon = I.more, align = 'end', showLabel = false, className, triggerClassName, title }) {
+  const [open, setOpen] = useState(false)
+  const triggerRef = useRef(null)
+  const hasItems = items.some(item => item && !item.separator && !item.hidden)
+
+  return (
+    <div className={cx('pop-menu-wrap', className)}>
+      <button
+        ref={triggerRef}
+        type="button"
+        className={cx(showLabel ? 'btn' : 'icon-btn', triggerClassName, open && 'is-open')}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={ariaLabel || label}
+        title={title || (showLabel ? undefined : label)}
+        disabled={!hasItems}
+        onClick={() => setOpen(current => !current)}
+      >
+        {TriggerIcon && <TriggerIcon />}
+        {showLabel && label && <span>{label}</span>}
+      </button>
+      <MenuSurface triggerRef={triggerRef} open={open} onClose={() => setOpen(false)} align={align} ariaLabel={ariaLabel || label}>
+        {items.map((item, index) => {
+          if (!item) return null
+          if (item.separator) return <div key={`sep-${index}`} className="pop-sep" role="separator" />
+          if (item.hidden) return null
+          const ItemIcon = item.icon
+          return (
+            <button
+              key={item.id || item.label || index}
+              type="button"
+              data-menu-item
+              role="menuitem"
+              className={cx('pop-option', item.danger && 'is-danger')}
+              disabled={item.disabled}
+              onClick={() => {
+                setOpen(false)
+                item.onSelect?.()
+              }}
+            >
+              {ItemIcon && <span className="pop-option-icon" aria-hidden="true"><ItemIcon /></span>}
+              <span className="pop-option-text">
+                <span>{item.label}</span>
+                {item.hint && <small>{item.hint}</small>}
+              </span>
+            </button>
+          )
+        })}
+      </MenuSurface>
     </div>
   )
 }

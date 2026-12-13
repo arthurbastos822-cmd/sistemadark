@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { Shell } from '@/components/Shell'
 import { ToastHost, useToast } from '@/components/UI'
-import { AgentsView } from '@/components/agents/AgentsView'
+import { AgentWorkspace } from '@/components/agents/AgentWorkspace'
 
 export default function AgentesPage() {
   const [toasts, setToasts] = useState([])
@@ -10,7 +10,7 @@ export default function AgentesPage() {
   return (
     <Shell notify={notify}>
       <ToastHost toasts={toasts} />
-      <AgentsView notify={notify} />
+      <AgentWorkspace notify={notify} />
     </Shell>
   )
 }

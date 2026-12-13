@@ -5,8 +5,16 @@ module.exports = {
   corePlugins: { preflight: false },
   theme: {
     extend: {
-      fontFamily: { sans: ['var(--jakarta)', '"Plus Jakarta Sans"', 'Arial', 'sans-serif'] },
+      fontFamily: {
+        sans: ['var(--font-jakarta)', '"Plus Jakarta Sans"', '"Segoe UI"', 'Arial', 'sans-serif'],
+        display: ['var(--font-sora)', '"Sora"', '"Segoe UI"', 'Arial', 'sans-serif'],
+        mono: ['var(--font-jetbrains-mono)', '"JetBrains Mono"', 'ui-monospace', 'Menlo', 'monospace'],
+      },
       colors: {
+        paper: '#0B0B09',
+        ink: '#ECE4D4',
+        now: '#D6FF3F',
+        vermilion: '#F04A2B',
         border: 'hsl(var(--sd-border) / <alpha-value>)',
         input: 'hsl(var(--sd-input) / <alpha-value>)',
         ring: 'hsl(var(--sd-ring) / <alpha-value>)',
